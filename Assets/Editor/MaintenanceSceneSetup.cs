@@ -82,6 +82,7 @@ public static class MaintenanceSceneSetup
         var interaction = player.AddComponent<PlayerInteraction>();
         Assign(interaction, "view", camera);
         Assign(interaction, "hand", hand);
+        AddPuzzleReset(player, cell.GetComponent<PowerCell>(), hand);
 
         var light = new GameObject("Directional Light").AddComponent<Light>();
         light.type = LightType.Directional;
@@ -92,6 +93,35 @@ public static class MaintenanceSceneSetup
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         AssetDatabase.SaveAssets();
+    }
+
+    internal static void AddPuzzleReset(GameObject player, PowerCell cell, Transform hand)
+    {
+        var entries = new GameObject("Puzzle Entry Points").transform;
+        var stageData = new[]
+        {
+            (Name: "shutter entrance", Position: player.transform.position, Socket: "Socket", Exit: "Exit Panel", LiftAtUpper: false),
+            (Name: "lift entrance", Position: new Vector3(0, 0.02f, 8f), Socket: "Lift Socket", Exit: "Upper Exit Panel", LiftAtUpper: false),
+            (Name: "logistics entrance", Position: new Vector3(0, 3.22f, 18.65f), Socket: "Logistics Socket", Exit: "Logistics Exit Panel", LiftAtUpper: true)
+        };
+
+        var reset = player.AddComponent<MaintenanceReset>();
+        Assign(reset, "cell", cell);
+        Assign(reset, "hand", hand);
+        Assign(reset, "lift", GameObject.Find("Lift Control").GetComponent<MaintenanceLift>());
+        var serialized = new SerializedObject(reset);
+        var stages = serialized.FindProperty("stages");
+        stages.arraySize = stageData.Length;
+        for (int i = 0; i < stageData.Length; i++)
+        {
+            var data = stageData[i];
+            var stage = stages.GetArrayElementAtIndex(i);
+            stage.FindPropertyRelative("entry").objectReferenceValue = Child(entries, data.Name, data.Position);
+            stage.FindPropertyRelative("socket").objectReferenceValue = GameObject.Find(data.Socket).GetComponent<PowerSocket>();
+            stage.FindPropertyRelative("exit").objectReferenceValue = GameObject.Find(data.Exit).GetComponent<MaintenanceExit>();
+            stage.FindPropertyRelative("liftAtUpperStop").boolValue = data.LiftAtUpper;
+        }
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static MaintenanceExit AddInspectionPassage(Material concrete, Material steel, Material manualGreen)

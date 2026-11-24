@@ -74,8 +74,25 @@ public sealed class MaintenanceLift : MonoBehaviour
         atUpperStop = !atUpperStop;
         boardingGate.SetActive(atUpperStop);
         Physics.SyncTransforms();
-        rider.EndLiftRide();
-        rider = null;
+        CancelTravel();
+    }
+
+    public void CancelTravel()
+    {
+        if (rider != null)
+        {
+            rider.EndLiftRide();
+            rider = null;
+        }
+
         socket.IsTransferLocked = false;
+    }
+
+    public void RestoreStop(bool upper)
+    {
+        atUpperStop = upper;
+        destination = upper ? upperStop.position : lowerPosition;
+        platform.position = destination;
+        boardingGate.SetActive(upper);
     }
 }

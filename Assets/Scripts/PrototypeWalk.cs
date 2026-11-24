@@ -65,11 +65,21 @@ public sealed class PrototypeWalk : MonoBehaviour
         ridingLift = false;
     }
 
+    public void MoveToEntry(Transform entry)
+    {
+        controller.enabled = false;
+        transform.SetPositionAndRotation(entry.position, entry.rotation);
+        view.transform.localRotation = Quaternion.identity;
+        pitch = 0f;
+        verticalSpeed = 0f;
+        controller.enabled = true;
+    }
+
     private void OnGUI()
     {
         GUI.Label(new Rect(16, 12, 500, 28),
             Cursor.lockState == CursorLockMode.Locked
-                ? "WASD Move   E Interact   Esc Release cursor"
+                ? "WASD Move   E Interact   R Reset puzzle   Esc Release cursor"
                 : "Click to look around");
         if (Cursor.lockState == CursorLockMode.Locked)
         {

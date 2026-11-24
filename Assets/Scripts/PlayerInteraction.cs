@@ -20,6 +20,11 @@ public sealed class PlayerInteraction : MonoBehaviour
         GUI.Label(new Rect(16, 38, Screen.width - 32, 28), message);
     }
 
+    public void ShowFeedback(string text)
+    {
+        message = text;
+    }
+
     public bool Interact()
     {
         Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));

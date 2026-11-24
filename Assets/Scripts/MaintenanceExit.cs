@@ -22,4 +22,14 @@ public sealed class MaintenanceExit : MonoBehaviour
 
         return IsComplete;
     }
+
+    public void ResetPuzzle()
+    {
+        IsComplete = false;
+        inspectionLatch.Close();
+        if (onwardGate != null)
+        {
+            onwardGate.SetActive(true);
+        }
+    }
 }

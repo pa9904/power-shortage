@@ -18,23 +18,25 @@ public sealed class PowerSocket : MonoBehaviour
         if (cell.IsAt(hand) && mount.childCount == 0)
         {
             cell.AttachTo(mount);
-            if (door != null)
-            {
-                door.SetPowered(true);
-            }
+            RefreshPower();
             return true;
         }
 
         if (cell.IsAt(mount) && hand.childCount == 0)
         {
             cell.AttachTo(hand);
-            if (door != null)
-            {
-                door.SetPowered(false);
-            }
+            RefreshPower();
             return true;
         }
 
         return false;
+    }
+
+    public void RefreshPower()
+    {
+        if (door != null)
+        {
+            door.SetPowered(IsPowered);
+        }
     }
 }
