@@ -40,7 +40,8 @@ public static class MaintenanceSceneSetup
         Box("Right Wall", new Vector3(4, 1.6f, 0), new Vector3(0.3f, 3.2f, 14), steel);
         Box("Back Wall", new Vector3(0, 1.6f, -7), new Vector3(8, 3.2f, 0.3f), steel);
         var shutterExit = AddInspectionPassage(concrete, steel, manualGreen);
-        AddLiftRoom(shutterExit, concrete, steel, amber, socketBlue, manualGreen);
+        var liftExit = AddLiftRoom(shutterExit, concrete, steel, amber, socketBlue, manualGreen);
+        AddLogisticsRoom(liftExit, concrete, steel, socketBlue, manualGreen);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
 
@@ -107,7 +108,7 @@ public static class MaintenanceSceneSetup
         return check;
     }
 
-    internal static void AddLiftRoom(MaintenanceExit shutterExit, Material concrete, Material steel,
+    private static MaintenanceExit AddLiftRoom(MaintenanceExit shutterExit, Material concrete, Material steel,
         Material amber, Material socketBlue, Material manualGreen)
     {
         var bay = new GameObject("Lift Bay").transform;
@@ -133,7 +134,6 @@ public static class MaintenanceSceneSetup
         Structure("Lower Back Floor", new Vector3(0, -0.15f, 15.6875f), new Vector3(8, 0.3f, 4.625f), concrete);
         Structure("West Bay Wall", new Vector3(-4, 3, 12.5f), new Vector3(0.3f, 6, 11), steel);
         Structure("East Bay Wall", new Vector3(4, 3, 12.5f), new Vector3(0.3f, 6, 11), steel);
-        Structure("Back Bay Wall", new Vector3(0, 3, 18), new Vector3(8, 6, 0.3f), steel);
         Structure("Upper Landing", new Vector3(0, 3.05f, 15.6875f), new Vector3(8, 0.3f, 4.625f), concrete);
         Structure("Upper West Guard", new Vector3(-2.6f, 3.75f, 13.43f), new Vector3(2.8f, 1.1f, 0.12f), steel);
         Structure("Upper East Guard", new Vector3(1.51f, 3.75f, 13.43f), new Vector3(0.62f, 1.1f, 0.12f), steel);
@@ -185,7 +185,84 @@ public static class MaintenanceSceneSetup
         var upperExit = Structure("Upper Exit Panel", new Vector3(-1f, 4.55f, 17.77f),
             new Vector3(0.62f, 0.47f, 0.16f), manualGreen).AddComponent<MaintenanceExit>();
         Assign(upperExit, "inspectionLatch", stairLatch);
-        AssignText(upperExit, "completedMessage", "Lift puzzle complete. Cell recovered.");
+        return upperExit;
+    }
+
+    internal static void AddLogisticsRoom(MaintenanceExit liftExit, Material concrete, Material steel,
+        Material socketBlue, Material manualGreen)
+    {
+        var room = new GameObject("Logistics Approach").transform;
+        GameObject Structure(string name, Vector3 position, Vector3 size, Material material)
+        {
+            var piece = Box(name, position, size, material);
+            piece.transform.SetParent(room, true);
+            return piece;
+        }
+
+        Structure("Lift Back Wall Lower Left", new Vector3(-3.675f, 1.6f, 18), new Vector3(0.65f, 3.2f, 0.3f), steel);
+        Structure("Lift Back Wall Lower Right", new Vector3(1.025f, 1.6f, 18), new Vector3(5.95f, 3.2f, 0.3f), steel);
+        Structure("Return Corridor Header", new Vector3(-2.65f, 2.8f, 18), new Vector3(1.4f, 0.8f, 0.3f), steel);
+
+        GameObject UpperPartition(string label, float z)
+        {
+            Structure($"{label} Left", new Vector3(-2.56f, 4.8f, z), new Vector3(2.88f, 3.2f, 0.3f), steel);
+            Structure($"{label} Right", new Vector3(2.56f, 4.8f, z), new Vector3(2.88f, 3.2f, 0.3f), steel);
+            Structure($"{label} Header", new Vector3(0, 6f, z), new Vector3(2.24f, 0.8f, 0.3f), steel);
+            return Structure(label, new Vector3(0, 4.4f, z), new Vector3(2.24f, 2.4f, 0.28f), concrete);
+        }
+
+        var upperGate = UpperPartition("Logistics Approach Gate", 18f);
+        Assign(liftExit, "onwardGate", upperGate);
+        AssignText(liftExit, "completedMessage", "Lift puzzle complete. Bring the cell to the logistics door.");
+
+        Structure("Logistics Upper Floor", new Vector3(0, 3.05f, 25.5f), new Vector3(8, 0.3f, 15), concrete);
+        Structure("Logistics East Wall", new Vector3(4, 4.8f, 25.5f), new Vector3(0.3f, 3.2f, 15), steel);
+        Structure("Logistics West Wall South", new Vector3(-4, 4.8f, 21.5f), new Vector3(0.3f, 3.2f, 7), steel);
+        Structure("Logistics West Wall North", new Vector3(-4, 4.8f, 30f), new Vector3(0.3f, 3.2f, 6), steel);
+        Structure("Return Landing Header", new Vector3(-4, 6f, 26f), new Vector3(0.3f, 0.8f, 2), steel);
+        Structure("Receiving Back Wall", new Vector3(0, 4.8f, 33f), new Vector3(8, 3.2f, 0.3f), steel);
+
+        var poweredPanel = UpperPartition("Logistics Powered Door", 22.2f);
+        var poweredDoor = Child(room, "Logistics Door Control", Vector3.zero).gameObject.AddComponent<SlidingDoor>();
+        poweredPanel.transform.SetParent(poweredDoor.transform, true);
+        Assign(poweredDoor, "panel", poweredPanel.transform);
+        var socket = Child(room, "Logistics Socket", new Vector3(1.55f, 4.48f, 19.25f)).gameObject.AddComponent<PowerSocket>();
+        var housing = Structure("Logistics Socket Housing", socket.transform.position, new Vector3(0.76f, 0.58f, 0.32f), socketBlue);
+        housing.transform.SetParent(socket.transform, true);
+        Structure("Logistics Socket Post", new Vector3(1.55f, 3.73f, 19.25f), new Vector3(0.32f, 1.06f, 0.32f), steel);
+        Assign(socket, "mount", Child(socket.transform, "Mount", new Vector3(0, 0, -0.33f)));
+        Assign(socket, "door", poweredDoor);
+
+        Structure("Return Corridor Floor", new Vector3(-4.075f, -0.15f, 19f), new Vector3(4.25f, 0.3f, 2), concrete);
+        Structure("Return Corridor South", new Vector3(-5.1f, 1.6f, 18f), new Vector3(2.2f, 3.2f, 0.3f), steel);
+        Structure("Return Corridor East", new Vector3(-1.95f, 1.6f, 19f), new Vector3(0.12f, 3.2f, 2), steel);
+        Structure("Return Corridor Turn", new Vector3(-3.1f, 1.6f, 20f), new Vector3(2.3f, 3.2f, 0.16f), steel);
+        Structure("Stairwell West Wall", new Vector3(-6.2f, 3f, 22.575f), new Vector3(0.3f, 6, 9.15f), steel);
+        Structure("Stairwell East Wall", new Vector3(-4.12f, 1.6f, 22.4f), new Vector3(0.24f, 3.2f, 4.8f), steel);
+        Structure("Return Upper Landing", new Vector3(-5.1f, 3.05f, 25.9f), new Vector3(2.2f, 0.3f, 2.2f), concrete);
+        Structure("Return Landing Back Wall", new Vector3(-5.1f, 4.8f, 27f), new Vector3(2.2f, 3.2f, 0.3f), steel);
+
+        for (int step = 0; step < 16; step++)
+        {
+            float height = (step + 1) * 0.20f;
+            Structure($"Return Step {step + 1:00}", new Vector3(-5.15f, height / 2f - 0.1f, 20.15f + step * 0.30f),
+                new Vector3(1.9f, height + 0.20f, 0.30f), concrete);
+        }
+
+        var returnGate = Structure("Logistics Return Gate", new Vector3(-4f, 4.4f, 26f), new Vector3(0.22f, 2.4f, 2), concrete);
+        var returnLatch = AddLatch("Logistics Return Latch", new Vector3(-3.7f, 4.48f, 25.28f), returnGate, steel, manualGreen);
+        returnLatch.transform.SetParent(room, true);
+        returnLatch.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+        AssignText(returnLatch, "openedMessage", "Return stairs open. Go back for the cell, then come up through the lower lift bay.");
+
+        var receivingGate = UpperPartition("Logistics Receiving Gate", 29.4f);
+        var exit = Structure("Logistics Exit Panel", new Vector3(1.55f, 4.55f, 29.18f),
+            new Vector3(0.62f, 0.47f, 0.16f), manualGreen).AddComponent<MaintenanceExit>();
+        Assign(exit, "inspectionLatch", returnLatch);
+        Assign(exit, "onwardGate", receivingGate);
+        AssignText(exit, "completedMessage", "Maintenance complete. You reached logistics with the cell.");
+        Structure("Receiving Crate Left", new Vector3(-2.2f, 3.75f, 31.65f), new Vector3(1.3f, 1.1f, 1.2f), concrete);
+        Structure("Receiving Crate Right", new Vector3(2.45f, 3.65f, 31.8f), new Vector3(1.5f, 0.9f, 1.4f), concrete);
     }
 
     private static ManualLatch AddLatch(string name, Vector3 position, GameObject gate, Material steel,
