@@ -5,6 +5,7 @@ public sealed class PlayerInteraction : MonoBehaviour
     [SerializeField] private Camera view;
     [SerializeField] private Transform hand;
     [SerializeField] private float reach = 2.25f;
+    private string message = "Bring the power cell to the green exit panel.";
 
     private void Update()
     {
@@ -12,6 +13,11 @@ public sealed class PlayerInteraction : MonoBehaviour
         {
             Interact();
         }
+    }
+
+    private void OnGUI()
+    {
+        GUI.Label(new Rect(16, 38, Screen.width - 32, 28), message);
     }
 
     public bool Interact()
@@ -23,7 +29,23 @@ public sealed class PlayerInteraction : MonoBehaviour
             return false;
         }
 
+        var latch = hit.collider.GetComponentInParent<ManualLatch>();
+        if (latch != null)
+        {
+            latch.Open();
+            message = "Inspection passage open. Go back for the cell.";
+            return true;
+        }
+
         var carriedCell = hand.GetComponentInChildren<PowerCell>();
+        var exit = hit.collider.GetComponentInParent<MaintenanceExit>();
+        if (exit != null)
+        {
+            bool completed = exit.TryComplete(carriedCell);
+            message = completed ? "Puzzle complete. Cell recovered." : "Open the inspection passage and bring the cell here.";
+            return completed;
+        }
+
         var socket = hit.collider.GetComponentInParent<PowerSocket>();
         if (socket != null)
         {

@@ -33,13 +33,14 @@ public static class MaintenanceSceneSetup
         var steel = CreateMaterial("Steel", new Color(0.18f, 0.22f, 0.25f));
         var amber = CreateMaterial("CellAmber", new Color(1f, 0.69f, 0.12f));
         var socketBlue = CreateMaterial("SocketBlue", new Color(0.14f, 0.59f, 0.87f));
+        var manualGreen = CreateMaterial("ManualGreen", new Color(0.24f, 0.8f, 0.37f));
 
         Box("Floor", new Vector3(0, -0.15f, 0), new Vector3(8, 0.3f, 14), concrete);
         Box("Left Wall", new Vector3(-4, 1.6f, 0), new Vector3(0.3f, 3.2f, 14), steel);
         Box("Right Wall", new Vector3(4, 1.6f, 0), new Vector3(0.3f, 3.2f, 14), steel);
         Box("Back Wall", new Vector3(0, 1.6f, -7), new Vector3(8, 3.2f, 0.3f), steel);
         Box("Exit Wall", new Vector3(0, 1.6f, 7), new Vector3(8, 3.2f, 0.3f), steel);
-        Box("Left Partition", new Vector3(-2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
+        AddInspectionPassage(concrete, steel, manualGreen);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
 
@@ -92,10 +93,38 @@ public static class MaintenanceSceneSetup
         AssetDatabase.SaveAssets();
     }
 
+    internal static void AddInspectionPassage(Material concrete, Material steel, Material manualGreen)
+    {
+        Box("Outer Partition", new Vector3(-3.675f, 1.6f, 3.5f), new Vector3(0.65f, 3.2f, 0.3f), concrete);
+        Box("Center Partition", new Vector3(-1.535f, 1.6f, 3.5f), new Vector3(0.83f, 3.2f, 0.3f), concrete);
+        Box("Inspection Header", new Vector3(-2.65f, 2.8f, 3.5f), new Vector3(1.4f, 0.8f, 0.3f), concrete);
+
+        var gate = Box("Inspection Gate", new Vector3(-2.65f, 1.2f, 3.5f), new Vector3(1.4f, 2.4f, 0.3f), steel);
+        var latch = new GameObject("Inspection Latch").AddComponent<ManualLatch>();
+        latch.transform.position = new Vector3(-2.12f, 1.27f, 3.82f);
+        var plate = Box("Latch Plate", latch.transform.position, new Vector3(0.28f, 0.48f, 0.12f), steel);
+        plate.transform.SetParent(latch.transform, true);
+        var handle = Box("Handle", latch.transform.position + Vector3.forward * 0.09f,
+            new Vector3(0.12f, 0.3f, 0.14f), manualGreen);
+        handle.transform.SetParent(latch.transform, true);
+        Assign(latch, "gate", gate);
+        Assign(latch, "handle", handle.transform);
+
+        var exit = Box("Exit Panel", new Vector3(1.55f, 1.35f, 6.77f), new Vector3(0.62f, 0.47f, 0.16f), manualGreen);
+        Assign(exit.AddComponent<MaintenanceExit>(), "inspectionLatch", latch);
+    }
+
     private static Material CreateMaterial(string name, Color color)
     {
+        var path = $"Assets/Materials/{name}.mat";
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing != null)
+        {
+            return existing;
+        }
+
         var material = new Material(Shader.Find("Standard")) { color = color };
-        AssetDatabase.CreateAsset(material, $"Assets/Materials/{name}.mat");
+        AssetDatabase.CreateAsset(material, path);
         return material;
     }
 
