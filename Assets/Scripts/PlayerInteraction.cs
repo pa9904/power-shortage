@@ -33,7 +33,7 @@ public sealed class PlayerInteraction : MonoBehaviour
         if (latch != null)
         {
             latch.Open();
-            message = "Inspection passage open. Go back for the cell.";
+            message = latch.OpenedMessage;
             return true;
         }
 
@@ -42,13 +42,32 @@ public sealed class PlayerInteraction : MonoBehaviour
         if (exit != null)
         {
             bool completed = exit.TryComplete(carriedCell);
-            message = completed ? "Puzzle complete. Cell recovered." : "Open the inspection passage and bring the cell here.";
+            message = exit.Feedback;
             return completed;
+        }
+
+        var lift = hit.collider.GetComponent<MaintenanceLift>();
+        if (lift != null)
+        {
+            var result = lift.TryStart(GetComponent<PrototypeWalk>());
+            message = result switch
+            {
+                MaintenanceLift.StartResult.NeedsPower => "The lift needs a power cell.",
+                MaintenanceLift.StartResult.BoardFirst => "Board the lift before using the yellow button.",
+                _ => "Wait for the lift to stop before removing the cell."
+            };
+            return result == MaintenanceLift.StartResult.Started;
         }
 
         var socket = hit.collider.GetComponentInParent<PowerSocket>();
         if (socket != null)
         {
+            if (socket.IsTransferLocked)
+            {
+                message = "Wait for the lift to stop before removing the cell.";
+                return false;
+            }
+
             var cell = carriedCell != null ? carriedCell : socket.GetComponentInChildren<PowerCell>();
             return cell != null && socket.TryTransfer(cell, hand);
         }

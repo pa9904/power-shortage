@@ -39,8 +39,8 @@ public static class MaintenanceSceneSetup
         Box("Left Wall", new Vector3(-4, 1.6f, 0), new Vector3(0.3f, 3.2f, 14), steel);
         Box("Right Wall", new Vector3(4, 1.6f, 0), new Vector3(0.3f, 3.2f, 14), steel);
         Box("Back Wall", new Vector3(0, 1.6f, -7), new Vector3(8, 3.2f, 0.3f), steel);
-        Box("Exit Wall", new Vector3(0, 1.6f, 7), new Vector3(8, 3.2f, 0.3f), steel);
-        AddInspectionPassage(concrete, steel, manualGreen);
+        var shutterExit = AddInspectionPassage(concrete, steel, manualGreen);
+        AddLiftRoom(shutterExit, concrete, steel, amber, socketBlue, manualGreen);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
 
@@ -93,15 +93,106 @@ public static class MaintenanceSceneSetup
         AssetDatabase.SaveAssets();
     }
 
-    internal static void AddInspectionPassage(Material concrete, Material steel, Material manualGreen)
+    private static MaintenanceExit AddInspectionPassage(Material concrete, Material steel, Material manualGreen)
     {
         Box("Outer Partition", new Vector3(-3.675f, 1.6f, 3.5f), new Vector3(0.65f, 3.2f, 0.3f), concrete);
         Box("Center Partition", new Vector3(-1.535f, 1.6f, 3.5f), new Vector3(0.83f, 3.2f, 0.3f), concrete);
         Box("Inspection Header", new Vector3(-2.65f, 2.8f, 3.5f), new Vector3(1.4f, 0.8f, 0.3f), concrete);
 
         var gate = Box("Inspection Gate", new Vector3(-2.65f, 1.2f, 3.5f), new Vector3(1.4f, 2.4f, 0.3f), steel);
-        var latch = new GameObject("Inspection Latch").AddComponent<ManualLatch>();
-        latch.transform.position = new Vector3(-2.12f, 1.27f, 3.82f);
+        var latch = AddLatch("Inspection Latch", new Vector3(-2.12f, 1.27f, 3.82f), gate, steel, manualGreen);
+        var exit = Box("Exit Panel", new Vector3(1.55f, 1.35f, 6.77f), new Vector3(0.62f, 0.47f, 0.16f), manualGreen);
+        var check = exit.AddComponent<MaintenanceExit>();
+        Assign(check, "inspectionLatch", latch);
+        return check;
+    }
+
+    internal static void AddLiftRoom(MaintenanceExit shutterExit, Material concrete, Material steel,
+        Material amber, Material socketBlue, Material manualGreen)
+    {
+        var bay = new GameObject("Lift Bay").transform;
+        GameObject Structure(string name, Vector3 position, Vector3 size, Material material)
+        {
+            var piece = Box(name, position, size, material);
+            piece.transform.SetParent(bay, true);
+            return piece;
+        }
+
+        Structure("Lift Entrance Left", new Vector3(-2.56f, 1.6f, 7), new Vector3(2.88f, 3.2f, 0.3f), steel);
+        Structure("Lift Entrance Right", new Vector3(2.56f, 1.6f, 7), new Vector3(2.88f, 3.2f, 0.3f), steel);
+        Structure("Lift Entrance Header", new Vector3(0, 2.8f, 7), new Vector3(2.24f, 0.8f, 0.3f), steel);
+        var entranceGate = Structure("Lift Entrance Gate", new Vector3(0, 1.2f, 7),
+            new Vector3(2.24f, 2.4f, 0.28f), concrete);
+        Assign(shutterExit, "onwardGate", entranceGate);
+        AssignText(shutterExit, "completedMessage", "Shutter puzzle complete. Take the cell to the lift.");
+
+        Structure("Lift Pit Floor", new Vector3(0, -0.38f, 12), new Vector3(2.4f, 0.3f, 2.75f), concrete);
+        Structure("Lower Entrance Floor", new Vector3(0, -0.15f, 8.8125f), new Vector3(8, 0.3f, 3.625f), concrete);
+        Structure("Lower West Floor", new Vector3(-2.6f, -0.15f, 12), new Vector3(2.8f, 0.3f, 2.75f), concrete);
+        Structure("Lower East Floor", new Vector3(2.6f, -0.15f, 12), new Vector3(2.8f, 0.3f, 2.75f), concrete);
+        Structure("Lower Back Floor", new Vector3(0, -0.15f, 15.6875f), new Vector3(8, 0.3f, 4.625f), concrete);
+        Structure("West Bay Wall", new Vector3(-4, 3, 12.5f), new Vector3(0.3f, 6, 11), steel);
+        Structure("East Bay Wall", new Vector3(4, 3, 12.5f), new Vector3(0.3f, 6, 11), steel);
+        Structure("Back Bay Wall", new Vector3(0, 3, 18), new Vector3(8, 6, 0.3f), steel);
+        Structure("Upper Landing", new Vector3(0, 3.05f, 15.6875f), new Vector3(8, 0.3f, 4.625f), concrete);
+        Structure("Upper West Guard", new Vector3(-2.6f, 3.75f, 13.43f), new Vector3(2.8f, 1.1f, 0.12f), steel);
+        Structure("Upper East Guard", new Vector3(1.51f, 3.75f, 13.43f), new Vector3(0.62f, 1.1f, 0.12f), steel);
+
+        var platform = Child(bay, "Lift Platform", new Vector3(0, 0, 12));
+        var upperStop = Child(bay, "Upper Stop", new Vector3(0, 3.2f, 12));
+        GameObject Fixture(string name, Vector3 offset, Vector3 size, Material material)
+        {
+            var piece = Box(name, platform.position + offset, size, material);
+            piece.transform.SetParent(platform, true);
+            return piece;
+        }
+
+        var deck = Fixture("Deck", new Vector3(0, -0.15f, 0), new Vector3(2.4f, 0.3f, 2.75f), steel);
+        Fixture("West Lift Rail", new Vector3(-1.16f, 0.6f, 0), new Vector3(0.08f, 1.2f, 2.75f), concrete);
+        Fixture("East Lift Rail", new Vector3(1.16f, 0.6f, 0), new Vector3(0.08f, 1.2f, 2.75f), concrete);
+        var boardingGate = Fixture("Lift Boarding Gate", new Vector3(0, 0.6f, -1.32f),
+            new Vector3(2.4f, 1.2f, 0.1f), concrete);
+        boardingGate.SetActive(false);
+        var liftSocket = Child(platform, "Lift Socket", new Vector3(-0.9f, 1.18f, 0.36f)).gameObject.AddComponent<PowerSocket>();
+        var housing = Fixture("Lift Socket Housing", liftSocket.transform.localPosition,
+            new Vector3(0.42f, 0.46f, 0.30f), socketBlue);
+        housing.transform.SetParent(liftSocket.transform, true);
+        Fixture("Lift Socket Post", new Vector3(-0.9f, 0.49f, 0.36f), new Vector3(0.16f, 0.98f, 0.16f), steel);
+        Assign(liftSocket, "mount", Child(liftSocket.transform, "Mount", new Vector3(0, 0, -0.29f)));
+        var control = Fixture("Lift Control", new Vector3(0.96f, 1.12f, 0.35f), new Vector3(0.36f, 0.33f, 0.28f), amber);
+        Fixture("Lift Control Post", new Vector3(0.96f, 0.49f, 0.35f), new Vector3(0.14f, 0.98f, 0.14f), steel);
+        var lift = control.AddComponent<MaintenanceLift>();
+        Assign(lift, "deck", deck.GetComponent<BoxCollider>());
+        Assign(lift, "platform", platform);
+        Assign(lift, "upperStop", upperStop);
+        Assign(lift, "socket", liftSocket);
+        Assign(lift, "boardingGate", boardingGate);
+
+        Structure("Stair Divider", new Vector3(1.75f, 2.7f, 11.0625f), new Vector3(0.24f, 5.4f, 4.975f), steel);
+        const int stepCount = 16;
+        for (int step = 0; step < stepCount; step++)
+        {
+            float stepHeight = (step + 1) * 0.20f;
+            Structure($"Emergency Step {step + 1:00}", new Vector3(2.86f, stepHeight / 2f - 0.1f, 8.725f + step * 0.30f),
+                new Vector3(1.98f, stepHeight + 0.20f, 0.30f), concrete);
+        }
+
+        var stairGate = Structure("Emergency Stair Gate", new Vector3(2.86f, 4.2f, 13.42f),
+            new Vector3(1.98f, 2f, 0.12f), steel);
+        var stairLatch = AddLatch("Emergency Stair Latch", new Vector3(3.68f, 4.47f, 13.7f), stairGate, steel, manualGreen);
+        stairLatch.transform.SetParent(bay, true);
+        AssignText(stairLatch, "openedMessage", "Emergency stairs open. Reach the upper panel with the cell.");
+        var upperExit = Structure("Upper Exit Panel", new Vector3(-1f, 4.55f, 17.77f),
+            new Vector3(0.62f, 0.47f, 0.16f), manualGreen).AddComponent<MaintenanceExit>();
+        Assign(upperExit, "inspectionLatch", stairLatch);
+        AssignText(upperExit, "completedMessage", "Lift puzzle complete. Cell recovered.");
+    }
+
+    private static ManualLatch AddLatch(string name, Vector3 position, GameObject gate, Material steel,
+        Material manualGreen)
+    {
+        var latch = new GameObject(name).AddComponent<ManualLatch>();
+        latch.transform.position = position;
         var plate = Box("Latch Plate", latch.transform.position, new Vector3(0.28f, 0.48f, 0.12f), steel);
         plate.transform.SetParent(latch.transform, true);
         var handle = Box("Handle", latch.transform.position + Vector3.forward * 0.09f,
@@ -110,8 +201,7 @@ public static class MaintenanceSceneSetup
         Assign(latch, "gate", gate);
         Assign(latch, "handle", handle.transform);
 
-        var exit = Box("Exit Panel", new Vector3(1.55f, 1.35f, 6.77f), new Vector3(0.62f, 0.47f, 0.16f), manualGreen);
-        Assign(exit.AddComponent<MaintenanceExit>(), "inspectionLatch", latch);
+        return latch;
     }
 
     private static Material CreateMaterial(string name, Color color)
@@ -150,6 +240,13 @@ public static class MaintenanceSceneSetup
     {
         var serialized = new SerializedObject(target);
         serialized.FindProperty(field).objectReferenceValue = value;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void AssignText(Object target, string field, string value)
+    {
+        var serialized = new SerializedObject(target);
+        serialized.FindProperty(field).stringValue = value;
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 }

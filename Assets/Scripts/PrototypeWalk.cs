@@ -7,6 +7,8 @@ public sealed class PrototypeWalk : MonoBehaviour
     private CharacterController controller;
     private float pitch;
     private float verticalSpeed;
+    private Transform parentBeforeRide;
+    private bool ridingLift;
 
     private void Awake()
     {
@@ -34,11 +36,33 @@ public sealed class PrototypeWalk : MonoBehaviour
         pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2f, -80f, 80f);
         view.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
 
+        if (ridingLift)
+        {
+            return;
+        }
+
         Vector3 move = transform.right * Input.GetAxisRaw("Horizontal") +
                        transform.forward * Input.GetAxisRaw("Vertical");
         verticalSpeed = controller.isGrounded ? -2f : verticalSpeed - 20f * Time.deltaTime;
         controller.Move((Vector3.ClampMagnitude(move, 1f) * 3f + Vector3.up * verticalSpeed)
                         * Time.deltaTime);
+    }
+
+    public void BeginLiftRide(Transform platform)
+    {
+        parentBeforeRide = transform.parent;
+        ridingLift = true;
+        // Platform carries the player. The walking controller takes over again at the stop.
+        controller.enabled = false;
+        transform.SetParent(platform, true);
+    }
+
+    public void EndLiftRide()
+    {
+        transform.SetParent(parentBeforeRide, true);
+        controller.enabled = true;
+        verticalSpeed = 0f;
+        ridingLift = false;
     }
 
     private void OnGUI()

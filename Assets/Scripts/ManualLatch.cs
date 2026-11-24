@@ -4,8 +4,10 @@ public sealed class ManualLatch : MonoBehaviour
 {
     [SerializeField] private GameObject gate;
     [SerializeField] private Transform handle;
+    [SerializeField] private string openedMessage = "Inspection passage open. Go back for the cell.";
 
     public bool IsOpen => !gate.activeSelf;
+    public string OpenedMessage => openedMessage;
 
     public void Open()
     {
