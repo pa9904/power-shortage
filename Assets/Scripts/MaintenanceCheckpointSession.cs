@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 [RequireComponent(typeof(MaintenanceReset))]
@@ -16,6 +15,8 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private double playSeconds;
     private bool timerFinished;
     private bool timerWasRunning;
+    private MaintenancePlaytest playtest;
+    private string playtestReport;
 
     private bool HasCheckpoint => status == MaintenanceCheckpointStore.ReadStatus.Ready
         || status == MaintenanceCheckpointStore.ReadStatus.Recovered;
@@ -26,14 +27,11 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         player = GetComponent<PrototypeWalk>();
         interaction = GetComponent<PlayerInteraction>();
         interaction.ExitUsed += SaveCheckpoint;
+        reset.ResetUsed += RecordReset;
         store = new MaintenanceCheckpointStore(Application.persistentDataPath);
         status = store.Load(out lastSaved, out playSeconds);
 
-        reset.enabled = false;
-        player.enabled = false;
-        interaction.enabled = false;
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        SetPlayerEnabled(false);
     }
 
     private void LateUpdate()
@@ -61,13 +59,21 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         {
             interaction.ExitUsed -= SaveCheckpoint;
         }
+        if (reset != null)
+        {
+            reset.ResetUsed -= RecordReset;
+        }
     }
 
     private void OnGUI()
     {
         if (!showMenu)
         {
-            GUI.Box(new Rect(Screen.width - 156f, 12f, 140f, 26f), $"Time  {FormatPlayTime()}");
+            GUI.Box(new Rect(Screen.width - 156f, 12f, 140f, 26f), $"Time  {MaintenancePlaytest.FormatTime(playSeconds)}");
+            if (playtestReport != null)
+            {
+                DrawPlaytestReport();
+            }
             return;
         }
 
@@ -118,10 +124,22 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         GUILayout.EndArea();
     }
 
-    private string FormatPlayTime()
+    private void DrawPlaytestReport()
     {
-        var time = TimeSpan.FromSeconds(Math.Floor(playSeconds));
-        return $"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
+        float width = Mathf.Min(420f, Screen.width - 24f);
+        var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - 198f) / 2f, width, 198f);
+        GUILayout.BeginArea(bounds, GUI.skin.box);
+        GUILayout.Label(playtestReport);
+        if (GUILayout.Button("Copy results", GUILayout.Height(30)))
+        {
+            GUIUtility.systemCopyBuffer = playtestReport;
+        }
+        if (GUILayout.Button("Close", GUILayout.Height(30)))
+        {
+            playtestReport = null;
+            SetPlayerEnabled(true);
+        }
+        GUILayout.EndArea();
     }
 
     private string CheckpointLabel() => status switch
@@ -160,6 +178,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
 
         lastSaved = MaintenanceCheckpoint.Start;
         playSeconds = 0;
+        playtest = new MaintenancePlaytest();
         BeginPlay(lastSaved);
     }
 
@@ -168,11 +187,20 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         reset.RestoreCheckpoint(checkpoint);
         timerFinished = checkpoint == MaintenanceCheckpoint.Receiving;
         showMenu = false;
-        reset.enabled = true;
-        player.enabled = true;
-        interaction.enabled = true;
-        Cursor.lockState = CursorLockMode.Locked;
+        SetPlayerEnabled(true);
     }
+
+    private void SetPlayerEnabled(bool enabled)
+    {
+        reset.enabled = enabled;
+        player.enabled = enabled;
+        interaction.enabled = enabled;
+        Cursor.lockState = enabled ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !enabled;
+    }
+
+    private void RecordReset(MaintenanceCheckpoint checkpoint, bool automatic) =>
+        playtest?.RecordReset(checkpoint, automatic);
 
     private void SaveCheckpoint(string completionMessage)
     {
@@ -180,6 +208,12 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         if (checkpoint == MaintenanceCheckpoint.Receiving)
         {
             timerFinished = true;
+        }
+
+        if (playtest != null && playtest.RecordCompletion(checkpoint, playSeconds))
+        {
+            playtestReport = playtest.FormatReport();
+            SetPlayerEnabled(false);
         }
 
         if ((int)checkpoint <= (int)lastSaved)

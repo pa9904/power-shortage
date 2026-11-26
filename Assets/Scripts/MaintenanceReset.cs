@@ -22,6 +22,7 @@ public sealed class MaintenanceReset : MonoBehaviour
 
     private PrototypeWalk player;
     private PlayerInteraction interaction;
+    internal event Action<MaintenanceCheckpoint, bool> ResetUsed;
 
     private void Awake()
     {
@@ -32,18 +33,23 @@ public sealed class MaintenanceReset : MonoBehaviour
     private void Update()
     {
         bool resetPressed = Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(KeyCode.R);
-        if (resetPressed || transform.position.y < recoveryHeight || cell.transform.position.y < recoveryHeight)
+        bool fell = transform.position.y < recoveryHeight || cell.transform.position.y < recoveryHeight;
+        if (resetPressed || fell)
         {
-            ResetCurrentPuzzle();
+            ResetCurrentPuzzle(fell);
         }
     }
 
-    public void ResetCurrentPuzzle()
+    public void ResetCurrentPuzzle() => ResetCurrentPuzzle(false);
+
+    private void ResetCurrentPuzzle(bool automatic)
     {
-        int completedCount = Math.Min((int)CurrentCheckpoint, stages.Length - 1);
+        MaintenanceCheckpoint checkpoint = CurrentCheckpoint;
+        int completedCount = Math.Min((int)checkpoint, stages.Length - 1);
         Stage stage = stages[completedCount];
         RestoreWorld(completedCount, stage, stage.entry);
         interaction.ShowFeedback($"Reset to {stage.entry.name}.");
+        ResetUsed?.Invoke(checkpoint, automatic);
     }
 
     internal MaintenanceCheckpoint CurrentCheckpoint
