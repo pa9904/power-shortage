@@ -20,7 +20,8 @@ internal sealed class MaintenanceCheckpointStore
     {
         (MaintenanceCheckpoint.LiftEntrance, "maintenance", "lift_entrance"),
         (MaintenanceCheckpoint.LogisticsDoor, "maintenance", "logistics_door"),
-        (MaintenanceCheckpoint.Receiving, "logistics", "receiving")
+        (MaintenanceCheckpoint.Receiving, "logistics", "receiving"),
+        (MaintenanceCheckpoint.CoolingEntrance, "cooling", "entrance")
     };
 
     private readonly string path;

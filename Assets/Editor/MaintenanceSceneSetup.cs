@@ -42,6 +42,7 @@ public static class MaintenanceSceneSetup
         var shutterExit = AddInspectionPassage(concrete, steel, manualGreen);
         var liftExit = AddLiftRoom(shutterExit, concrete, steel, amber, socketBlue, manualGreen);
         AddLogisticsRoom(liftExit, concrete, steel, socketBlue, manualGreen);
+        AddConveyorRoom(concrete, steel, amber, socketBlue, manualGreen);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
 
@@ -83,7 +84,8 @@ public static class MaintenanceSceneSetup
         Assign(interaction, "view", camera);
         Assign(interaction, "hand", hand);
         AddPuzzleReset(player, cell.GetComponent<PowerCell>(), hand);
-        AddCheckpointSession(player);
+        AddConveyorCheckpoint(player);
+        player.AddComponent<MaintenanceCheckpointSession>();
 
         var light = new GameObject("Directional Light").AddComponent<Light>();
         light.type = LightType.Directional;
@@ -96,12 +98,23 @@ public static class MaintenanceSceneSetup
         AssetDatabase.SaveAssets();
     }
 
-    internal static void AddCheckpointSession(GameObject player)
+    internal static void AddConveyorCheckpoint(GameObject player)
     {
         Transform entryPoints = GameObject.Find("Puzzle Entry Points").transform;
-        Transform receiving = Child(entryPoints, "receiving bay", new Vector3(0, 3.22f, 30.65f));
-        Assign(player.GetComponent<MaintenanceReset>(), "receivingEntry", receiving);
-        player.AddComponent<MaintenanceCheckpointSession>();
+        Transform receiving = entryPoints.Find("receiving bay");
+        if (receiving == null)
+        {
+            receiving = Child(entryPoints, "receiving bay", new Vector3(0, 3.22f, 30.65f));
+        }
+        Transform cooling = Child(entryPoints, "cooling entrance", new Vector3(0, 3.22f, 46.65f));
+        var reset = player.GetComponent<MaintenanceReset>();
+        var serialized = new SerializedObject(reset);
+        var stages = serialized.FindProperty("stages");
+        int index = stages.arraySize;
+        stages.arraySize++;
+        SetStage(stages.GetArrayElementAtIndex(index), receiving, "Conveyor Socket", "Conveyor Exit", true);
+        serialized.FindProperty("completionEntry").objectReferenceValue = cooling;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     internal static void AddPuzzleReset(GameObject player, PowerCell cell, Transform hand)
@@ -125,12 +138,18 @@ public static class MaintenanceSceneSetup
         {
             var data = stageData[i];
             var stage = stages.GetArrayElementAtIndex(i);
-            stage.FindPropertyRelative("entry").objectReferenceValue = Child(entries, data.Name, data.Position);
-            stage.FindPropertyRelative("socket").objectReferenceValue = GameObject.Find(data.Socket).GetComponent<PowerSocket>();
-            stage.FindPropertyRelative("exit").objectReferenceValue = GameObject.Find(data.Exit).GetComponent<MaintenanceExit>();
-            stage.FindPropertyRelative("liftAtUpperStop").boolValue = data.LiftAtUpper;
+            SetStage(stage, Child(entries, data.Name, data.Position), data.Socket, data.Exit, data.LiftAtUpper);
         }
         serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void SetStage(SerializedProperty stage, Transform entry, string socketName, string exitName,
+        bool liftAtUpper)
+    {
+        stage.FindPropertyRelative("entry").objectReferenceValue = entry;
+        stage.FindPropertyRelative("socket").objectReferenceValue = GameObject.Find(socketName).GetComponent<PowerSocket>();
+        stage.FindPropertyRelative("exit").objectReferenceValue = GameObject.Find(exitName).GetComponent<MaintenanceExit>();
+        stage.FindPropertyRelative("liftAtUpperStop").boolValue = liftAtUpper;
     }
 
     private static MaintenanceExit AddInspectionPassage(Material concrete, Material steel, Material manualGreen)
@@ -259,7 +278,6 @@ public static class MaintenanceSceneSetup
         Structure("Logistics West Wall South", new Vector3(-4, 4.8f, 21.5f), new Vector3(0.3f, 3.2f, 7), steel);
         Structure("Logistics West Wall North", new Vector3(-4, 4.8f, 30f), new Vector3(0.3f, 3.2f, 6), steel);
         Structure("Return Landing Header", new Vector3(-4, 6f, 26f), new Vector3(0.3f, 0.8f, 2), steel);
-        Structure("Receiving Back Wall", new Vector3(0, 4.8f, 33f), new Vector3(8, 3.2f, 0.3f), steel);
 
         var poweredPanel = UpperPartition("Logistics Powered Door", 22.2f);
         var poweredDoor = Child(room, "Logistics Door Control", Vector3.zero).gameObject.AddComponent<SlidingDoor>();
@@ -302,6 +320,89 @@ public static class MaintenanceSceneSetup
         AssignText(exit, "completedMessage", "Maintenance complete. You reached logistics with the cell.");
         Structure("Receiving Crate Left", new Vector3(-2.2f, 3.75f, 31.65f), new Vector3(1.3f, 1.1f, 1.2f), concrete);
         Structure("Receiving Crate Right", new Vector3(2.45f, 3.65f, 31.8f), new Vector3(1.5f, 0.9f, 1.4f), concrete);
+    }
+
+    internal static void AddConveyorRoom(Material concrete, Material steel, Material amber, Material socketBlue,
+        Material manualGreen)
+    {
+        var room = new GameObject("Logistics Conveyor Room").transform;
+        GameObject Structure(string name, Vector3 position, Vector3 size, Material material)
+        {
+            var piece = Box(name, position, size, material);
+            piece.transform.SetParent(room, true);
+            return piece;
+        }
+
+        void BuildPartition(string name, float z)
+        {
+            Structure($"{name} Left", new Vector3(-2.56f, 4.8f, z), new Vector3(2.88f, 3.2f, 0.3f), steel);
+            Structure($"{name} Right", new Vector3(2.56f, 4.8f, z), new Vector3(2.88f, 3.2f, 0.3f), steel);
+            Structure($"{name} Header", new Vector3(0, 6f, z), new Vector3(2.24f, 0.8f, 0.3f), steel);
+        }
+
+        BuildPartition("Conveyor Entrance", 33f);
+        Structure("Conveyor Floor", new Vector3(0, 3.05f, 41f), new Vector3(8, 0.3f, 16), concrete);
+        Structure("Conveyor West Wall", new Vector3(-4, 4.8f, 41), new Vector3(0.3f, 3.2f, 16), steel);
+        Structure("Conveyor East Wall", new Vector3(4, 4.8f, 41), new Vector3(0.3f, 3.2f, 16), steel);
+        Structure("Cooling Vestibule Wall", new Vector3(0, 4.8f, 49), new Vector3(8, 3.2f, 0.3f), steel);
+
+        const float PartitionZ = 39.6f;
+        Structure("Chute Wall Left", new Vector3(-3.54f, 4.8f, PartitionZ), new Vector3(0.92f, 3.2f, 0.3f), steel);
+        Structure("Chute Wall Center", new Vector3(0.08f, 4.8f, PartitionZ), new Vector3(3.04f, 3.2f, 0.3f), steel);
+        Structure("Chute Wall Right", new Vector3(3.875f, 4.8f, PartitionZ), new Vector3(0.25f, 3.2f, 0.3f), steel);
+        Structure("Chute Lower Guard", new Vector3(-2.26f, 3.49f, PartitionZ), new Vector3(1.64f, 0.58f, 0.3f), steel);
+        Structure("Chute Upper Guard", new Vector3(-2.26f, 5.61f, PartitionZ), new Vector3(1.64f, 1.58f, 0.3f), steel);
+        Structure("Personnel Gate Header", new Vector3(2.675f, 6f, PartitionZ), new Vector3(2.15f, 0.8f, 0.3f), steel);
+        var gate = Structure("Conveyor Personnel Gate", new Vector3(2.675f, 4.4f, PartitionZ),
+            new Vector3(2.15f, 2.4f, 0.28f), concrete);
+
+        var conveyor = Child(room, "Cell Conveyor", Vector3.zero).gameObject.AddComponent<CellConveyor>();
+        var belt = Child(room, "Conveyor Belt", new Vector3(-2.25f, 4.2f, 39.25f));
+        Structure("Belt Deck", belt.position, new Vector3(1.08f, 0.14f, 4.78f), concrete).transform.SetParent(belt, true);
+        for (int roller = 0; roller < 8; roller++)
+        {
+            var stripe = Box($"Roller {roller + 1}", belt.position + new Vector3(0, 0.073f, -2.1f + roller * 0.6f),
+                new Vector3(1.04f, 0.014f, 0.11f), steel);
+            stripe.transform.SetParent(belt, true);
+            Object.DestroyImmediate(stripe.GetComponent<Collider>());
+        }
+        var launch = Child(room, "Conveyor Launch", new Vector3(-2.25f, 4.78f, 36.88f));
+        var receiver = Child(room, "Conveyor Receiver", new Vector3(-2.25f, 4.15f, 41.84f));
+        Structure("Receiver Cradle", new Vector3(-2.25f, 3.575f, 41.84f),
+            new Vector3(0.8f, 0.75f, 0.7f), steel);
+        Assign(conveyor, "belt", belt);
+        Assign(conveyor, "launch", launch);
+        Assign(conveyor, "receiver", receiver);
+        Assign(conveyor, "carrier", Child(room, "Cell Carrier", launch.position));
+        Assign(conveyor, "personnelGate", gate);
+
+        var socket = Child(room, "Conveyor Socket", new Vector3(1.55f, 4.48f, 35.15f)).gameObject.AddComponent<PowerSocket>();
+        var housing = Structure("Conveyor Socket Housing", socket.transform.position, new Vector3(0.75f, 0.56f, 0.32f), socketBlue);
+        housing.transform.SetParent(socket.transform, true);
+        Structure("Conveyor Socket Post", new Vector3(1.55f, 3.73f, 35.15f), new Vector3(0.32f, 1.06f, 0.32f), steel);
+        Assign(socket, "mount", Child(socket.transform, "Mount", new Vector3(0, 0, -0.33f)));
+        Assign(conveyor, "socket", socket);
+
+        var button = Structure("Conveyor Button", new Vector3(0.55f, 4.32f, 36.05f),
+            new Vector3(0.45f, 0.34f, 0.32f), amber).AddComponent<ConveyorControl>();
+        Structure("Conveyor Button Post", new Vector3(0.55f, 3.67f, 36.05f), new Vector3(0.24f, 0.94f, 0.24f), steel);
+        Assign(button, "conveyor", conveyor);
+        var tray = Structure("Conveyor Loading Tray", new Vector3(-2.25f, 4.42f, 36.62f),
+            new Vector3(0.9f, 0.26f, 0.4f), manualGreen).AddComponent<ConveyorControl>();
+        Assign(tray, "conveyor", conveyor);
+        var traySettings = new SerializedObject(tray);
+        traySettings.FindProperty("loadingTray").boolValue = true;
+        traySettings.ApplyModifiedPropertiesWithoutUndo();
+
+        BuildPartition("Cooling Entrance", 45.4f);
+        var coolingGate = Structure("Cooling Entrance Gate", new Vector3(0, 4.4f, 45.4f),
+            new Vector3(2.24f, 2.4f, 0.28f), concrete);
+        var exit = Structure("Conveyor Exit", new Vector3(1.55f, 4.55f, 45.18f),
+            new Vector3(0.62f, 0.47f, 0.16f), manualGreen).AddComponent<MaintenanceExit>();
+        Assign(exit, "conveyor", conveyor);
+        Assign(exit, "onwardGate", coolingGate);
+        AssignText(exit, "incompleteMessage", "Send the cell through the conveyor and bring it to this panel.");
+        AssignText(exit, "completedMessage", "Logistics complete. Cooling entrance unlocked.");
     }
 
     private static ManualLatch AddLatch(string name, Vector3 position, GameObject gate, Material steel,

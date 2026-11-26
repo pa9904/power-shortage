@@ -3,5 +3,6 @@ internal enum MaintenanceCheckpoint
     Start,
     LiftEntrance,
     LogisticsDoor,
-    Receiving
+    Receiving,
+    CoolingEntrance
 }

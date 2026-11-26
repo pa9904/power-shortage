@@ -23,10 +23,12 @@ public sealed class PowerCell : MonoBehaviour
         GetComponent<Collider>().enabled = false;
     }
 
-    public void ReturnToPedestal()
+    public void ReturnToPedestal() => PlaceLoose(pedestalPosition, pedestalRotation);
+
+    internal void PlaceLoose(Vector3 position, Quaternion rotation)
     {
         transform.SetParent(null, true);
-        transform.SetPositionAndRotation(pedestalPosition, pedestalRotation);
+        transform.SetPositionAndRotation(position, rotation);
         GetComponent<Collider>().enabled = true;
     }
 }

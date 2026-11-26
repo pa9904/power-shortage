@@ -75,12 +75,20 @@ public sealed class PlayerInteraction : MonoBehaviour
         {
             if (socket.IsTransferLocked)
             {
-                message = "Wait for the lift to stop before removing the cell.";
+                message = "Wait for the device to stop before removing the cell.";
                 return false;
             }
 
             var cell = carriedCell != null ? carriedCell : socket.GetComponentInChildren<PowerCell>();
             return cell != null && socket.TryTransfer(cell, hand);
+        }
+
+        var conveyorControl = hit.collider.GetComponent<ConveyorControl>();
+        if (conveyorControl != null)
+        {
+            var result = conveyorControl.Use(carriedCell);
+            message = result.feedback;
+            return result.accepted;
         }
 
         var looseCell = hit.collider.GetComponentInParent<PowerCell>();

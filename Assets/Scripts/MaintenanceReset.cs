@@ -17,7 +17,7 @@ public sealed class MaintenanceReset : MonoBehaviour
     [SerializeField] private Transform hand;
     [SerializeField] private MaintenanceLift lift;
     [SerializeField] private Stage[] stages;
-    [SerializeField] private Transform receivingEntry;
+    [SerializeField] private Transform completionEntry;
     [SerializeField] private float recoveryHeight = -2f;
 
     private PrototypeWalk player;
@@ -69,7 +69,7 @@ public sealed class MaintenanceReset : MonoBehaviour
     {
         int completedCount = (int)checkpoint;
         Stage stage = stages[Math.Min(completedCount, stages.Length - 1)];
-        Transform entry = checkpoint == MaintenanceCheckpoint.Receiving ? receivingEntry : stage.entry;
+        Transform entry = completedCount == stages.Length ? completionEntry : stage.entry;
         RestoreWorld(completedCount, stage, entry);
         interaction.ShowFeedback(checkpoint == MaintenanceCheckpoint.Start
             ? "Bring the power cell to the green exit panel."
