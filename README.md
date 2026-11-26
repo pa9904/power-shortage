@@ -8,6 +8,8 @@
 2. `Assets/Scenes/MaintenanceDemo.unity`를 열어 Play를 누릅니다. 씬 파일이 없다면 `Tools → Power Shortage → Create Maintenance Demo`를 한 번 실행해 생성합니다.
 3. Game 뷰에서 **New Game** 또는 **Continue**를 선택합니다. WASD로 이동하고 마우스로 조준합니다. E로 장치와 상호작용하고, R로 현재 퍼즐을 다시 시작합니다. Esc로 마우스를 풉니다.
 
+오른쪽 위 `Time`은 조작 중인 누적 플레이 시간입니다. Esc로 커서를 풀거나 창을 벗어나면 멈춥니다. R로 퍼즐을 리셋해도 누적 시간은 유지되며, 입고장 완료 패널에서 최종 시간이 확정됩니다.
+
 **셔터**　열린 셔터를 지나 왼쪽 점검 통로의 초록색 걸쇠를 E로 풉니다. 점검 통로로 돌아와 셀을 회수한 뒤 같은 통로로 재진입합니다. 셀을 든 채 초록색 패널을 조작하면 리프트실 문이 열립니다.
 
 **리프트**　플랫폼의 파란 소켓에 셀을 꽂고, 위에 올라선 상태에서 노란 버튼을 E로 누릅니다. 위층에 도착하면 초록색 걸쇠를 풀어 비상계단을 엽니다. 리프트 소켓에서 셀을 회수한 뒤 위층 초록색 패널에 가져가면 물류 출입문으로 가는 길이 열립니다. 셀은 리프트가 정차한 뒤에 회수할 수 있습니다.
@@ -30,7 +32,7 @@
 
 셀을 든 채 퍼즐 완료 패널을 E로 누르면 다음 진입 지점을 자동으로 저장합니다. 셔터 완료는 리프트 입구, 리프트 완료는 물류 출입문 앞, 물류 출입문 완료는 입고장부터 이어집니다. 이어하기에서는 셀을 손에 든 상태로 시작하며, 완료한 퍼즐의 수동 지름길과 구역 문을 복구합니다. R 리셋과 퍼즐 도중의 이동은 저장 슬롯에 영향을 주지 않습니다. 저장이 있는 상태에서 새 게임을 선택하면 확인 창이 뜹니다.
 
-Windows에서는 Unity의 `Application.persistentDataPath`에 `checkpoint.json` 한 슬롯을 저장합니다. 기본 프로젝트의 경로는 `%USERPROFILE%\AppData\LocalLow\DefaultCompany\PowerShortage`입니다. 저장 형식은 `schemaVersion`, `zoneId`, `checkpointId` 세 필드입니다. `MaintenanceCheckpointStore`가 기존 정상 저장을 `.bak`에 보관하고, `MaintenanceReset`이 체크포인트 ID에 맞춰 장치 상태를 복원합니다. 정식 빌드에서 이어하기를 유지하려면 Unity Player Settings의 Company Name과 Product Name을 같은 값으로 유지합니다. 저장 파일은 기기별로 보관됩니다.
+Windows에서는 Unity의 `Application.persistentDataPath`에 `checkpoint.json` 한 슬롯을 저장합니다. 기본 프로젝트의 경로는 `%USERPROFILE%\AppData\LocalLow\DefaultCompany\PowerShortage`입니다. 저장 필드는 `schemaVersion`, `zoneId`, `checkpointId`, `playSeconds`입니다. 이어하기 시 마지막 저장 시점의 시간부터 누적합니다. 시간 필드가 없는 이전 저장은 같은 위치에서 0초부터 시작합니다. `MaintenanceCheckpointStore`가 기존 정상 저장을 `.bak`에 보관하고, `MaintenanceReset`이 체크포인트 ID에 맞춰 장치 상태를 복원합니다. 정식 빌드에서 이어하기를 유지하려면 Unity Player Settings의 Company Name과 Product Name을 같은 값으로 유지합니다. 저장 파일은 기기별로 보관됩니다.
 
 Unity `6000.6.7f1`에서 셔터와 점검 통로를 배치 Play 모드로 확인했습니다. 검증용 Windows 빌드에서 두 퍼즐의 연결, 왕복 승강, 이동 중 회수 차단, 정차 후 회수, 비상계단 양방향 통과, 위층 출구 판정과 씬 재로딩 후 초기 상태를 확인했습니다.
 

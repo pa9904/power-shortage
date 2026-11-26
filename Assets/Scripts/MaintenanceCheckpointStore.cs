@@ -12,6 +12,7 @@ internal sealed class MaintenanceCheckpointStore
         public int schemaVersion;
         public string zoneId;
         public string checkpointId;
+        public double playSeconds;
     }
 
     private const int SchemaVersion = 1;
@@ -30,15 +31,15 @@ internal sealed class MaintenanceCheckpointStore
         path = Path.Combine(directory, "checkpoint.json");
     }
 
-    public ReadStatus Load(out MaintenanceCheckpoint checkpoint)
+    public ReadStatus Load(out MaintenanceCheckpoint checkpoint, out double playSeconds)
     {
-        ReadStatus status = ReadFile(path, out checkpoint);
+        ReadStatus status = ReadFile(path, out checkpoint, out playSeconds);
         if (status != ReadStatus.Missing && status != ReadStatus.Invalid)
         {
             return status;
         }
 
-        ReadStatus backup = ReadFile(BackupPath, out checkpoint);
+        ReadStatus backup = ReadFile(BackupPath, out checkpoint, out playSeconds);
         return backup switch
         {
             ReadStatus.Ready => ReadStatus.Recovered,
@@ -47,7 +48,7 @@ internal sealed class MaintenanceCheckpointStore
         };
     }
 
-    public bool TrySave(MaintenanceCheckpoint checkpoint)
+    public bool TrySave(MaintenanceCheckpoint checkpoint, double playSeconds)
     {
         var id = Array.Find(CheckpointIds, entry => entry.Checkpoint == checkpoint);
         if (id.CheckpointId == null)
@@ -58,7 +59,7 @@ internal sealed class MaintenanceCheckpointStore
         string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            ReadStatus previous = ReadFile(path, out _);
+            ReadStatus previous = ReadFile(path, out _, out _);
             if (previous == ReadStatus.Unsupported || previous == ReadStatus.Unavailable)
             {
                 return false;
@@ -68,7 +69,8 @@ internal sealed class MaintenanceCheckpointStore
             {
                 schemaVersion = SchemaVersion,
                 zoneId = id.ZoneId,
-                checkpointId = id.CheckpointId
+                checkpointId = id.CheckpointId,
+                playSeconds = playSeconds
             };
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(temporaryPath, JsonUtility.ToJson(document, true));
@@ -114,9 +116,10 @@ internal sealed class MaintenanceCheckpointStore
         }
     }
 
-    private static ReadStatus ReadFile(string file, out MaintenanceCheckpoint checkpoint)
+    private static ReadStatus ReadFile(string file, out MaintenanceCheckpoint checkpoint, out double playSeconds)
     {
         checkpoint = MaintenanceCheckpoint.Start;
+        playSeconds = 0;
         try
         {
             var document = JsonUtility.FromJson<SaveDocument>(File.ReadAllText(file));
@@ -131,7 +134,17 @@ internal sealed class MaintenanceCheckpointStore
 
             checkpoint = Array.Find(CheckpointIds, entry =>
                 entry.ZoneId == document.zoneId && entry.CheckpointId == document.checkpointId).Checkpoint;
-            return checkpoint == MaintenanceCheckpoint.Start ? ReadStatus.Invalid : ReadStatus.Ready;
+            if (checkpoint == MaintenanceCheckpoint.Start)
+            {
+                return ReadStatus.Invalid;
+            }
+
+            // Saves written before the timer have no playSeconds field and start at zero.
+            if (document.playSeconds >= 0 && document.playSeconds < TimeSpan.MaxValue.TotalSeconds - 1)
+            {
+                playSeconds = document.playSeconds;
+            }
+            return ReadStatus.Ready;
         }
         catch (Exception error) when (error is FileNotFoundException || error is DirectoryNotFoundException)
         {

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 [RequireComponent(typeof(MaintenanceReset))]
@@ -12,6 +13,9 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private bool showMenu = true;
     private bool confirmNewGame;
     private string menuMessage;
+    private double playSeconds;
+    private bool timerFinished;
+    private bool timerWasRunning;
 
     private bool HasCheckpoint => status == MaintenanceCheckpointStore.ReadStatus.Ready
         || status == MaintenanceCheckpointStore.ReadStatus.Recovered;
@@ -23,13 +27,32 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         interaction = GetComponent<PlayerInteraction>();
         interaction.ExitUsed += SaveCheckpoint;
         store = new MaintenanceCheckpointStore(Application.persistentDataPath);
-        status = store.Load(out lastSaved);
+        status = store.Load(out lastSaved, out playSeconds);
 
         reset.enabled = false;
         player.enabled = false;
         interaction.enabled = false;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    private void LateUpdate()
+    {
+        bool timerRunning = !showMenu && !timerFinished && Application.isFocused
+            && Cursor.lockState == CursorLockMode.Locked;
+        if (timerRunning && timerWasRunning)
+        {
+            playSeconds += Time.unscaledDeltaTime;
+        }
+        timerWasRunning = timerRunning;
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+        {
+            timerWasRunning = false;
+        }
     }
 
     private void OnDestroy()
@@ -44,6 +67,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     {
         if (!showMenu)
         {
+            GUI.Box(new Rect(Screen.width - 156f, 12f, 140f, 26f), $"Time  {FormatPlayTime()}");
             return;
         }
 
@@ -94,6 +118,12 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         GUILayout.EndArea();
     }
 
+    private string FormatPlayTime()
+    {
+        var time = TimeSpan.FromSeconds(Math.Floor(playSeconds));
+        return $"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
+    }
+
     private string CheckpointLabel() => status switch
     {
         MaintenanceCheckpointStore.ReadStatus.Ready => $"Checkpoint: {LocationLabel()}",
@@ -129,12 +159,14 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         }
 
         lastSaved = MaintenanceCheckpoint.Start;
+        playSeconds = 0;
         BeginPlay(lastSaved);
     }
 
     private void BeginPlay(MaintenanceCheckpoint checkpoint)
     {
         reset.RestoreCheckpoint(checkpoint);
+        timerFinished = checkpoint == MaintenanceCheckpoint.Receiving;
         showMenu = false;
         reset.enabled = true;
         player.enabled = true;
@@ -145,12 +177,17 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private void SaveCheckpoint(string completionMessage)
     {
         MaintenanceCheckpoint checkpoint = reset.CurrentCheckpoint;
+        if (checkpoint == MaintenanceCheckpoint.Receiving)
+        {
+            timerFinished = true;
+        }
+
         if ((int)checkpoint <= (int)lastSaved)
         {
             return;
         }
 
-        if (store.TrySave(checkpoint))
+        if (store.TrySave(checkpoint, playSeconds))
         {
             lastSaved = checkpoint;
             interaction.ShowFeedback(completionMessage + " Checkpoint saved.");
