@@ -15,6 +15,13 @@ internal sealed class MaintenanceCheckpointStore
     }
 
     private const int SchemaVersion = 1;
+    private static readonly (MaintenanceCheckpoint Checkpoint, string ZoneId, string CheckpointId)[] CheckpointIds =
+    {
+        (MaintenanceCheckpoint.LiftEntrance, "maintenance", "lift_entrance"),
+        (MaintenanceCheckpoint.LogisticsDoor, "maintenance", "logistics_door"),
+        (MaintenanceCheckpoint.Receiving, "logistics", "receiving")
+    };
+
     private readonly string path;
     private string BackupPath => path + ".bak";
 
@@ -42,14 +49,8 @@ internal sealed class MaintenanceCheckpointStore
 
     public bool TrySave(MaintenanceCheckpoint checkpoint)
     {
-        (string zoneId, string checkpointId) = checkpoint switch
-        {
-            MaintenanceCheckpoint.LiftEntrance => ("maintenance", "lift_entrance"),
-            MaintenanceCheckpoint.LogisticsDoor => ("maintenance", "logistics_door"),
-            MaintenanceCheckpoint.Receiving => ("logistics", "receiving"),
-            _ => (null, null)
-        };
-        if (checkpointId == null)
+        var id = Array.Find(CheckpointIds, entry => entry.Checkpoint == checkpoint);
+        if (id.CheckpointId == null)
         {
             return false;
         }
@@ -66,8 +67,8 @@ internal sealed class MaintenanceCheckpointStore
             var document = new SaveDocument
             {
                 schemaVersion = SchemaVersion,
-                zoneId = zoneId,
-                checkpointId = checkpointId
+                zoneId = id.ZoneId,
+                checkpointId = id.CheckpointId
             };
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(temporaryPath, JsonUtility.ToJson(document, true));
@@ -128,13 +129,8 @@ internal sealed class MaintenanceCheckpointStore
                 return ReadStatus.Unsupported;
             }
 
-            checkpoint = (document.zoneId, document.checkpointId) switch
-            {
-                ("maintenance", "lift_entrance") => MaintenanceCheckpoint.LiftEntrance,
-                ("maintenance", "logistics_door") => MaintenanceCheckpoint.LogisticsDoor,
-                ("logistics", "receiving") => MaintenanceCheckpoint.Receiving,
-                _ => MaintenanceCheckpoint.Start
-            };
+            checkpoint = Array.Find(CheckpointIds, entry =>
+                entry.ZoneId == document.zoneId && entry.CheckpointId == document.checkpointId).Checkpoint;
             return checkpoint == MaintenanceCheckpoint.Start ? ReadStatus.Invalid : ReadStatus.Ready;
         }
         catch (Exception error) when (error is FileNotFoundException || error is DirectoryNotFoundException)
