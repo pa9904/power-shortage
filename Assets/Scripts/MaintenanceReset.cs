@@ -17,6 +17,7 @@ public sealed class MaintenanceReset : MonoBehaviour
     [SerializeField] private Transform hand;
     [SerializeField] private MaintenanceLift lift;
     [SerializeField] private Stage[] stages;
+    [SerializeField] private Transform receivingEntry;
     [SerializeField] private float recoveryHeight = -2f;
 
     private PrototypeWalk player;
@@ -39,16 +40,41 @@ public sealed class MaintenanceReset : MonoBehaviour
 
     public void ResetCurrentPuzzle()
     {
-        int stageIndex = 0;
-        while (stageIndex < stages.Length - 1 && stages[stageIndex].exit.IsComplete)
-        {
-            stageIndex++;
-        }
+        int completedCount = Math.Min((int)CurrentCheckpoint, stages.Length - 1);
+        Stage stage = stages[completedCount];
+        RestoreWorld(completedCount, stage, stage.entry);
+        interaction.ShowFeedback($"Reset to {stage.entry.name}.");
+    }
 
-        Stage stage = stages[stageIndex];
+    internal MaintenanceCheckpoint CurrentCheckpoint
+    {
+        get
+        {
+            int completedCount = 0;
+            while (completedCount < stages.Length && stages[completedCount].exit.IsComplete)
+            {
+                completedCount++;
+            }
+            return (MaintenanceCheckpoint)completedCount;
+        }
+    }
+
+    internal void RestoreCheckpoint(MaintenanceCheckpoint checkpoint)
+    {
+        int completedCount = (int)checkpoint;
+        Stage stage = stages[Math.Min(completedCount, stages.Length - 1)];
+        Transform entry = checkpoint == MaintenanceCheckpoint.Receiving ? receivingEntry : stage.entry;
+        RestoreWorld(completedCount, stage, entry);
+        interaction.ShowFeedback(checkpoint == MaintenanceCheckpoint.Start
+            ? "Bring the power cell to the green exit panel."
+            : $"Resumed at {entry.name}.");
+    }
+
+    private void RestoreWorld(int completedCount, Stage stage, Transform entry)
+    {
         lift.CancelTravel();
-        player.MoveToEntry(stage.entry);
-        if (stageIndex == 0)
+        player.MoveToEntry(entry);
+        if (completedCount == 0)
         {
             cell.ReturnToPedestal();
         }
@@ -61,13 +87,9 @@ public sealed class MaintenanceReset : MonoBehaviour
         for (int i = 0; i < stages.Length; i++)
         {
             stages[i].socket.RefreshPower();
-            if (i >= stageIndex)
-            {
-                stages[i].exit.ResetPuzzle();
-            }
+            stages[i].exit.RestoreCompletion(i < completedCount);
         }
 
         Physics.SyncTransforms();
-        interaction.ShowFeedback($"Reset to {stage.entry.name}.");
     }
 }

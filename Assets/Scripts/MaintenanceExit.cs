@@ -13,23 +13,27 @@ public sealed class MaintenanceExit : MonoBehaviour
     {
         if (!IsComplete && inspectionLatch.IsOpen && carriedCell != null)
         {
-            IsComplete = true;
-            if (onwardGate != null)
-            {
-                onwardGate.SetActive(false);
-            }
+            RestoreCompletion(true);
         }
 
         return IsComplete;
     }
 
-    public void ResetPuzzle()
+    public void RestoreCompletion(bool completed)
     {
-        IsComplete = false;
-        inspectionLatch.Close();
+        IsComplete = completed;
+        if (completed)
+        {
+            inspectionLatch.Open();
+        }
+        else
+        {
+            inspectionLatch.Close();
+        }
+
         if (onwardGate != null)
         {
-            onwardGate.SetActive(true);
+            onwardGate.SetActive(!completed);
         }
     }
 }

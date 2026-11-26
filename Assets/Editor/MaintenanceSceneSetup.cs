@@ -83,6 +83,7 @@ public static class MaintenanceSceneSetup
         Assign(interaction, "view", camera);
         Assign(interaction, "hand", hand);
         AddPuzzleReset(player, cell.GetComponent<PowerCell>(), hand);
+        AddCheckpointSession(player);
 
         var light = new GameObject("Directional Light").AddComponent<Light>();
         light.type = LightType.Directional;
@@ -93,6 +94,14 @@ public static class MaintenanceSceneSetup
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         AssetDatabase.SaveAssets();
+    }
+
+    internal static void AddCheckpointSession(GameObject player)
+    {
+        Transform entryPoints = GameObject.Find("Puzzle Entry Points").transform;
+        Transform receiving = Child(entryPoints, "receiving bay", new Vector3(0, 3.22f, 30.65f));
+        Assign(player.GetComponent<MaintenanceReset>(), "receivingEntry", receiving);
+        player.AddComponent<MaintenanceCheckpointSession>();
     }
 
     internal static void AddPuzzleReset(GameObject player, PowerCell cell, Transform hand)

@@ -1,0 +1,7 @@
+internal enum MaintenanceCheckpoint
+{
+    Start,
+    LiftEntrance,
+    LogisticsDoor,
+    Receiving
+}

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public sealed class PlayerInteraction : MonoBehaviour
@@ -6,6 +7,7 @@ public sealed class PlayerInteraction : MonoBehaviour
     [SerializeField] private Transform hand;
     [SerializeField] private float reach = 2.25f;
     private string message = "Bring the power cell to the green exit panel.";
+    public event Action<string> ExitUsed;
 
     private void Update()
     {
@@ -48,6 +50,10 @@ public sealed class PlayerInteraction : MonoBehaviour
         {
             bool completed = exit.TryComplete(carriedCell);
             message = exit.Feedback;
+            if (completed && carriedCell != null)
+            {
+                ExitUsed?.Invoke(exit.Feedback);
+            }
             return completed;
         }
 
