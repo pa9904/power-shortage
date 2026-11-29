@@ -17,6 +17,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private bool timerWasRunning;
     private MaintenancePlaytest playtest;
     private string playtestReport;
+    private bool endingOpen;
 
     private bool HasCheckpoint => status == MaintenanceCheckpointStore.ReadStatus.Ready
         || status == MaintenanceCheckpointStore.ReadStatus.Recovered;
@@ -73,6 +74,10 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
             if (playtestReport != null)
             {
                 DrawPlaytestReport();
+            }
+            if (endingOpen)
+            {
+                DrawEnding();
             }
             return;
         }
@@ -152,6 +157,25 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         _ => "No checkpoint yet."
     };
 
+    private void DrawEnding()
+    {
+        float width = Mathf.Min(420f, Screen.width - 24f);
+        var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - 165f) / 2f, width, 165f);
+        GUILayout.BeginArea(bounds, GUI.skin.box);
+        GUILayout.Label("ESCAPED");
+        GUILayout.Label($"Final time {MaintenancePlaytest.FormatTime(playSeconds)}");
+        if (lastSaved != MaintenanceCheckpoint.Escaped)
+        {
+            GUILayout.Label("Save failed. Close this panel and use the exit terminal again.");
+        }
+        if (GUILayout.Button("Close", GUILayout.Height(30)))
+        {
+            endingOpen = false;
+            SetPlayerEnabled(true);
+        }
+        GUILayout.EndArea();
+    }
+
     private string LocationLabel() => lastSaved switch
     {
         MaintenanceCheckpoint.LiftEntrance => "Lift entrance",
@@ -160,6 +184,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         MaintenanceCheckpoint.CoolingEntrance => "Cooling entrance",
         MaintenanceCheckpoint.CentralEntrance => "Central control entrance",
         MaintenanceCheckpoint.EmergencyExit => "Emergency exit entrance",
+        MaintenanceCheckpoint.Escaped => "Surface",
         _ => "Maintenance entrance"
     };
 
@@ -188,9 +213,10 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private void BeginPlay(MaintenanceCheckpoint checkpoint)
     {
         reset.RestoreCheckpoint(checkpoint);
-        timerFinished = checkpoint == MaintenanceCheckpoint.EmergencyExit;
+        timerFinished = checkpoint == MaintenanceCheckpoint.Escaped;
+        endingOpen = timerFinished;
         showMenu = false;
-        SetPlayerEnabled(true);
+        SetPlayerEnabled(!endingOpen);
     }
 
     private void SetPlayerEnabled(bool enabled)
@@ -208,9 +234,11 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private void SaveCheckpoint(string completionMessage)
     {
         MaintenanceCheckpoint checkpoint = reset.CurrentCheckpoint;
-        if (checkpoint == MaintenanceCheckpoint.EmergencyExit)
+        if (checkpoint == MaintenanceCheckpoint.Escaped && !timerFinished)
         {
             timerFinished = true;
+            endingOpen = true;
+            SetPlayerEnabled(false);
         }
 
         if (playtest != null && playtest.RecordCompletion(checkpoint, playSeconds))

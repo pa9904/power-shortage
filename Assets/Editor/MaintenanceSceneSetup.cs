@@ -46,6 +46,7 @@ public static class MaintenanceSceneSetup
         AddConveyorRoom(concrete, steel, amber, socketBlue, manualGreen);
         AddCoolingRoom(concrete, steel, amber, socketBlue, manualGreen, coolant);
         AddCentralRoom(concrete, steel, amber, socketBlue, manualGreen);
+        AddEmergencyRoom(concrete, steel, amber, socketBlue, manualGreen);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
 
@@ -90,6 +91,7 @@ public static class MaintenanceSceneSetup
         AddConveyorCheckpoint(player);
         AddCoolingCheckpoint(player);
         AddCentralCheckpoint(player);
+        AddEscapeCheckpoint(player);
         player.AddComponent<MaintenanceCheckpointSession>();
 
         var light = new GameObject("Directional Light").AddComponent<Light>();
@@ -129,6 +131,14 @@ public static class MaintenanceSceneSetup
         var finish = Child(entries, "emergency exit entrance", new Vector3(0, 0.02f, 83.7f));
         AppendStage(player, entries.Find("central entrance"), finish, "Central Door Socket", "Central Exit Panel");
         Assign(player.GetComponent<MaintenanceReset>(), "centralLift", GameObject.Find("Central Lift Button").GetComponent<MaintenanceLift>());
+    }
+
+    internal static void AddEscapeCheckpoint(GameObject player)
+    {
+        var entries = GameObject.Find("Puzzle Entry Points").transform;
+        var surface = Child(entries, "surface arrival", new Vector3(0, 4.42f, 98.8f));
+        AppendStage(player, entries.Find("emergency exit entrance"), surface, "Emergency Lift Socket", "Surface Exit Terminal");
+        Assign(player.GetComponent<MaintenanceReset>(), "emergencyLift", GameObject.Find("Emergency Lift Button").GetComponent<MaintenanceLift>());
     }
 
     private static void AppendStage(GameObject player, Transform entry, Transform finish, string socket, string exit)
@@ -539,7 +549,6 @@ public static class MaintenanceSceneSetup
         Block("Central Floor", 0, -0.15f, 75.7f, 8, 0.3f, 20.6f, concrete);
         Block("Central West Wall", -4, 3, 75.7f, 0.3f, 6, 20.6f, steel);
         Block("Central East Wall", 4, 3, 75.7f, 0.3f, 6, 20.6f, steel);
-        Block("Emergency Vestibule Back Wall", 0, 1.6f, 86, 8, 3.2f, 0.3f, steel);
 
         var platform = Child(room, "Central Lift Platform", new Vector3(-2.25f, 0.08f, 70f));
         var stop = Child(room, "Central Lift Upper Stop", new Vector3(-2.25f, 3.2f, 70f));
@@ -605,6 +614,79 @@ public static class MaintenanceSceneSetup
         Assign(exit, "inspectionLatch", latch);
         Assign(exit, "onwardGate", exitGate);
         AssignText(exit, "completedMessage", "Central control online. Emergency exit entrance unlocked.");
+    }
+
+    internal static void AddEmergencyRoom(Material concrete, Material steel, Material amber, Material blue, Material green)
+    {
+        var room = new GameObject("Emergency Exit Room").transform;
+        GameObject Block(string name, float x, float y, float z, float width, float height, float depth, Material material)
+        {
+            var block = Box(name, new Vector3(x, y, z), new Vector3(width, height, depth), material);
+            block.transform.SetParent(room, true);
+            return block;
+        }
+
+        Block("Escape Entry Left", -2.56f, 1.6f, 86, 2.88f, 3.2f, 0.3f, steel);
+        Block("Escape Entry Right", 2.56f, 1.6f, 86, 2.88f, 3.2f, 0.3f, steel);
+        Block("Escape Lower Floor", 0, -0.15f, 91.2f, 8, 0.3f, 10.4f, concrete);
+        Block("Escape Shaft Back Wall", 0, 2.2f, 96.4f, 8, 4.4f, 0.3f, steel);
+        Block("Escape Shaft Front Wall", 0, 5.4f, 86, 8, 4.4f, 0.3f, steel);
+        Block("Escape Shaft West", -4, 3.8f, 91.2f, 0.3f, 7.6f, 10.4f, steel);
+        Block("Escape Shaft East", 4, 3.8f, 91.2f, 0.3f, 7.6f, 10.4f, steel);
+
+        var platform = Child(room, "Emergency Lift Platform", new Vector3(0, 0.08f, 89.6f));
+        var stop = Child(room, "Emergency Lift Upper Stop", new Vector3(0, 4.4f, 89.6f));
+        GameObject Fixture(string name, float x, float y, float z, float w, float h, float d, Material material)
+        {
+            var piece = Block(name, x, y + 0.08f, z + 89.6f, w, h, d, material);
+            piece.transform.SetParent(platform, true);
+            return piece;
+        }
+
+        var deck = Fixture("Emergency Lift Deck", 0, -0.15f, 0, 2.4f, 0.3f, 2.6f, steel);
+        Fixture("Emergency Lift Left Rail", -1.16f, 0.6f, 0, 0.08f, 1.2f, 2.6f, concrete);
+        Fixture("Emergency Lift Right Rail", 1.16f, 0.6f, 0, 0.08f, 1.2f, 2.6f, concrete);
+        var boardingGate = Fixture("Emergency Lift Boarding Gate", 0, 0.6f, -1.24f, 2.4f, 1.2f, 0.1f, concrete);
+        boardingGate.SetActive(false);
+
+        var socket = Child(platform, "Emergency Lift Socket", new Vector3(-0.87f, 1.18f, 0.32f)).gameObject.AddComponent<PowerSocket>();
+        Fixture("Emergency Socket Housing", -0.87f, 1.18f, 0.32f, 0.42f, 0.46f, 0.3f, blue).transform.SetParent(socket.transform, true);
+        Fixture("Emergency Socket Post", -0.87f, 0.49f, 0.32f, 0.16f, 0.98f, 0.16f, steel);
+        Assign(socket, "mount", Child(socket.transform, "Mount", new Vector3(0, 0, -0.29f)));
+        var button = Fixture("Emergency Lift Button", 0.87f, 1.12f, 0.35f, 0.36f, 0.33f, 0.28f, amber).AddComponent<MaintenanceLift>();
+        Fixture("Emergency Lift Button Post", 0.87f, 0.49f, 0.35f, 0.14f, 0.98f, 0.14f, steel);
+        Assign(button, "platform", platform);
+        Assign(button, "deck", deck.GetComponent<BoxCollider>());
+        Assign(button, "upperStop", stop);
+        Assign(button, "boardingGate", boardingGate);
+        Assign(button, "socket", socket);
+
+        Block("Surface Landing", 0, 4.25f, 96.35f, 8, 0.3f, 10.9f, concrete);
+        Block("Landing Left Guard", -2.6f, 5f, 90.95f, 2.8f, 1.2f, 0.1f, steel);
+        Block("Landing Right Guard", 2.6f, 5f, 90.95f, 2.8f, 1.2f, 0.1f, steel);
+        Block("Surface Left Guard", -3.88f, 5f, 99, 0.24f, 1.2f, 5.2f, steel);
+        Block("Surface Right Guard", 3.88f, 5f, 99, 0.24f, 1.2f, 5.2f, steel);
+        Block("Surface End Guard", 0, 5f, 101.8f, 8, 1.2f, 0.24f, steel);
+        Block("Surface Hatch Left", -2.56f, 6f, 96.05f, 2.88f, 3.2f, 0.3f, steel);
+        Block("Surface Hatch Right", 2.56f, 6f, 96.05f, 2.88f, 3.2f, 0.3f, steel);
+        Block("Surface Hatch Header", 0, 7.2f, 96.05f, 2.24f, 0.8f, 0.3f, steel);
+        var hatch = Block("Surface Hatch", 0, 5.6f, 96.05f, 2.24f, 2.4f, 0.28f, concrete);
+        var latch = AddLatch("Surface Hatch Lever", new Vector3(1.55f, 5.66f, 95.82f), hatch, steel, green);
+        latch.transform.SetParent(room, true);
+        latch.transform.rotation = Quaternion.Euler(0, 180, 0);
+        AssignText(latch, "openedMessage", "Surface hatch open. Take the cell to the terminal outside.");
+
+        Block("Surface Terminal Stand", 0, 4.9f, 100.15f, 0.55f, 1f, 0.55f, steel);
+        var exit = Block("Surface Exit Terminal", 0, 5.62f, 100.15f, 0.78f, 0.46f, 0.28f, green).AddComponent<MaintenanceExit>();
+        Assign(exit, "inspectionLatch", latch);
+        AssignText(exit, "incompleteMessage", "Bring the power cell to the terminal to finish.");
+        AssignText(exit, "completedMessage", "You reached the surface with the power cell.");
+
+        var lamp = Child(room, "Surface Light", new Vector3(0, 7.1f, 99)).gameObject.AddComponent<Light>();
+        lamp.type = LightType.Point;
+        lamp.color = new Color(1f, 0.85f, 0.61f);
+        lamp.range = 7f;
+        lamp.intensity = 2f;
     }
 
     private static ManualLatch AddLatch(string name, Vector3 position, GameObject gate, Material steel,

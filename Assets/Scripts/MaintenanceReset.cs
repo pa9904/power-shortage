@@ -17,6 +17,7 @@ public sealed class MaintenanceReset : MonoBehaviour
     [SerializeField] private Transform hand;
     [SerializeField] private MaintenanceLift lift;
     [SerializeField] private MaintenanceLift centralLift;
+    [SerializeField] private MaintenanceLift emergencyLift;
     [SerializeField] private Stage[] stages;
     [SerializeField] private Transform completionEntry;
     [SerializeField] private float recoveryHeight = -2f;
@@ -81,6 +82,7 @@ public sealed class MaintenanceReset : MonoBehaviour
     {
         lift.CancelTravel();
         centralLift.CancelTravel();
+        emergencyLift.CancelTravel();
         player.MoveToEntry(entry);
         if (completedCount == 0)
         {
@@ -93,6 +95,7 @@ public sealed class MaintenanceReset : MonoBehaviour
 
         lift.RestoreStop(stage.liftAtUpperStop);
         centralLift.RestoreStop(false);
+        emergencyLift.RestoreStop(completedCount == stages.Length);
         for (int i = 0; i < stages.Length; i++)
         {
             stages[i].socket.RefreshPower();

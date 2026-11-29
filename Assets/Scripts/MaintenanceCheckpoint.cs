@@ -6,5 +6,6 @@ internal enum MaintenanceCheckpoint
     Receiving,
     CoolingEntrance,
     CentralEntrance,
-    EmergencyExit
+    EmergencyExit,
+    Escaped
 }
