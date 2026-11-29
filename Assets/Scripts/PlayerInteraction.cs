@@ -91,6 +91,14 @@ public sealed class PlayerInteraction : MonoBehaviour
             return result.accepted;
         }
 
+        var pumpControl = hit.collider.GetComponent<PumpControl>();
+        if (pumpControl != null)
+        {
+            var result = pumpControl.Use();
+            message = result.feedback;
+            return result.accepted;
+        }
+
         var looseCell = hit.collider.GetComponentInParent<PowerCell>();
         if (carriedCell != null || looseCell == null || !looseCell.IsLoose)
         {

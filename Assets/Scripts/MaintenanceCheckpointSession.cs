@@ -158,6 +158,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         MaintenanceCheckpoint.LogisticsDoor => "Logistics door",
         MaintenanceCheckpoint.Receiving => "Receiving bay",
         MaintenanceCheckpoint.CoolingEntrance => "Cooling entrance",
+        MaintenanceCheckpoint.CentralEntrance => "Central control entrance",
         _ => "Maintenance entrance"
     };
 
@@ -186,7 +187,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private void BeginPlay(MaintenanceCheckpoint checkpoint)
     {
         reset.RestoreCheckpoint(checkpoint);
-        timerFinished = checkpoint == MaintenanceCheckpoint.CoolingEntrance;
+        timerFinished = checkpoint == MaintenanceCheckpoint.CentralEntrance;
         showMenu = false;
         SetPlayerEnabled(true);
     }
@@ -206,7 +207,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private void SaveCheckpoint(string completionMessage)
     {
         MaintenanceCheckpoint checkpoint = reset.CurrentCheckpoint;
-        if (checkpoint == MaintenanceCheckpoint.CoolingEntrance)
+        if (checkpoint == MaintenanceCheckpoint.CentralEntrance)
         {
             timerFinished = true;
         }

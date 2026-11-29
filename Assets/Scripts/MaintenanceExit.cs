@@ -1,9 +1,11 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public sealed class MaintenanceExit : MonoBehaviour
 {
     [SerializeField] private ManualLatch inspectionLatch;
-    [SerializeField] private CellConveyor conveyor;
+    [FormerlySerializedAs("conveyor")]
+    [SerializeField] private PuzzleMachine machine;
     [SerializeField] private GameObject onwardGate;
     [SerializeField] private string completedMessage = "Puzzle complete. Cell recovered.";
     [SerializeField] private string incompleteMessage = "Open the return route and bring the cell here.";
@@ -13,7 +15,7 @@ public sealed class MaintenanceExit : MonoBehaviour
 
     public bool TryComplete(PowerCell carriedCell)
     {
-        bool routeReady = conveyor != null ? conveyor.HasDeliveredCell : inspectionLatch.IsOpen;
+        bool routeReady = machine != null ? machine.RouteReady : inspectionLatch.IsOpen;
         if (!IsComplete && routeReady && carriedCell != null)
         {
             RestoreCompletion(true);
@@ -25,9 +27,9 @@ public sealed class MaintenanceExit : MonoBehaviour
     public void RestoreCompletion(bool completed)
     {
         IsComplete = completed;
-        if (conveyor != null)
+        if (machine != null)
         {
-            conveyor.Restore(completed);
+            machine.Restore(completed);
         }
         else if (completed)
         {

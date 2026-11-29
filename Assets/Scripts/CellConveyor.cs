@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public sealed class CellConveyor : MonoBehaviour
+public sealed class CellConveyor : PuzzleMachine
 {
     private enum State { Idle, Aligning, Ready, Rolling, Delivered }
 
@@ -19,7 +19,7 @@ public sealed class CellConveyor : MonoBehaviour
     private float progress;
     private PowerCell rollingCell;
 
-    public bool HasDeliveredCell => state == State.Delivered;
+    internal override bool RouteReady => state == State.Delivered;
 
     private void Awake() => beltRestRotation = belt.localRotation;
 
@@ -93,7 +93,7 @@ public sealed class CellConveyor : MonoBehaviour
         }
     }
 
-    internal void Restore(bool delivered)
+    internal override void Restore(bool delivered)
     {
         rollingCell = null;
         progress = 0f;

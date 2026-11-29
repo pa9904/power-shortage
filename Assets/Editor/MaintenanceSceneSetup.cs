@@ -34,6 +34,7 @@ public static class MaintenanceSceneSetup
         var amber = CreateMaterial("CellAmber", new Color(1f, 0.69f, 0.12f));
         var socketBlue = CreateMaterial("SocketBlue", new Color(0.14f, 0.59f, 0.87f));
         var manualGreen = CreateMaterial("ManualGreen", new Color(0.24f, 0.8f, 0.37f));
+        var coolant = CreateMaterial("Coolant", new Color(0.08f, 0.58f, 0.67f));
 
         Box("Floor", new Vector3(0, -0.15f, 0), new Vector3(8, 0.3f, 14), concrete);
         Box("Left Wall", new Vector3(-4, 1.6f, 0), new Vector3(0.3f, 3.2f, 14), steel);
@@ -43,6 +44,7 @@ public static class MaintenanceSceneSetup
         var liftExit = AddLiftRoom(shutterExit, concrete, steel, amber, socketBlue, manualGreen);
         AddLogisticsRoom(liftExit, concrete, steel, socketBlue, manualGreen);
         AddConveyorRoom(concrete, steel, amber, socketBlue, manualGreen);
+        AddCoolingRoom(concrete, steel, amber, socketBlue, manualGreen, coolant);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
 
@@ -85,6 +87,7 @@ public static class MaintenanceSceneSetup
         Assign(interaction, "hand", hand);
         AddPuzzleReset(player, cell.GetComponent<PowerCell>(), hand);
         AddConveyorCheckpoint(player);
+        AddCoolingCheckpoint(player);
         player.AddComponent<MaintenanceCheckpointSession>();
 
         var light = new GameObject("Directional Light").AddComponent<Light>();
@@ -107,13 +110,26 @@ public static class MaintenanceSceneSetup
             receiving = Child(entryPoints, "receiving bay", new Vector3(0, 3.22f, 30.65f));
         }
         Transform cooling = Child(entryPoints, "cooling entrance", new Vector3(0, 3.22f, 46.65f));
+        AppendStage(player, receiving, cooling, "Conveyor Socket", "Conveyor Exit");
+    }
+
+    internal static void AddCoolingCheckpoint(GameObject player)
+    {
+        Transform entryPoints = GameObject.Find("Puzzle Entry Points").transform;
+        Transform cooling = entryPoints.Find("cooling entrance");
+        Transform central = Child(entryPoints, "central entrance", new Vector3(0, 0.02f, 64.35f));
+        AppendStage(player, cooling, central, "Pump Socket", "Cooling Exit Panel");
+    }
+
+    private static void AppendStage(GameObject player, Transform entry, Transform finish, string socket, string exit)
+    {
         var reset = player.GetComponent<MaintenanceReset>();
         var serialized = new SerializedObject(reset);
         var stages = serialized.FindProperty("stages");
         int index = stages.arraySize;
         stages.arraySize++;
-        SetStage(stages.GetArrayElementAtIndex(index), receiving, "Conveyor Socket", "Conveyor Exit", true);
-        serialized.FindProperty("completionEntry").objectReferenceValue = cooling;
+        SetStage(stages.GetArrayElementAtIndex(index), entry, socket, exit, true);
+        serialized.FindProperty("completionEntry").objectReferenceValue = finish;
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
@@ -344,7 +360,6 @@ public static class MaintenanceSceneSetup
         Structure("Conveyor Floor", new Vector3(0, 3.05f, 41f), new Vector3(8, 0.3f, 16), concrete);
         Structure("Conveyor West Wall", new Vector3(-4, 4.8f, 41), new Vector3(0.3f, 3.2f, 16), steel);
         Structure("Conveyor East Wall", new Vector3(4, 4.8f, 41), new Vector3(0.3f, 3.2f, 16), steel);
-        Structure("Cooling Vestibule Wall", new Vector3(0, 4.8f, 49), new Vector3(8, 3.2f, 0.3f), steel);
 
         const float PartitionZ = 39.6f;
         Structure("Chute Wall Left", new Vector3(-3.54f, 4.8f, PartitionZ), new Vector3(0.92f, 3.2f, 0.3f), steel);
@@ -399,10 +414,90 @@ public static class MaintenanceSceneSetup
             new Vector3(2.24f, 2.4f, 0.28f), concrete);
         var exit = Structure("Conveyor Exit", new Vector3(1.55f, 4.55f, 45.18f),
             new Vector3(0.62f, 0.47f, 0.16f), manualGreen).AddComponent<MaintenanceExit>();
-        Assign(exit, "conveyor", conveyor);
+        Assign(exit, "machine", conveyor);
         Assign(exit, "onwardGate", coolingGate);
         AssignText(exit, "incompleteMessage", "Send the cell through the conveyor and bring it to this panel.");
         AssignText(exit, "completedMessage", "Logistics complete. Cooling entrance unlocked.");
+    }
+
+    internal static void AddCoolingRoom(Material concrete, Material steel, Material amber, Material socketBlue,
+        Material manualGreen, Material coolant)
+    {
+        var room = new GameObject("Cooling Pump Room").transform;
+        GameObject Structure(string name, Vector3 position, Vector3 size, Material material)
+        {
+            var piece = Box(name, position, size, material);
+            piece.transform.SetParent(room, true);
+            return piece;
+        }
+
+        Structure("Cooling Vestibule Left", new Vector3(-2.56f, 4.8f, 49), new Vector3(2.88f, 3.2f, 0.3f), steel);
+        Structure("Cooling Vestibule Right", new Vector3(2.56f, 4.8f, 49), new Vector3(2.88f, 3.2f, 0.3f), steel);
+        Structure("Cooling Vestibule Header", new Vector3(0, 6f, 49), new Vector3(2.24f, 0.8f, 0.3f), steel);
+        Structure("Cooling Catwalk", new Vector3(0, 3.05f, 50.5f), new Vector3(8, 0.3f, 3), concrete);
+        Structure("Cooling Lower Floor", new Vector3(0, -0.15f, 57.2f), new Vector3(8, 0.3f, 16.4f), concrete);
+        Structure("Cooling Lower Back Guard", new Vector3(0, 1.6f, 49), new Vector3(8, 3.2f, 0.3f), steel);
+        Structure("Cooling West Wall", new Vector3(-4, 3.2f, 57.2f), new Vector3(0.3f, 6.4f, 16.4f), steel);
+        Structure("Cooling East Wall", new Vector3(4, 3.2f, 57.2f), new Vector3(0.3f, 6.4f, 16.4f), steel);
+        Structure("Cooling Back Wall", new Vector3(0, 3.2f, 65.4f), new Vector3(8, 6.4f, 0.3f), steel);
+        Structure("Catwalk Guard", new Vector3(1.15f, 4.8f, 52), new Vector3(5.7f, 3.2f, 0.2f), steel);
+        Structure("Stair West Guard", new Vector3(-3.8f, 4.8f, 52), new Vector3(0.4f, 3.2f, 0.2f), steel);
+        Structure("Cooling Stair Divider", new Vector3(-1.63f, 3.2f, 54.4f), new Vector3(0.14f, 6.4f, 4.8f), steel);
+        for (int step = 0; step < 16; step++)
+        {
+            float top = (15 - step) * 0.20f;
+            Structure($"Cooling Step {step + 1:00}", new Vector3(-2.65f, top / 2f - 0.15f, 52.15f + step * 0.30f),
+                new Vector3(1.9f, top + 0.30f, 0.30f), concrete);
+        }
+
+        const float FloodWallZ = 57.95f;
+        Structure("Flood Wall Left", new Vector3(-3.8f, 3.2f, FloodWallZ), new Vector3(0.4f, 6.4f, 0.3f), steel);
+        Structure("Flood Wall Right", new Vector3(1.15f, 3.2f, FloodWallZ), new Vector3(5.7f, 6.4f, 0.3f), steel);
+        Structure("Flood Wall Header", new Vector3(-2.65f, 4.3f, FloodWallZ), new Vector3(1.9f, 4.2f, 0.3f), steel);
+        var floodGate = Structure("Cooling Flood Gate", new Vector3(-2.65f, 1.1f, FloodWallZ),
+            new Vector3(1.9f, 2.2f, 0.28f), concrete);
+        var water = Structure("Cooling Water", new Vector3(0, 0.9f, 60.25f),
+            new Vector3(7.68f, 1.8f, 4.6f), coolant);
+        Object.DestroyImmediate(water.GetComponent<Collider>());
+        Structure("Water Gauge Back", new Vector3(-0.72f, 4.0f, 51.85f), new Vector3(0.48f, 1.34f, 0.16f), concrete);
+        var gauge = Structure("Cooling Water Gauge", new Vector3(-0.72f, 4.0f, 51.745f),
+            new Vector3(0.32f, 1.18f, 0.06f), coolant);
+        Object.DestroyImmediate(gauge.GetComponent<Collider>());
+
+        var pump = Child(room, "Cooling Pump", Vector3.zero).gameObject.AddComponent<CoolingPump>();
+        Assign(pump, "water", water.transform);
+        Assign(pump, "gauge", gauge.transform);
+        Assign(pump, "floodGate", floodGate);
+        var socket = Child(room, "Pump Socket", new Vector3(1.65f, 4.48f, 50.1f)).gameObject.AddComponent<PowerSocket>();
+        var housing = Structure("Pump Socket Housing", socket.transform.position, new Vector3(0.75f, 0.56f, 0.32f), socketBlue);
+        housing.transform.SetParent(socket.transform, true);
+        Structure("Pump Socket Post", new Vector3(1.65f, 3.73f, 50.1f), new Vector3(0.32f, 1.06f, 0.32f), steel);
+        Assign(socket, "mount", Child(socket.transform, "Mount", new Vector3(0, 0, -0.33f)));
+        Assign(pump, "socket", socket);
+
+        var button = Structure("Pump Button", new Vector3(0.42f, 4.32f, 51.45f),
+            new Vector3(0.5f, 0.36f, 0.35f), amber).AddComponent<PumpControl>();
+        Structure("Pump Button Post", new Vector3(0.42f, 3.67f, 51.45f), new Vector3(0.24f, 0.94f, 0.24f), steel);
+        Assign(button, "pump", pump);
+        var valve = Structure("Drain Isolation Valve", new Vector3(-2.65f, 1.31f, 60.15f),
+            new Vector3(0.56f, 0.44f, 0.29f), manualGreen).AddComponent<PumpControl>();
+        Structure("Drain Valve Post", new Vector3(-2.65f, 0.56f, 60.15f), new Vector3(0.28f, 1.12f, 0.24f), steel);
+        Assign(valve, "pump", pump);
+        var valveSettings = new SerializedObject(valve);
+        valveSettings.FindProperty("drainValve").boolValue = true;
+        valveSettings.ApplyModifiedPropertiesWithoutUndo();
+
+        Structure("Central Gate Left", new Vector3(-2.56f, 3.2f, 63.4f), new Vector3(2.88f, 6.4f, 0.3f), steel);
+        Structure("Central Gate Right", new Vector3(2.56f, 3.2f, 63.4f), new Vector3(2.88f, 6.4f, 0.3f), steel);
+        Structure("Central Gate Header", new Vector3(0, 4.4f, 63.4f), new Vector3(2.24f, 4f, 0.3f), steel);
+        var centralGate = Structure("Central Control Gate", new Vector3(0, 1.2f, 63.4f),
+            new Vector3(2.24f, 2.4f, 0.28f), concrete);
+        var exit = Structure("Cooling Exit Panel", new Vector3(1.55f, 1.35f, 63.18f),
+            new Vector3(0.62f, 0.47f, 0.16f), manualGreen).AddComponent<MaintenanceExit>();
+        Assign(exit, "machine", pump);
+        Assign(exit, "onwardGate", centralGate);
+        AssignText(exit, "incompleteMessage", "Lock the drain valve and bring the cell to this panel.");
+        AssignText(exit, "completedMessage", "Cooling complete. Central control entrance unlocked.");
     }
 
     private static ManualLatch AddLatch(string name, Vector3 position, GameObject gate, Material steel,
