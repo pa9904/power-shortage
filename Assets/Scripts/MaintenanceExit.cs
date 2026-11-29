@@ -4,6 +4,7 @@ using UnityEngine.Serialization;
 public sealed class MaintenanceExit : MonoBehaviour
 {
     [SerializeField] private ManualLatch inspectionLatch;
+    [SerializeField] private ManualLatch accessLatch;
     [FormerlySerializedAs("conveyor")]
     [SerializeField] private PuzzleMachine machine;
     [SerializeField] private GameObject onwardGate;
@@ -16,7 +17,7 @@ public sealed class MaintenanceExit : MonoBehaviour
     public bool TryComplete(PowerCell carriedCell)
     {
         bool routeReady = machine != null ? machine.RouteReady : inspectionLatch.IsOpen;
-        if (!IsComplete && routeReady && carriedCell != null)
+        if (!IsComplete && routeReady && carriedCell != null && (accessLatch == null || accessLatch.IsOpen))
         {
             RestoreCompletion(true);
         }
@@ -38,6 +39,14 @@ public sealed class MaintenanceExit : MonoBehaviour
         else
         {
             inspectionLatch.Close();
+        }
+
+        if (accessLatch != null)
+        {
+            if (completed)
+                accessLatch.Open();
+            else
+                accessLatch.Close();
         }
 
         if (onwardGate != null)

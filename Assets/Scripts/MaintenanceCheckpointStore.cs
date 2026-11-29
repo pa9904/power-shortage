@@ -22,7 +22,8 @@ internal sealed class MaintenanceCheckpointStore
         (MaintenanceCheckpoint.LogisticsDoor, "maintenance", "logistics_door"),
         (MaintenanceCheckpoint.Receiving, "logistics", "receiving"),
         (MaintenanceCheckpoint.CoolingEntrance, "cooling", "entrance"),
-        (MaintenanceCheckpoint.CentralEntrance, "central_control", "entrance")
+        (MaintenanceCheckpoint.CentralEntrance, "central_control", "entrance"),
+        (MaintenanceCheckpoint.EmergencyExit, "emergency_exit", "entrance")
     };
 
     private readonly string path;

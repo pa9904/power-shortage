@@ -45,6 +45,7 @@ public static class MaintenanceSceneSetup
         AddLogisticsRoom(liftExit, concrete, steel, socketBlue, manualGreen);
         AddConveyorRoom(concrete, steel, amber, socketBlue, manualGreen);
         AddCoolingRoom(concrete, steel, amber, socketBlue, manualGreen, coolant);
+        AddCentralRoom(concrete, steel, amber, socketBlue, manualGreen);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
 
@@ -88,6 +89,7 @@ public static class MaintenanceSceneSetup
         AddPuzzleReset(player, cell.GetComponent<PowerCell>(), hand);
         AddConveyorCheckpoint(player);
         AddCoolingCheckpoint(player);
+        AddCentralCheckpoint(player);
         player.AddComponent<MaintenanceCheckpointSession>();
 
         var light = new GameObject("Directional Light").AddComponent<Light>();
@@ -119,6 +121,14 @@ public static class MaintenanceSceneSetup
         Transform cooling = entryPoints.Find("cooling entrance");
         Transform central = Child(entryPoints, "central entrance", new Vector3(0, 0.02f, 64.35f));
         AppendStage(player, cooling, central, "Pump Socket", "Cooling Exit Panel");
+    }
+
+    internal static void AddCentralCheckpoint(GameObject player)
+    {
+        var entries = GameObject.Find("Puzzle Entry Points").transform;
+        var finish = Child(entries, "emergency exit entrance", new Vector3(0, 0.02f, 83.7f));
+        AppendStage(player, entries.Find("central entrance"), finish, "Central Door Socket", "Central Exit Panel");
+        Assign(player.GetComponent<MaintenanceReset>(), "centralLift", GameObject.Find("Central Lift Button").GetComponent<MaintenanceLift>());
     }
 
     private static void AppendStage(GameObject player, Transform entry, Transform finish, string socket, string exit)
@@ -439,7 +449,6 @@ public static class MaintenanceSceneSetup
         Structure("Cooling Lower Back Guard", new Vector3(0, 1.6f, 49), new Vector3(8, 3.2f, 0.3f), steel);
         Structure("Cooling West Wall", new Vector3(-4, 3.2f, 57.2f), new Vector3(0.3f, 6.4f, 16.4f), steel);
         Structure("Cooling East Wall", new Vector3(4, 3.2f, 57.2f), new Vector3(0.3f, 6.4f, 16.4f), steel);
-        Structure("Cooling Back Wall", new Vector3(0, 3.2f, 65.4f), new Vector3(8, 6.4f, 0.3f), steel);
         Structure("Catwalk Guard", new Vector3(1.15f, 4.8f, 52), new Vector3(5.7f, 3.2f, 0.2f), steel);
         Structure("Stair West Guard", new Vector3(-3.8f, 4.8f, 52), new Vector3(0.4f, 3.2f, 0.2f), steel);
         Structure("Cooling Stair Divider", new Vector3(-1.63f, 3.2f, 54.4f), new Vector3(0.14f, 6.4f, 4.8f), steel);
@@ -498,6 +507,104 @@ public static class MaintenanceSceneSetup
         Assign(exit, "onwardGate", centralGate);
         AssignText(exit, "incompleteMessage", "Lock the drain valve and bring the cell to this panel.");
         AssignText(exit, "completedMessage", "Cooling complete. Central control entrance unlocked.");
+    }
+
+    internal static void AddCentralRoom(Material concrete, Material steel, Material amber, Material blue, Material green)
+    {
+        var room = new GameObject("Central Control Room").transform;
+        GameObject Block(string name, float x, float y, float z, float width, float height, float depth, Material material)
+        {
+            var block = Box(name, new Vector3(x, y, z), new Vector3(width, height, depth), material);
+            block.transform.SetParent(room, true);
+            return block;
+        }
+
+        void Partition(string name, float z, bool hasBypass = false)
+        {
+            if (hasBypass)
+            {
+                Block("Central Bypass Outer Wall", -3.675f, 1.6f, z, 0.65f, 3.2f, 0.3f, steel);
+                Block("Central Bypass Inner Wall", -1.535f, 1.6f, z, 0.83f, 3.2f, 0.3f, steel);
+                Block("Central Bypass Header", -2.65f, 2.8f, z, 1.4f, 0.8f, 0.3f, steel);
+            }
+            else
+            {
+                Block(name + " Left", -2.56f, 1.6f, z, 2.88f, 3.2f, 0.3f, steel);
+            }
+            Block(name + " Right", 2.56f, 1.6f, z, 2.88f, 3.2f, 0.3f, steel);
+            Block(name + " Header", 0f, 2.8f, z, 2.24f, 0.8f, 0.3f, steel);
+        }
+
+        Partition("Central Entry", 65.4f);
+        Block("Central Floor", 0, -0.15f, 75.7f, 8, 0.3f, 20.6f, concrete);
+        Block("Central West Wall", -4, 3, 75.7f, 0.3f, 6, 20.6f, steel);
+        Block("Central East Wall", 4, 3, 75.7f, 0.3f, 6, 20.6f, steel);
+        Block("Emergency Vestibule Back Wall", 0, 1.6f, 86, 8, 3.2f, 0.3f, steel);
+
+        var platform = Child(room, "Central Lift Platform", new Vector3(-2.25f, 0.08f, 70f));
+        var stop = Child(room, "Central Lift Upper Stop", new Vector3(-2.25f, 3.2f, 70f));
+        GameObject Fixture(string name, float x, float y, float z, float width, float height, float depth, Material material)
+        {
+            var part = Block(name, platform.position.x + x, platform.position.y + y, platform.position.z + z,
+                width, height, depth, material);
+            part.transform.SetParent(platform, true);
+            return part;
+        }
+
+        PowerSocket AddSocket(string name, Transform parent, Vector3 position)
+        {
+            var socket = Child(parent, name, parent.InverseTransformPoint(position)).gameObject.AddComponent<PowerSocket>();
+            var housing = Block(name + " Housing", position.x, position.y, position.z, 0.42f, 0.46f, 0.30f, blue);
+            housing.transform.SetParent(socket.transform, true);
+            Assign(socket, "mount", Child(socket.transform, "Mount", new Vector3(0, 0, -0.29f)));
+            return socket;
+        }
+
+        var deck = Fixture("Central Lift Deck", 0, -0.15f, 0, 2.2f, 0.3f, 2.4f, steel);
+        Fixture("Central Lift West Rail", -1.06f, 0.6f, 0, 0.08f, 1.2f, 2.4f, concrete);
+        Fixture("Central Lift East Rail", 1.06f, 0.6f, 0, 0.08f, 1.2f, 2.4f, concrete);
+        var boardingGate = Fixture("Central Lift Boarding Gate", 0, 0.6f, -1.15f, 2.2f, 1.2f, 0.1f, concrete);
+        boardingGate.SetActive(false);
+        var liftSocket = AddSocket("Central Lift Socket", platform, platform.position + new Vector3(-0.81f, 1.18f, 0.25f));
+        Fixture("Central Lift Socket Post", -0.81f, 0.49f, 0.25f, 0.16f, 0.98f, 0.16f, steel);
+        var control = Fixture("Central Lift Button", 0.81f, 1.12f, 0.35f, 0.36f, 0.33f, 0.28f, amber).AddComponent<MaintenanceLift>();
+        Fixture("Central Lift Button Post", 0.81f, 0.49f, 0.35f, 0.14f, 0.98f, 0.14f, steel);
+        Assign(control, "deck", deck.GetComponent<BoxCollider>());
+        Assign(control, "platform", platform);
+        Assign(control, "upperStop", stop);
+        Assign(control, "boardingGate", boardingGate);
+        Assign(control, "socket", liftSocket);
+
+        Block("Central Upper Landing", -2.25f, 3.05f, 72.4f, 2.2f, 0.3f, 2.4f, concrete);
+        Block("Central Landing West Rail", -3.31f, 3.8f, 72.4f, 0.08f, 1.2f, 2.4f, steel);
+        Block("Central Landing East Rail", -1.19f, 3.8f, 72.4f, 0.08f, 1.2f, 2.4f, steel);
+        Block("Central Relay Back", -2.25f, 4.4f, 73.6f, 2.2f, 2.4f, 0.2f, steel);
+        Partition("Central Interlock", 74f);
+        var interlock = Block("Central Interlock Gate", 0, 1.2f, 74, 2.24f, 2.4f, 0.28f, concrete);
+        var relay = AddLatch("Central Upper Relay", new Vector3(-2.25f, 4.46f, 73.38f), interlock, steel, green);
+        relay.transform.SetParent(room, true);
+        relay.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+        AssignText(relay, "openedMessage", "Ground interlock open. Take the lift down and recover the cell.");
+
+        Partition("Central Powered Partition", 78.2f, true);
+        var poweredPanel = Block("Central Powered Door", 0, 1.2f, 78.2f, 2.24f, 2.4f, 0.28f, concrete);
+        var door = Child(room, "Central Door Drive", Vector3.zero).gameObject.AddComponent<SlidingDoor>();
+        poweredPanel.transform.SetParent(door.transform, true);
+        Assign(door, "panel", poweredPanel.transform);
+        var doorSocket = AddSocket("Central Door Socket", room, new Vector3(1.55f, 1.28f, 75.05f));
+        Block("Central Door Socket Post", 1.55f, 0.53f, 75.05f, 0.32f, 1.06f, 0.32f, steel);
+        Assign(doorSocket, "door", door);
+        var bypass = Block("Central Bypass Gate", -2.65f, 1.2f, 78.2f, 1.4f, 2.4f, 0.28f, concrete);
+        var latch = AddLatch("Central Bypass Latch", new Vector3(-2.12f, 1.27f, 78.52f), bypass, steel, green);
+        latch.transform.SetParent(room, true);
+
+        Partition("Emergency Vestibule Entry", 82.6f);
+        var exitGate = Block("Emergency Vestibule Gate", 0, 1.2f, 82.6f, 2.24f, 2.4f, 0.28f, concrete);
+        var exit = Block("Central Exit Panel", 1.55f, 1.35f, 82.37f, 0.62f, 0.47f, 0.16f, green).AddComponent<MaintenanceExit>();
+        Assign(exit, "accessLatch", relay);
+        Assign(exit, "inspectionLatch", latch);
+        Assign(exit, "onwardGate", exitGate);
+        AssignText(exit, "completedMessage", "Central control online. Emergency exit entrance unlocked.");
     }
 
     private static ManualLatch AddLatch(string name, Vector3 position, GameObject gate, Material steel,

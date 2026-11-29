@@ -5,5 +5,6 @@ internal enum MaintenanceCheckpoint
     LogisticsDoor,
     Receiving,
     CoolingEntrance,
-    CentralEntrance
+    CentralEntrance,
+    EmergencyExit
 }
