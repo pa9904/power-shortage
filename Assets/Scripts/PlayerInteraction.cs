@@ -29,9 +29,7 @@ public sealed class PlayerInteraction : MonoBehaviour
 
     public bool Interact()
     {
-        Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (!Physics.Raycast(ray, out RaycastHit hit, reach, Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore))
+        if (!TryGetTarget(out var hit))
         {
             return false;
         }
@@ -107,5 +105,11 @@ public sealed class PlayerInteraction : MonoBehaviour
 
         looseCell.AttachTo(hand);
         return true;
+    }
+
+    internal bool TryGetTarget(out RaycastHit hit)
+    {
+        Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        return Physics.Raycast(ray, out hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
     }
 }

@@ -88,7 +88,18 @@ public sealed class StageTwoSession : MonoBehaviour
     {
         GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 2  {MaintenancePlaytest.FormatTime(playSeconds)}");
         if (!exit.IsComplete)
+        {
+            if (Cursor.lockState == CursorLockMode.Locked && interaction.TryGetTarget(out var hit))
+            {
+                var control = hit.collider.GetComponentInParent<StageTwoControlLabel>();
+                string prompt = control != null ? control.GetPrompt(cell.IsAt(hand)) : null;
+                if (prompt == null && hit.collider.TryGetComponent<PowerCell>(out _))
+                    prompt = "E  Take cell";
+                if (prompt != null)
+                    GUI.Box(new Rect((Screen.width - 300f) / 2, Screen.height / 2 + 18, 300, 26), prompt);
+            }
             return;
+        }
 
         float width = Mathf.Min(420f, Screen.width - 24f);
         GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, (Screen.height - 200f) / 2f, width, 200f), GUI.skin.box);
