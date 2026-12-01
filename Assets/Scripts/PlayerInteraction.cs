@@ -112,4 +112,16 @@ public sealed class PlayerInteraction : MonoBehaviour
         Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         return Physics.Raycast(ray, out hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
     }
+
+    internal void DrawTargetPrompt(bool carryingCell)
+    {
+        if (Cursor.lockState != CursorLockMode.Locked || !TryGetTarget(out var hit))
+            return;
+        var control = hit.collider.GetComponentInParent<PuzzleControlLabel>();
+        string prompt = control != null ? control.GetPrompt(carryingCell) : null;
+        if (prompt == null && hit.collider.TryGetComponent<PowerCell>(out _))
+            prompt = "E  Take cell";
+        if (prompt != null)
+            GUI.Box(new Rect((Screen.width - 300f) / 2, Screen.height / 2 + 18, 300, 26), prompt);
+    }
 }

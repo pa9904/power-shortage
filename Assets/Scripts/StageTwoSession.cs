@@ -22,6 +22,7 @@ public sealed class StageTwoSession : MonoBehaviour
     private double playSeconds;
     private bool wasRunning;
     private bool saved;
+    private bool stageThreeSaveFailed;
     private MaintenanceCheckpoint checkpoint;
 
     private void Start()
@@ -121,6 +122,13 @@ public sealed class StageTwoSession : MonoBehaviour
     private void SaveResult() =>
         saved = store.TrySave(checkpoint, playSeconds, stageOneSeconds);
 
+    private void StartStageThree()
+    {
+        stageThreeSaveFailed = !store.TrySave(MaintenanceCheckpoint.StageThreeStart, 0, stageOneSeconds, playSeconds);
+        if (!stageThreeSaveFailed)
+            SceneManager.LoadScene("StageThree");
+    }
+
     private void SetControls(bool enabled)
     {
         player.enabled = enabled;
@@ -140,15 +148,7 @@ public sealed class StageTwoSession : MonoBehaviour
         GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 2  {section}  |  {MaintenancePlaytest.FormatTime(playSeconds)}");
         if (!exit.IsComplete)
         {
-            if (Cursor.lockState == CursorLockMode.Locked && interaction.TryGetTarget(out var hit))
-            {
-                var control = hit.collider.GetComponentInParent<StageTwoControlLabel>();
-                string prompt = control != null ? control.GetPrompt(cell.IsAt(hand)) : null;
-                if (prompt == null && hit.collider.TryGetComponent<PowerCell>(out _))
-                    prompt = "E  Take cell";
-                if (prompt != null)
-                    GUI.Box(new Rect((Screen.width - 300f) / 2, Screen.height / 2 + 18, 300, 26), prompt);
-            }
+            interaction.DrawTargetPrompt(cell.IsAt(hand));
             return;
         }
 
@@ -163,9 +163,14 @@ public sealed class StageTwoSession : MonoBehaviour
             if (GUILayout.Button("Retry save", GUILayout.Height(30)))
                 SaveResult();
         }
-        else if (GUILayout.Button("Return to title", GUILayout.Height(30)))
+        else
         {
-            SceneManager.LoadScene("MaintenanceDemo");
+            if (GUILayout.Button("Start Stage 3", GUILayout.Height(30)))
+                StartStageThree();
+            if (stageThreeSaveFailed)
+                GUILayout.Label("Could not save the start of Stage 3. Please try again.");
+            if (GUILayout.Button("Return to title", GUILayout.Height(30)))
+                SceneManager.LoadScene("MaintenanceDemo");
         }
         GUILayout.EndArea();
     }

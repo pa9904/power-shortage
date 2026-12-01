@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public sealed class StageTwoControlLabel : MonoBehaviour
+public sealed class PuzzleControlLabel : MonoBehaviour
 {
     [SerializeField] private string label;
     [SerializeField] private PowerSocket socket;

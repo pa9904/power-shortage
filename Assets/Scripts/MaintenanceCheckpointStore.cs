@@ -14,6 +14,7 @@ internal sealed class MaintenanceCheckpointStore
         public string checkpointId;
         public double playSeconds;
         public double stageOneSeconds;
+        public double stageTwoSeconds;
     }
 
     private const int SchemaVersion = 1;
@@ -30,7 +31,10 @@ internal sealed class MaintenanceCheckpointStore
         (MaintenanceCheckpoint.StageTwoComplete, "relay_station", "complete"),
         (MaintenanceCheckpoint.StageTwoLift, "relay_station", "lift_bay"),
         (MaintenanceCheckpoint.StageTwoInterlock, "relay_station", "interlock"),
-        (MaintenanceCheckpoint.StageTwoExpandedComplete, "relay_station", "extraction")
+        (MaintenanceCheckpoint.StageTwoExpandedComplete, "relay_station", "extraction"),
+        (MaintenanceCheckpoint.StageThreeStart, "generator", "entrance"),
+        (MaintenanceCheckpoint.StageThreeHoist, "generator", "hoist"),
+        (MaintenanceCheckpoint.StageThreeComplete, "generator", "complete")
     };
 
     private readonly string path;
@@ -44,15 +48,19 @@ internal sealed class MaintenanceCheckpointStore
     public ReadStatus Load(out MaintenanceCheckpoint checkpoint, out double playSeconds) =>
         Load(out checkpoint, out playSeconds, out _);
 
-    public ReadStatus Load(out MaintenanceCheckpoint checkpoint, out double playSeconds, out double stageOneSeconds)
+    public ReadStatus Load(out MaintenanceCheckpoint checkpoint, out double playSeconds, out double stageOneSeconds) =>
+        Load(out checkpoint, out playSeconds, out stageOneSeconds, out _);
+
+    public ReadStatus Load(out MaintenanceCheckpoint checkpoint, out double playSeconds, out double stageOneSeconds,
+        out double stageTwoSeconds)
     {
-        ReadStatus status = ReadFile(path, out checkpoint, out playSeconds, out stageOneSeconds);
+        ReadStatus status = ReadFile(path, out checkpoint, out playSeconds, out stageOneSeconds, out stageTwoSeconds);
         if (status != ReadStatus.Missing && status != ReadStatus.Invalid)
         {
             return status;
         }
 
-        ReadStatus backup = ReadFile(BackupPath, out checkpoint, out playSeconds, out stageOneSeconds);
+        ReadStatus backup = ReadFile(BackupPath, out checkpoint, out playSeconds, out stageOneSeconds, out stageTwoSeconds);
         return backup switch
         {
             ReadStatus.Ready => ReadStatus.Recovered,
@@ -61,7 +69,8 @@ internal sealed class MaintenanceCheckpointStore
         };
     }
 
-    public bool TrySave(MaintenanceCheckpoint checkpoint, double playSeconds, double stageOneSeconds = 0)
+    public bool TrySave(MaintenanceCheckpoint checkpoint, double playSeconds, double stageOneSeconds = 0,
+        double stageTwoSeconds = 0)
     {
         var id = Array.Find(CheckpointIds, entry => entry.Checkpoint == checkpoint);
         if (id.CheckpointId == null)
@@ -72,7 +81,7 @@ internal sealed class MaintenanceCheckpointStore
         string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            ReadStatus previous = ReadFile(path, out _, out _, out _);
+            ReadStatus previous = ReadFile(path, out _, out _, out _, out _);
             if (previous == ReadStatus.Unsupported || previous == ReadStatus.Unavailable)
             {
                 return false;
@@ -84,7 +93,8 @@ internal sealed class MaintenanceCheckpointStore
                 zoneId = id.ZoneId,
                 checkpointId = id.CheckpointId,
                 playSeconds = playSeconds,
-                stageOneSeconds = stageOneSeconds
+                stageOneSeconds = stageOneSeconds,
+                stageTwoSeconds = stageTwoSeconds
             };
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(temporaryPath, JsonUtility.ToJson(document, true));
@@ -131,11 +141,12 @@ internal sealed class MaintenanceCheckpointStore
     }
 
     private static ReadStatus ReadFile(string file, out MaintenanceCheckpoint checkpoint, out double playSeconds,
-        out double stageOneSeconds)
+        out double stageOneSeconds, out double stageTwoSeconds)
     {
         checkpoint = MaintenanceCheckpoint.Start;
         playSeconds = 0;
         stageOneSeconds = 0;
+        stageTwoSeconds = 0;
         try
         {
             var document = JsonUtility.FromJson<SaveDocument>(File.ReadAllText(file));
@@ -158,6 +169,7 @@ internal sealed class MaintenanceCheckpointStore
             // Saves written before the timer have no playSeconds field and start at zero.
             playSeconds = ReadDuration(document.playSeconds);
             stageOneSeconds = ReadDuration(document.stageOneSeconds);
+            stageTwoSeconds = ReadDuration(document.stageTwoSeconds);
             return ReadStatus.Ready;
         }
         catch (Exception error) when (error is FileNotFoundException || error is DirectoryNotFoundException)

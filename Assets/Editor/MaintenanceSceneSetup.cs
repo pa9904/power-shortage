@@ -102,6 +102,7 @@ public static class MaintenanceSceneSetup
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         StageTwoSceneSetup.Create();
+        StageThreeSceneSetup.Create();
         EditorSceneManager.OpenScene(ScenePath);
         AssetDatabase.SaveAssets();
     }

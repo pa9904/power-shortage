@@ -61,57 +61,10 @@ public static class StageTwoSceneSetup
         var gauge = Block("Pump Gauge", 2.5f, 4.14f, -2.08f, 0.34f, 1.35f, 0.12f, cyan);
         Object.DestroyImmediate(gauge.GetComponent<Collider>());
 
-        void LabelControl(Component control, string label)
-        {
-            var prompt = control.gameObject.AddComponent<StageTwoControlLabel>();
-            AssignText(prompt, "label", label);
-            if (control is PowerSocket socket)
-                Assign(prompt, "socket", socket);
-        }
-
-        Transform Sign(string label, Vector3 position, float width, bool doubleSided = false)
-        {
-            var backing = Block(label + " Sign", position.x, position.y, position.z, width, 0.32f, 0.08f, floor);
-            Object.DestroyImmediate(backing.GetComponent<Collider>());
-            AddFace(-0.05f, 0f);
-            if (doubleSided)
-                AddFace(0.05f, 180f);
-
-            void AddFace(float offset, float angle)
-            {
-                var sign = Child(room, label + " Text", position + Vector3.forward * offset);
-                sign.localRotation = Quaternion.Euler(0, angle, 0);
-                var text = sign.gameObject.AddComponent<TextMesh>();
-                text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                text.GetComponent<MeshRenderer>().sharedMaterial = text.font.material;
-                text.text = label;
-                text.anchor = TextAnchor.MiddleCenter;
-                text.fontSize = 48;
-                text.characterSize = 0.023f;
-                text.color = Color.white;
-                Assign(sign.gameObject.AddComponent<StageTwoSign>(), "textShader", Shader.Find("Unlit/Transparent"));
-                sign.SetParent(backing.transform, true);
-            }
-            return backing.transform;
-        }
-
-        PowerSocket Socket(string name, string label, float x, float z, float height = 3.2f)
-        {
-            var source = Child(room, name, new Vector3(x, height + 1.28f, z)).gameObject.AddComponent<PowerSocket>();
-            Block(name + " Housing", x, height + 1.28f, z, 0.69f, 0.51f, 0.28f, blue).transform.SetParent(source.transform, true);
-            Block(name + " Post", x, height + 0.53f, z, 0.23f, 1.06f, 0.23f, steel).transform.SetParent(source.transform, true);
-            var cradle = Block(name + " Cradle", x, height + 1.05f, z - 0.30f, 0.58f, 0.10f, 0.42f, blue);
-            cradle.transform.SetParent(source.transform, true);
-            var hitArea = cradle.GetComponent<BoxCollider>();
-            hitArea.center = new Vector3(0, 2.1f, 0);
-            hitArea.size = new Vector3(1, 5.2f, 1);
-            Assign(source, "mount", Child(source.transform, "Mount", new Vector3(0, 0, -0.30f)));
-            LabelControl(source, label + " socket");
-            float signWidth = Mathf.Clamp(label.Length * .145f + .22f, .8f, 1.55f);
-            var sign = Sign(label.ToUpperInvariant(), new Vector3(x, height + 1.71f, z), signWidth, doubleSided: true);
-            sign.SetParent(source.transform, true);
-            return source;
-        }
+        void LabelControl(Component control, string label) => PuzzleSceneControls.Label(control, label);
+        void Sign(string label, Vector3 position, float width) => PuzzleSceneControls.Sign(room, floor, label, position, width);
+        PowerSocket Socket(string name, string label, float x, float z, float height = 3.2f) =>
+            PuzzleSceneControls.Socket(room, blue, steel, floor, name, label, new Vector3(x, height, z));
 
         var pump = Child(room, "Relay Pump", Vector3.zero).gameObject.AddComponent<CoolingPump>();
         Assign(pump, "socket", Socket("Relay Pump Socket", "Pump", 0.40f, -2.62f));
@@ -289,11 +242,6 @@ public static class StageTwoSceneSetup
         light.intensity = 1.25f;
         RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.55f);
         EditorSceneManager.SaveScene(scene, path);
-        EditorBuildSettings.scenes = new[]
-        {
-            new EditorBuildSettingsScene("Assets/Scenes/MaintenanceDemo.unity", true),
-            new EditorBuildSettingsScene(path, true)
-        };
         AssetDatabase.SaveAssets();
     }
 

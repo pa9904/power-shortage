@@ -198,6 +198,9 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         MaintenanceCheckpoint.StageTwoComplete or MaintenanceCheckpoint.StageTwoLift => "Stage 2 - lift bay",
         MaintenanceCheckpoint.StageTwoInterlock => "Stage 2 - interlock",
         MaintenanceCheckpoint.StageTwoExpandedComplete => "Stage 2 clear",
+        MaintenanceCheckpoint.StageThreeStart => "Stage 3 - generator",
+        MaintenanceCheckpoint.StageThreeHoist => "Stage 3 - hoist bay",
+        MaintenanceCheckpoint.StageThreeComplete => "Campaign clear",
         _ => "Maintenance entrance"
     };
 
@@ -205,7 +208,9 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     {
         if (HasCheckpoint)
         {
-            if (lastSaved >= MaintenanceCheckpoint.StageTwoStart)
+            if (lastSaved >= MaintenanceCheckpoint.StageThreeStart)
+                SceneManager.LoadScene("StageThree");
+            else if (lastSaved >= MaintenanceCheckpoint.StageTwoStart)
                 SceneManager.LoadScene("StageTwo");
             else
                 BeginPlay(lastSaved);

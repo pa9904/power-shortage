@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(TextMesh), typeof(MeshRenderer))]
-public sealed class StageTwoSign : MonoBehaviour
+public sealed class PuzzleSign : MonoBehaviour
 {
     [SerializeField] private Shader textShader;
     private TextMesh text;

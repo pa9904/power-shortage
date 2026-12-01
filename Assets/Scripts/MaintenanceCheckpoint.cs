@@ -12,5 +12,8 @@ internal enum MaintenanceCheckpoint
     StageTwoComplete,
     StageTwoLift,
     StageTwoInterlock,
-    StageTwoExpandedComplete
+    StageTwoExpandedComplete,
+    StageThreeStart,
+    StageThreeHoist,
+    StageThreeComplete
 }
