@@ -354,8 +354,22 @@ public static class MaintenanceSceneSetup
         Assign(exit, "inspectionLatch", returnLatch);
         Assign(exit, "onwardGate", receivingGate);
         AssignText(exit, "completedMessage", "Maintenance complete. You reached logistics with the cell.");
+        AddLowerReturnCatch(exit, returnLatch, steel, manualGreen);
         Structure("Receiving Crate Left", new Vector3(-2.2f, 3.75f, 31.65f), new Vector3(1.3f, 1.1f, 1.2f), concrete);
         Structure("Receiving Crate Right", new Vector3(2.45f, 3.65f, 31.8f), new Vector3(1.5f, 0.9f, 1.4f), concrete);
+    }
+
+    internal static void AddLowerReturnCatch(MaintenanceExit exit, ManualLatch upperLatch, Material steel, Material green)
+    {
+        var room = exit.transform.parent;
+        var gate = Box("Lower Return Gate", new Vector3(-5.15f, 1.2f, 20.08f),
+            new Vector3(2f, 2.4f, 0.24f), steel);
+        gate.transform.SetParent(room, true);
+        var catchLatch = AddLatch("Lower Return Catch", new Vector3(-5.75f, 1.52f, 20.47f), gate, steel, green);
+        catchLatch.transform.SetParent(room, true);
+        Assign(exit, "accessLatch", catchLatch);
+        AssignText(upperLatch, "openedMessage", "Upper hatch open. Check the other end of these stairs.");
+        AssignText(catchLatch, "openedMessage", "Lower catch released. You can now return with the cell.");
     }
 
     internal static void AddConveyorRoom(Material concrete, Material steel, Material amber, Material socketBlue,
