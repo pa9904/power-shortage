@@ -704,7 +704,7 @@ public static class MaintenanceSceneSetup
         lamp.intensity = 2f;
     }
 
-    private static ManualLatch AddLatch(string name, Vector3 position, GameObject gate, Material steel,
+    internal static ManualLatch AddLatch(string name, Vector3 position, GameObject gate, Material steel,
         Material manualGreen)
     {
         var latch = new GameObject(name).AddComponent<ManualLatch>();

@@ -17,6 +17,7 @@ public sealed class MaintenanceLift : MonoBehaviour
     private bool atUpperStop;
 
     public bool IsMoving => rider != null;
+    public bool IsParkedBelow => !IsMoving && !atUpperStop;
 
     private void Awake()
     {

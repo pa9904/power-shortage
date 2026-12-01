@@ -6,8 +6,14 @@ public sealed class StageTwoSession : MonoBehaviour
     [SerializeField] private PowerCell cell;
     [SerializeField] private Transform hand;
     [SerializeField] private Transform entry;
+    [SerializeField] private Transform liftEntry;
+    [SerializeField] private Transform interlockEntry;
     [SerializeField] private Transform finish;
+    [SerializeField] private MaintenanceExit relayExit;
+    [SerializeField] private MaintenanceExit liftExit;
     [SerializeField] private MaintenanceExit exit;
+    [SerializeField] private MaintenanceLift lift;
+    [SerializeField] private PowerSocket interlockSocket;
 
     private PrototypeWalk player;
     private PlayerInteraction interaction;
@@ -16,32 +22,37 @@ public sealed class StageTwoSession : MonoBehaviour
     private double playSeconds;
     private bool wasRunning;
     private bool saved;
+    private MaintenanceCheckpoint checkpoint;
 
     private void Start()
     {
         player = GetComponent<PrototypeWalk>();
         interaction = GetComponent<PlayerInteraction>();
-        interaction.ExitUsed += FinishStage;
+        interaction.ExitUsed += AdvanceCheckpoint;
         store = new MaintenanceCheckpointStore(Application.persistentDataPath);
-        store.Load(out var checkpoint, out var savedSeconds, out stageOneSeconds);
-        saved = checkpoint == MaintenanceCheckpoint.StageTwoComplete;
-        if (saved)
+        store.Load(out checkpoint, out var savedSeconds, out stageOneSeconds);
+        if (checkpoint < MaintenanceCheckpoint.StageTwoStart)
+            checkpoint = MaintenanceCheckpoint.StageTwoStart;
+        if (checkpoint == MaintenanceCheckpoint.StageTwoComplete)
+            checkpoint = MaintenanceCheckpoint.StageTwoLift;
+        if (checkpoint != MaintenanceCheckpoint.StageTwoStart)
             playSeconds = savedSeconds;
-        Restore(saved);
-        SetControls(!saved);
+        Restore();
+        saved = exit.IsComplete;
+        SetControls(!exit.IsComplete);
     }
 
     private void OnDestroy()
     {
         if (interaction != null)
-            interaction.ExitUsed -= FinishStage;
+            interaction.ExitUsed -= AdvanceCheckpoint;
     }
 
     private void Update()
     {
         if (!exit.IsComplete && (transform.position.y < -2f || cell.transform.position.y < -2f
             || (Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(KeyCode.R))))
-            Restore(false);
+            Restore();
     }
 
     private void LateUpdate()
@@ -58,23 +69,57 @@ public sealed class StageTwoSession : MonoBehaviour
             wasRunning = false;
     }
 
-    private void Restore(bool completed)
+    private void Restore()
     {
-        player.MoveToEntry(completed ? finish : entry);
+        lift.CancelTravel();
+        var spawn = checkpoint switch
+        {
+            MaintenanceCheckpoint.StageTwoLift => liftEntry,
+            MaintenanceCheckpoint.StageTwoInterlock => interlockEntry,
+            MaintenanceCheckpoint.StageTwoExpandedComplete => finish,
+            _ => entry
+        };
+        player.MoveToEntry(spawn);
         cell.AttachTo(hand);
-        exit.RestoreCompletion(completed);
+        relayExit.RestoreCompletion(checkpoint >= MaintenanceCheckpoint.StageTwoLift);
+        liftExit.RestoreCompletion(checkpoint >= MaintenanceCheckpoint.StageTwoInterlock);
+        exit.RestoreCompletion(checkpoint == MaintenanceCheckpoint.StageTwoExpandedComplete);
+        lift.RestoreStop(false);
+        interlockSocket.RefreshPower();
         Physics.SyncTransforms();
-        interaction.ShowFeedback(completed ? "Relay station complete." : "Reach the far terminal with the cell. Check the lower passage.");
+        interaction.ShowFeedback(checkpoint switch
+        {
+            MaintenanceCheckpoint.StageTwoLift => "Use the lift. Find the stair release on the upper deck.",
+            MaintenanceCheckpoint.StageTwoInterlock => "One socket controls both doors. Check how they respond to power.",
+            MaintenanceCheckpoint.StageTwoExpandedComplete => "Stage 2 complete.",
+            _ => "Reach the far terminal with the cell. Check the lower passage."
+        });
     }
 
-    private void FinishStage(string message)
+    private void AdvanceCheckpoint(string message)
     {
-        SetControls(false);
+        var previous = checkpoint;
+        if (exit.IsComplete)
+        {
+            checkpoint = MaintenanceCheckpoint.StageTwoExpandedComplete;
+            SetControls(false);
+        }
+        else if (liftExit.IsComplete)
+        {
+            checkpoint = MaintenanceCheckpoint.StageTwoInterlock;
+        }
+        else if (relayExit.IsComplete)
+        {
+            checkpoint = MaintenanceCheckpoint.StageTwoLift;
+        }
+        if (saved && checkpoint == previous)
+            return;
         SaveResult();
+        interaction.ShowFeedback(saved ? message + " Checkpoint saved." : message + " Save failed. Use the terminal again to retry.");
     }
 
     private void SaveResult() =>
-        saved = store.TrySave(MaintenanceCheckpoint.StageTwoComplete, playSeconds, stageOneSeconds);
+        saved = store.TrySave(checkpoint, playSeconds, stageOneSeconds);
 
     private void SetControls(bool enabled)
     {
@@ -86,7 +131,13 @@ public sealed class StageTwoSession : MonoBehaviour
 
     private void OnGUI()
     {
-        GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 2  {MaintenancePlaytest.FormatTime(playSeconds)}");
+        string section = checkpoint switch
+        {
+            MaintenanceCheckpoint.StageTwoLift => "2/3",
+            MaintenanceCheckpoint.StageTwoInterlock or MaintenanceCheckpoint.StageTwoExpandedComplete => "3/3",
+            _ => "1/3"
+        };
+        GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 2  {section}  |  {MaintenancePlaytest.FormatTime(playSeconds)}");
         if (!exit.IsComplete)
         {
             if (Cursor.lockState == CursorLockMode.Locked && interaction.TryGetTarget(out var hit))

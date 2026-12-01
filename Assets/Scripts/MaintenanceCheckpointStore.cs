@@ -27,7 +27,10 @@ internal sealed class MaintenanceCheckpointStore
         (MaintenanceCheckpoint.EmergencyExit, "emergency_exit", "entrance"),
         (MaintenanceCheckpoint.Escaped, "surface", "escaped"),
         (MaintenanceCheckpoint.StageTwoStart, "relay_station", "entrance"),
-        (MaintenanceCheckpoint.StageTwoComplete, "relay_station", "complete")
+        (MaintenanceCheckpoint.StageTwoComplete, "relay_station", "complete"),
+        (MaintenanceCheckpoint.StageTwoLift, "relay_station", "lift_bay"),
+        (MaintenanceCheckpoint.StageTwoInterlock, "relay_station", "interlock"),
+        (MaintenanceCheckpoint.StageTwoExpandedComplete, "relay_station", "extraction")
     };
 
     private readonly string path;

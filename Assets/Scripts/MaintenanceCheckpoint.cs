@@ -9,5 +9,8 @@ internal enum MaintenanceCheckpoint
     EmergencyExit,
     Escaped,
     StageTwoStart,
-    StageTwoComplete
+    StageTwoComplete,
+    StageTwoLift,
+    StageTwoInterlock,
+    StageTwoExpandedComplete
 }

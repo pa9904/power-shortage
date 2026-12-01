@@ -4,6 +4,7 @@ public sealed class PowerSocket : MonoBehaviour
 {
     [SerializeField] private Transform mount;
     [SerializeField] private SlidingDoor door;
+    [SerializeField] private SlidingDoor inverseDoor;
 
     public bool IsPowered => mount.GetComponentInChildren<PowerCell>() != null;
     public bool IsTransferLocked { get; set; }
@@ -37,6 +38,10 @@ public sealed class PowerSocket : MonoBehaviour
         if (door != null)
         {
             door.SetPowered(IsPowered);
+        }
+        if (inverseDoor != null)
+        {
+            inverseDoor.SetPowered(!IsPowered);
         }
     }
 }

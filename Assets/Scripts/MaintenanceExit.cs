@@ -8,6 +8,7 @@ public sealed class MaintenanceExit : MonoBehaviour
     [FormerlySerializedAs("conveyor")]
     [SerializeField] private PuzzleMachine machine;
     [SerializeField] private PuzzleMachine requiredMachine;
+    [SerializeField] private MaintenanceLift requiredParkedLift;
     [SerializeField] private GameObject onwardGate;
     [SerializeField] private string completedMessage = "Puzzle complete. Cell recovered.";
     [SerializeField] private string incompleteMessage = "Open the return route and bring the cell here.";
@@ -19,7 +20,8 @@ public sealed class MaintenanceExit : MonoBehaviour
     {
         bool routeReady = machine != null ? machine.RouteReady : inspectionLatch.IsOpen;
         if (!IsComplete && routeReady && carriedCell != null && (accessLatch == null || accessLatch.IsOpen)
-            && (requiredMachine == null || requiredMachine.RouteReady))
+            && (requiredMachine == null || requiredMachine.RouteReady)
+            && (requiredParkedLift == null || requiredParkedLift.IsParkedBelow))
         {
             RestoreCompletion(true);
         }
