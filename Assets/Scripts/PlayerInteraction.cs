@@ -20,11 +20,6 @@ public sealed class PlayerInteraction : MonoBehaviour
     private void OnGUI()
     {
         GUI.Label(new Rect(16, 38, Screen.width - 32, 28), message);
-        if (Event.current.type == EventType.Repaint && Cursor.lockState == CursorLockMode.Locked
-            && TryGetTarget(out RaycastHit hit) && hit.collider.TryGetComponent<ConveyorControl>(out var control))
-        {
-            GUI.Box(new Rect(Screen.width / 2f - 105, Screen.height / 2f + 16, 210, 26), $"E   {control.Label}");
-        }
     }
 
     public void ShowFeedback(string text)
@@ -34,7 +29,9 @@ public sealed class PlayerInteraction : MonoBehaviour
 
     public bool Interact()
     {
-        if (!TryGetTarget(out RaycastHit hit))
+        Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        if (!Physics.Raycast(ray, out RaycastHit hit, reach, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore))
         {
             return false;
         }
@@ -110,11 +107,5 @@ public sealed class PlayerInteraction : MonoBehaviour
 
         looseCell.AttachTo(hand);
         return true;
-    }
-
-    private bool TryGetTarget(out RaycastHit hit)
-    {
-        Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        return Physics.Raycast(ray, out hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
     }
 }

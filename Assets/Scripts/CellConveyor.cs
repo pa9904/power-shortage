@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed class CellConveyor : PuzzleMachine
 {
-    private enum State { Idle, Aligning, Ready, Rolling, Delivered, Returning }
+    private enum State { Idle, Aligning, Ready, Rolling, Delivered }
 
     [SerializeField] private PowerSocket socket;
     [SerializeField] private Transform belt;
@@ -17,10 +17,9 @@ public sealed class CellConveyor : PuzzleMachine
     private State state;
     private Quaternion beltRestRotation;
     private float progress;
-    private PowerCell cargo;
-    private bool walkwayOpen;
+    private PowerCell rollingCell;
 
-    internal override bool RouteReady => state == State.Delivered && walkwayOpen;
+    internal override bool RouteReady => state == State.Delivered;
 
     private void Awake() => beltRestRotation = belt.localRotation;
 
@@ -42,23 +41,7 @@ public sealed class CellConveyor : PuzzleMachine
         socket.IsTransferLocked = true;
         state = State.Aligning;
         progress = 0f;
-        return (true, "Conveyor tilting. The same socket also powers the walkway release.");
-    }
-
-    internal (bool accepted, string feedback) TryReleaseWalkway()
-    {
-        if (walkwayOpen)
-        {
-            return (false, "The walkway is already open.");
-        }
-        if (!socket.IsPowered)
-        {
-            return (false, "Power the socket to release the walkway.");
-        }
-
-        walkwayOpen = true;
-        personnelGate.SetActive(false);
-        return (true, "Walkway unlocked. It will stay open when you remove the cell.");
+        return (true, "The conveyor is tilting. Wait for it to stop, then take the cell to the loading tray.");
     }
 
     internal (bool accepted, string feedback) TryLoad(PowerCell carriedCell)
@@ -68,8 +51,7 @@ public sealed class CellConveyor : PuzzleMachine
             return state switch
             {
                 State.Rolling => (false, "The cell is already on its way."),
-                State.Delivered => (false, walkwayOpen ? "The cell is at the receiving cradle." : "Walkway locked. Use the return cable."),
-                State.Returning => (false, "The return cable is bringing the cell back."),
+                State.Delivered => (false, "The cell has arrived. Use the open personnel gate."),
                 _ => (false, "Tilt the conveyor before loading the cell.")
             };
         }
@@ -78,33 +60,12 @@ public sealed class CellConveyor : PuzzleMachine
             return (false, "Bring the cell back from the socket and place it on this tray.");
         }
 
-        StartTransport(carriedCell, launch, State.Rolling);
-        return (true, walkwayOpen ? "The cell is on its way. Take the walkway."
-            : "The cell is on its way, but the walkway is locked. Use the return cable after delivery.");
-    }
-
-    internal (bool accepted, string feedback) TryReturnCell()
-    {
-        if (walkwayOpen)
-        {
-            return (false, "The walkway is open. Pick up the cell on the other side.");
-        }
-        if (state != State.Delivered || cargo == null || !cargo.IsLoose)
-        {
-            return (false, "The return cable can pull the cell back once it reaches the far cradle.");
-        }
-
-        StartTransport(cargo, receiver, State.Returning);
-        return (true, "The cable is pulling the cell back to the loading tray.");
-    }
-
-    private void StartTransport(PowerCell cell, Transform origin, State movement)
-    {
-        carrier.position = origin.position;
-        cell.AttachTo(carrier);
-        cargo = cell;
+        carrier.position = launch.position;
+        carriedCell.AttachTo(carrier);
+        rollingCell = carriedCell;
         progress = 0f;
-        state = movement;
+        state = State.Rolling;
+        return (true, "The cell is rolling to the far side. Its weight will open the personnel gate.");
     }
 
     private void Update()
@@ -119,17 +80,14 @@ public sealed class CellConveyor : PuzzleMachine
                 state = State.Ready;
             }
         }
-        else if (state == State.Rolling || state == State.Returning)
+        else if (state == State.Rolling)
         {
-            bool returning = state == State.Returning;
-            Transform origin = returning ? receiver : launch;
-            Transform destination = returning ? launch : receiver;
             progress = Mathf.MoveTowards(progress, 1f, Time.deltaTime / travelTime);
-            carrier.position = Vector3.Lerp(origin.position, destination.position, progress);
+            carrier.position = Vector3.Lerp(launch.position, receiver.position, progress);
             if (progress == 1f)
             {
-                cargo.PlaceLoose(destination.position, destination.rotation);
-                state = returning ? State.Ready : State.Delivered;
+                rollingCell.PlaceLoose(receiver.position, receiver.rotation);
+                Restore(true);
                 Physics.SyncTransforms();
             }
         }
@@ -137,10 +95,9 @@ public sealed class CellConveyor : PuzzleMachine
 
     internal override void Restore(bool delivered)
     {
-        cargo = null;
+        rollingCell = null;
         progress = 0f;
         state = delivered ? State.Delivered : State.Idle;
-        walkwayOpen = delivered;
         socket.IsTransferLocked = false;
         SetBeltAngle(delivered ? 1f : 0f);
         personnelGate.SetActive(!delivered);
