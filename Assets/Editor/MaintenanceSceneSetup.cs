@@ -439,9 +439,7 @@ public static class MaintenanceSceneSetup
         var tray = Structure("Conveyor Loading Tray", new Vector3(-2.25f, 4.42f, 36.62f),
             new Vector3(0.9f, 0.26f, 0.4f), manualGreen).AddComponent<ConveyorControl>();
         Assign(tray, "conveyor", conveyor);
-        var traySettings = new SerializedObject(tray);
-        traySettings.FindProperty("loadingTray").boolValue = true;
-        traySettings.ApplyModifiedPropertiesWithoutUndo();
+        AddStageTwoControls(conveyor, tray, steel, manualGreen, amber);
 
         BuildPartition("Cooling Entrance", 45.4f);
         var coolingGate = Structure("Cooling Entrance Gate", new Vector3(0, 4.4f, 45.4f),
@@ -452,6 +450,32 @@ public static class MaintenanceSceneSetup
         Assign(exit, "onwardGate", coolingGate);
         AssignText(exit, "incompleteMessage", "Send the cell through the conveyor and bring it to this panel.");
         AssignText(exit, "completedMessage", "Logistics complete. Cooling entrance unlocked.");
+    }
+
+    internal static void AddStageTwoControls(CellConveyor conveyor, ConveyorControl tray, Material steel,
+        Material green, Material amber)
+    {
+        var room = conveyor.transform.parent;
+        SetAction(tray, ConveyorControl.Action.Load);
+        PlaceControl("Walkway Release", new Vector3(2.65f, 4.45f, 38.03f), green, ConveyorControl.Action.ReleaseWalkway);
+        PlaceControl("Return Cable", new Vector3(-3.28f, 4.43f, 36.38f), amber, ConveyorControl.Action.ReturnCell);
+
+        void PlaceControl(string name, Vector3 position, Material material, ConveyorControl.Action action)
+        {
+            var control = Box(name, position, new Vector3(0.56f, 0.45f, 0.28f), material).AddComponent<ConveyorControl>();
+            control.transform.SetParent(room, true);
+            Assign(control, "conveyor", conveyor);
+            SetAction(control, action);
+            Box(name + " Post", new Vector3(position.x, 3.7f, position.z), new Vector3(0.22f, 1f, 0.22f), steel)
+                .transform.SetParent(room, true);
+        }
+
+        static void SetAction(ConveyorControl control, ConveyorControl.Action action)
+        {
+            var serialized = new SerializedObject(control);
+            serialized.FindProperty("action").enumValueIndex = (int)action;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
     }
 
     internal static void AddCoolingRoom(Material concrete, Material steel, Material amber, Material socketBlue,
