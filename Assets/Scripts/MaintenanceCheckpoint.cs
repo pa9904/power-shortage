@@ -7,5 +7,7 @@ internal enum MaintenanceCheckpoint
     CoolingEntrance,
     CentralEntrance,
     EmergencyExit,
-    Escaped
+    Escaped,
+    StageTwoStart,
+    StageTwoComplete
 }

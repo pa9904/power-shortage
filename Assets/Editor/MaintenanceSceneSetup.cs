@@ -101,7 +101,8 @@ public static class MaintenanceSceneSetup
         RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.55f);
 
         EditorSceneManager.SaveScene(scene, ScenePath);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        StageTwoSceneSetup.Create();
+        EditorSceneManager.OpenScene(ScenePath);
         AssetDatabase.SaveAssets();
     }
 
@@ -719,7 +720,7 @@ public static class MaintenanceSceneSetup
         return latch;
     }
 
-    private static Material CreateMaterial(string name, Color color)
+    internal static Material CreateMaterial(string name, Color color)
     {
         var path = $"Assets/Materials/{name}.mat";
         var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -733,7 +734,7 @@ public static class MaintenanceSceneSetup
         return material;
     }
 
-    private static GameObject Box(string name, Vector3 position, Vector3 size, Material material)
+    internal static GameObject Box(string name, Vector3 position, Vector3 size, Material material)
     {
         var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
         box.name = name;
@@ -743,7 +744,7 @@ public static class MaintenanceSceneSetup
         return box;
     }
 
-    private static Transform Child(Transform parent, string name, Vector3 position)
+    internal static Transform Child(Transform parent, string name, Vector3 position)
     {
         var child = new GameObject(name).transform;
         child.SetParent(parent, false);
@@ -751,14 +752,14 @@ public static class MaintenanceSceneSetup
         return child;
     }
 
-    private static void Assign(Object target, string field, Object value)
+    internal static void Assign(Object target, string field, Object value)
     {
         var serialized = new SerializedObject(target);
         serialized.FindProperty(field).objectReferenceValue = value;
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void AssignText(Object target, string field, string value)
+    internal static void AssignText(Object target, string field, string value)
     {
         var serialized = new SerializedObject(target);
         serialized.FindProperty(field).stringValue = value;

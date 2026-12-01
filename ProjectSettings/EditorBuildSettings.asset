@@ -8,4 +8,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MaintenanceDemo.unity
     guid: 8138e36b597725b429299e2653e67e9e
+  - enabled: 1
+    path: Assets/Scenes/StageTwo.unity
+    guid: 430e0414cb69df4409b177e7abe8b953
   m_configObjects: {}

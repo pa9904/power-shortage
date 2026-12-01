@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(MaintenanceReset))]
 public sealed class MaintenanceCheckpointSession : MonoBehaviour
@@ -70,7 +71,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     {
         if (!showMenu)
         {
-            GUI.Box(new Rect(Screen.width - 156f, 12f, 140f, 26f), $"Time  {MaintenancePlaytest.FormatTime(playSeconds)}");
+            GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 1  {MaintenancePlaytest.FormatTime(playSeconds)}");
             if (playtestReport != null)
             {
                 DrawPlaytestReport();
@@ -160,13 +161,21 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private void DrawEnding()
     {
         float width = Mathf.Min(420f, Screen.width - 24f);
-        var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - 165f) / 2f, width, 165f);
+        var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - 200f) / 2f, width, 200f);
         GUILayout.BeginArea(bounds, GUI.skin.box);
-        GUILayout.Label("ESCAPED");
-        GUILayout.Label($"Final time {MaintenancePlaytest.FormatTime(playSeconds)}");
+        GUILayout.Label("ESCAPED - STAGE 1 CLEAR");
+        GUILayout.Label($"Stage 1 time {MaintenancePlaytest.FormatTime(playSeconds)}");
         if (lastSaved != MaintenanceCheckpoint.Escaped)
         {
             GUILayout.Label("Save failed. Close this panel and use the exit terminal again.");
+        }
+        else if (GUILayout.Button("Start Stage 2", GUILayout.Height(30)))
+        {
+            StartStageTwo();
+        }
+        if (!string.IsNullOrEmpty(menuMessage))
+        {
+            GUILayout.Label(menuMessage);
         }
         if (GUILayout.Button("Close", GUILayout.Height(30)))
         {
@@ -185,6 +194,8 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         MaintenanceCheckpoint.CentralEntrance => "Central control entrance",
         MaintenanceCheckpoint.EmergencyExit => "Emergency exit entrance",
         MaintenanceCheckpoint.Escaped => "Surface",
+        MaintenanceCheckpoint.StageTwoStart => "Stage 2 - relay station",
+        MaintenanceCheckpoint.StageTwoComplete => "Stage 2 clear",
         _ => "Maintenance entrance"
     };
 
@@ -192,7 +203,22 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     {
         if (HasCheckpoint)
         {
-            BeginPlay(lastSaved);
+            if (lastSaved == MaintenanceCheckpoint.StageTwoStart || lastSaved == MaintenanceCheckpoint.StageTwoComplete)
+                SceneManager.LoadScene("StageTwo");
+            else
+                BeginPlay(lastSaved);
+        }
+    }
+
+    private void StartStageTwo()
+    {
+        if (store.TrySave(MaintenanceCheckpoint.StageTwoStart, 0, playSeconds))
+        {
+            SceneManager.LoadScene("StageTwo");
+        }
+        else
+        {
+            menuMessage = "Could not save the start of Stage 2. Please try again.";
         }
     }
 

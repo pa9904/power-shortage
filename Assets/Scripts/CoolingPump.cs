@@ -10,6 +10,7 @@ public sealed class CoolingPump : PuzzleMachine
     [SerializeField] private GameObject floodGate;
     [SerializeField, Min(0.1f)] private float drainTime = 2.4f;
     [SerializeField, Min(0.1f)] private float refillTime = 2f;
+    [SerializeField] private string isolatedMessage = "Valve locked. Return upstairs for the cell, then carry it through the dry passage.";
 
     private State state;
     private float level = 1f;
@@ -59,7 +60,7 @@ public sealed class CoolingPump : PuzzleMachine
         }
 
         state = State.Isolated;
-        return (true, "Valve locked. Return upstairs for the cell, then carry it through the dry passage.");
+        return (true, isolatedMessage);
     }
 
     private void Update()

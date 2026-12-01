@@ -13,6 +13,7 @@ public sealed class CellConveyor : PuzzleMachine
     [SerializeField, Min(0.1f)] private float alignmentTime = 1.3f;
     [SerializeField, Min(0.1f)] private float travelTime = 2f;
     [SerializeField] private float tiltDegrees = 8f;
+    [SerializeField] private string deliveryMessage = "The cell is rolling to the far side. Its weight will open the personnel gate.";
 
     private State state;
     private Quaternion beltRestRotation;
@@ -65,7 +66,7 @@ public sealed class CellConveyor : PuzzleMachine
         rollingCell = carriedCell;
         progress = 0f;
         state = State.Rolling;
-        return (true, "The cell is rolling to the far side. Its weight will open the personnel gate.");
+        return (true, deliveryMessage);
     }
 
     private void Update()

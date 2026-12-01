@@ -1,6 +1,6 @@
 # 전력 부족
 
-정전된 지하 시설에서 전력 셀 하나로 장치를 번갈아 작동시키는 1인칭 3D 퍼즐 어드벤처입니다. 이 데모에서는 정비, 물류, 냉각, 중앙 제어실을 거쳐 지상까지 셀 하나로 탈출할 수 있습니다.
+정전된 지하 시설에서 전력 셀 하나로 장치를 번갈아 작동시키는 1인칭 3D 퍼즐 어드벤처입니다. 1스테이지는 정비 구역에서 시작해 지상으로 탈출할 때 끝납니다. 2스테이지는 별도 중계 시설에서 배수 펌프와 컨베이어를 한 셀로 조합하는 퍼즐입니다.
 
 ## 데모 열기
 
@@ -8,7 +8,7 @@
 2. `Assets/Scenes/MaintenanceDemo.unity`를 열어 Play를 누릅니다. 씬 파일이 없다면 `Tools → Power Shortage → Create Maintenance Demo`를 한 번 실행해 생성합니다.
 3. Game 뷰에서 **New Game** 또는 **Continue**를 선택합니다. WASD로 이동하고 마우스로 조준합니다. E로 장치와 상호작용하고, R로 현재 퍼즐을 다시 시작합니다. Esc로 마우스를 풉니다.
 
-오른쪽 위 `Time`은 조작 중인 누적 플레이 시간입니다. Esc로 커서를 풀거나 창을 벗어나면 멈춥니다. R로 퍼즐을 리셋해도 누적 시간은 유지되며, 지상 단말기에서 엔딩의 최종 시간이 확정됩니다.
+오른쪽 위에는 현재 스테이지의 플레이 시간이 표시됩니다. Esc로 커서를 풀거나 창을 벗어나면 멈춥니다. R로 퍼즐을 리셋해도 해당 스테이지의 시간은 유지됩니다. 1스테이지 지상 탈출 결과 화면에서 **Start Stage 2**를 누르면 별도 씬이 열리고 2스테이지 시간은 `00:00:00`부터 시작합니다. 2스테이지 결과 화면에는 두 기록이 함께 표시됩니다.
 
 새 게임에서 정비 구역을 완료하면 퍼즐별 시간과 수동 리셋·추락 복구 횟수가 표시됩니다. `Copy results`로 결과를 복사할 수 있습니다. [초회 플레이테스트 기록 양식](Docs/PLAYTEST.md)
 
@@ -26,6 +26,8 @@
 
 **비상 출구**　셀로 비상 승강기를 작동시킵니다. 위층에서 셀을 회수하고 초록색 레버로 해치를 연 뒤, 셀을 들고 지상 단말기를 조작하면 엔딩과 최종 시간이 표시됩니다.
 
+**2스테이지 중계 시설**　배수 펌프로 아래 통로를 열고 밸브를 잠급니다. 위층으로 돌아가 셀을 회수하고 컨베이어로 보냅니다. 플레이어는 아래 통로로 돌아서 건너편에서 셀을 회수하고 출구 단말기에 가져갑니다. 통로를 열기 전에 셀을 보내 길이 막히면 R로 입구와 셀을 복구합니다.
+
 ## 씬과 코드
 
 - `Player`의 `CharacterController`와 `PrototypeWalk`가 이동과 카메라를 처리합니다. `PlayerInteraction`이 화면 중앙에서 2.25m 안의 첫 콜라이더를 검사합니다.
@@ -42,9 +44,9 @@
 
 ## 체크포인트 저장
 
-셀을 든 채 퍼즐 완료 패널을 E로 누르면 다음 진입 지점을 자동으로 저장합니다. 엔딩 이후 이어하기는 지상에서 최종 시간을 다시 표시합니다. 이어하기는 셀을 손에 든 상태로 시작하며, 완료한 퍼즐의 수동 지름길과 구역 문을 복구합니다. R 리셋과 퍼즐 도중의 이동은 저장 슬롯에 영향을 주지 않습니다. 저장이 있는 상태에서 새 게임을 선택하면 확인 창이 뜹니다.
+1스테이지에서 퍼즐 완료 패널을 E로 누르면 다음 진입 지점을 자동으로 저장합니다. 지상 탈출 저장에서 이어하면 1스테이지 결과가 열립니다. 2스테이지 진입과 완료 시에도 저장하며, 진입 저장에서 이어하면 입구에서 0초부터 시작합니다. 완료 저장에서 이어하면 두 스테이지의 결과를 표시합니다. R 리셋과 퍼즐 도중의 이동은 저장 슬롯에 영향을 주지 않습니다. 저장이 있는 상태에서 새 게임을 선택하면 확인 창이 뜹니다.
 
-Windows에서는 Unity의 `Application.persistentDataPath`에 `checkpoint.json` 한 슬롯을 저장합니다. 기본 프로젝트의 경로는 `%USERPROFILE%\AppData\LocalLow\DefaultCompany\PowerShortage`입니다. 저장 필드는 `schemaVersion`, `zoneId`, `checkpointId`, `playSeconds`입니다. 이어하기 시 마지막 저장 시점의 시간부터 누적합니다. 시간 필드가 없는 이전 저장은 같은 위치에서 0초부터 시작합니다. `MaintenanceCheckpointStore`가 기존 정상 저장을 `.bak`에 보관하고, `MaintenanceReset`이 체크포인트 ID에 맞춰 장치 상태를 복원합니다. 정식 빌드에서 이어하기를 유지하려면 Unity Player Settings의 Company Name과 Product Name을 같은 값으로 유지합니다. 저장 파일은 기기별로 보관됩니다.
+Windows에서는 Unity의 `Application.persistentDataPath`에 `checkpoint.json` 한 슬롯을 저장합니다. 기본 프로젝트의 경로는 `%USERPROFILE%\AppData\LocalLow\DefaultCompany\PowerShortage`입니다. `playSeconds`는 현재 스테이지 시간이며, 2스테이지 저장에서는 `stageOneSeconds`에 1스테이지 기록을 보관합니다. 시간 필드가 없는 이전 저장은 같은 위치에서 0초부터 시작합니다. `MaintenanceCheckpointStore`가 기존 정상 저장을 `.bak`에 보관하고, 체크포인트 ID에 맞춰 장치 상태를 복원합니다. 정식 빌드에서 이어하기를 유지하려면 Unity Player Settings의 Company Name과 Product Name을 같은 값으로 유지합니다. 저장 파일은 기기별로 보관됩니다.
 
 Unity `6000.6.7f1`에서 셔터와 점검 통로를 배치 Play 모드로 확인했습니다. 검증용 Windows 빌드에서 두 퍼즐의 연결, 왕복 승강, 이동 중 회수 차단, 정차 후 회수, 비상계단 양방향 통과, 위층 출구 판정과 씬 재로딩 후 초기 상태를 확인했습니다.
 
@@ -60,6 +62,6 @@ Unity `6000.6.7f1`에서 셔터와 점검 통로를 배치 Play 모드로 확인
 
 ## 두 컴퓨터에서 작업하기
 
-`Assets`와 각 `.meta`, `Packages/manifest.json`, `Packages/packages-lock.json`, `ProjectSettings`를 전용 저장소에 함께 커밋합니다. 양쪽 Unity Hub에 같은 패치 버전을 설치합니다. Windows 빌드용 모듈이 설치된 환경에서는 File → Build Profiles에서 Windows x86-64를 선택하고 씬 목록에 `MaintenanceDemo`가 있는지 확인합니다.
+`Assets`와 각 `.meta`, `Packages/manifest.json`, `Packages/packages-lock.json`, `ProjectSettings`를 전용 저장소에 함께 커밋합니다. 양쪽 Unity Hub에 같은 패치 버전을 설치합니다. Windows 빌드용 모듈이 설치된 환경에서는 File → Build Profiles에서 Windows x86-64를 선택하고 씬 목록에 `MaintenanceDemo`, `StageTwo` 순서로 등록되어 있는지 확인합니다.
 
 에셋 설치와 코드 참고 자료는 [외부 자료 기록](THIRD_PARTY.md)에 있습니다.
