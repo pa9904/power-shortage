@@ -48,6 +48,16 @@ public sealed class PrototypeWalk : MonoBehaviour
                         * Time.deltaTime);
     }
 
+    internal bool IsStandingOn(BoxCollider deck)
+    {
+        Vector3 feet = transform.position;
+        Bounds bounds = deck.bounds;
+        float clearance = controller.radius;
+        return Mathf.Abs(feet.y - bounds.max.y) <= 0.15f
+            && feet.x >= bounds.min.x + clearance && feet.x <= bounds.max.x - clearance
+            && feet.z >= bounds.min.z + clearance && feet.z <= bounds.max.z - clearance;
+    }
+
     public void BeginLiftRide(Transform platform)
     {
         parentBeforeRide = transform.parent;

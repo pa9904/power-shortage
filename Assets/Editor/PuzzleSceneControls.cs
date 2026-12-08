@@ -15,6 +15,7 @@ internal static class PuzzleSceneControls
         bool doubleSided = false)
     {
         var backing = Box(label + " Sign", position, new Vector3(width, 0.32f, 0.08f), material);
+        backing.transform.rotation = room.rotation;
         backing.transform.SetParent(room, true);
         Object.DestroyImmediate(backing.GetComponent<Collider>());
         AddFace(-0.05f, 0f);
@@ -24,7 +25,7 @@ internal static class PuzzleSceneControls
 
         void AddFace(float offset, float angle)
         {
-            var face = Child(room, label + " Text", position + Vector3.forward * offset);
+            var face = Child(room, label + " Text", room.InverseTransformPoint(position) + Vector3.forward * offset);
             face.localRotation = Quaternion.Euler(0, angle, 0);
             var text = face.gameObject.AddComponent<TextMesh>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

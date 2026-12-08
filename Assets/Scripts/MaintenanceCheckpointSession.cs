@@ -162,6 +162,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         MaintenanceCheckpoint.LogisticsDoor => "Logistics door",
         MaintenanceCheckpoint.Receiving => "Receiving bay",
         MaintenanceCheckpoint.CoolingEntrance => "Cooling entrance",
+        MaintenanceCheckpoint.HeatExchangerEntrance => "Heat exchanger",
         MaintenanceCheckpoint.CentralEntrance => "Central control entrance",
         MaintenanceCheckpoint.EmergencyExit => "Emergency exit entrance",
         MaintenanceCheckpoint.Escaped => "Surface",

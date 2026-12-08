@@ -25,6 +25,7 @@ internal sealed class MaintenanceCheckpointStore
         (MaintenanceCheckpoint.LogisticsDoor, "maintenance", "logistics_door"),
         (MaintenanceCheckpoint.Receiving, "logistics", "receiving"),
         (MaintenanceCheckpoint.CoolingEntrance, "cooling", "entrance"),
+        (MaintenanceCheckpoint.HeatExchangerEntrance, "heat_exchanger", "entrance"),
         (MaintenanceCheckpoint.CentralEntrance, "central_control", "entrance"),
         (MaintenanceCheckpoint.EmergencyExit, "emergency_exit", "entrance"),
         (MaintenanceCheckpoint.Escaped, "surface", "escaped"),

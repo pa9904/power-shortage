@@ -36,7 +36,7 @@ public sealed class MaintenanceLift : MonoBehaviour
             return StartResult.NeedsPower;
         }
 
-        if (!IsStandingOnDeck(player))
+        if (!player.IsStandingOn(deck))
         {
             return StartResult.BoardFirst;
         }
@@ -47,16 +47,6 @@ public sealed class MaintenanceLift : MonoBehaviour
         rider = player;
         rider.BeginLiftRide(platform);
         return StartResult.Started;
-    }
-
-    private bool IsStandingOnDeck(PrototypeWalk player)
-    {
-        Vector3 feet = player.transform.position;
-        Bounds bounds = deck.bounds;
-        float clearance = player.GetComponent<CharacterController>().radius;
-        return Mathf.Abs(feet.y - bounds.max.y) <= 0.15f
-            && feet.x >= bounds.min.x + clearance && feet.x <= bounds.max.x - clearance
-            && feet.z >= bounds.min.z + clearance && feet.z <= bounds.max.z - clearance;
     }
 
     private void Update()

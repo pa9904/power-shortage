@@ -97,6 +97,14 @@ public sealed class PlayerInteraction : MonoBehaviour
             return result.accepted;
         }
 
+        var exchangerControl = hit.collider.GetComponent<HeatExchangerControl>();
+        if (exchangerControl != null)
+        {
+            var result = exchangerControl.Use(GetComponent<PrototypeWalk>());
+            message = result.feedback;
+            return result.accepted;
+        }
+
         var looseCell = hit.collider.GetComponentInParent<PowerCell>();
         if (carriedCell != null || looseCell == null || !looseCell.IsLoose)
         {

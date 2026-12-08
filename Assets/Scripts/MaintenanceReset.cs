@@ -17,6 +17,7 @@ public sealed class MaintenanceReset : MonoBehaviour
     [SerializeField] private MaintenanceLift lift;
     [SerializeField] private MaintenanceLift centralLift;
     [SerializeField] private MaintenanceLift emergencyLift;
+    [SerializeField] private HeatExchanger exchanger;
     [SerializeField] private Stage[] stages;
     [SerializeField] private Transform completionEntry;
     [SerializeField] private float recoveryHeight = -2f;
@@ -78,6 +79,8 @@ public sealed class MaintenanceReset : MonoBehaviour
         lift.CancelTravel();
         centralLift.CancelTravel();
         emergencyLift.CancelTravel();
+        if (exchanger != null)
+            exchanger.CancelTravel();
         player.MoveToEntry(entry);
         if (completedCount == 0)
         {
