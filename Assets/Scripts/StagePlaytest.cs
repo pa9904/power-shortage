@@ -68,15 +68,15 @@ internal sealed class StagePlaytest
     {
         var report = BeginReport(first, second);
         AppendSplits(report, StageTwoSections, data.stageTwoSplits);
-        report.AppendLine().Append($"Stage 3 total {MaintenancePlaytest.FormatTime(third)}");
+        report.AppendLine().Append($"Stage 3 total {PlayTime.FormatTime(third)}");
         AppendSplits(report, StageThreeSections, data.stageThreeSplits);
         return report.ToString();
     }
 
     private static StringBuilder BeginReport(double first, double second) =>
         new StringBuilder("Power Shortage playtest")
-            .AppendLine().Append($"Stage 1 total {MaintenancePlaytest.FormatTime(first)}")
-            .AppendLine().Append($"Stage 2 total {MaintenancePlaytest.FormatTime(second)}");
+            .AppendLine().Append($"Stage 1 total {PlayTime.FormatTime(first)}")
+            .AppendLine().Append($"Stage 2 total {PlayTime.FormatTime(second)}");
 
     private static void AppendSplits(StringBuilder report, string[] names, PlaytestSplit[] splits)
     {
@@ -90,7 +90,7 @@ internal sealed class StagePlaytest
                 report.Append("Unavailable");
                 continue;
             }
-            report.Append($"{MaintenancePlaytest.FormatTime(split.seconds)}  |  Resets {split.resets}  |  Falls {split.recoveries}");
+            report.Append($"{PlayTime.FormatTime(split.seconds)}  |  Resets {split.resets}  |  Falls {split.recoveries}");
         }
     }
 }

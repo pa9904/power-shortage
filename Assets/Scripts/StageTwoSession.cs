@@ -171,7 +171,7 @@ public sealed class StageTwoSession : MonoBehaviour
     private void OnGUI()
     {
         string section = $"{Mathf.Min(CompletedSections + 1, SectionCount)}/{SectionCount}";
-        GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 2  {section}  |  {MaintenancePlaytest.FormatTime(playSeconds)}");
+        GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 2  {section}  |  {PlayTime.FormatTime(playSeconds)}");
         if (!exit.IsComplete)
         {
             interaction.DrawTargetPrompt(cell.IsAt(hand));
@@ -181,8 +181,8 @@ public sealed class StageTwoSession : MonoBehaviour
         float width = Mathf.Min(420f, Screen.width - 24f);
         GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, (Screen.height - 232f) / 2f, width, 232f), GUI.skin.box);
         GUILayout.Label("STAGE 2 CLEAR");
-        GUILayout.Label($"Stage 1  {MaintenancePlaytest.FormatTime(stageOneSeconds)}");
-        GUILayout.Label($"Stage 2  {MaintenancePlaytest.FormatTime(playSeconds)}");
+        GUILayout.Label($"Stage 1  {PlayTime.FormatTime(stageOneSeconds)}");
+        GUILayout.Label($"Stage 2  {PlayTime.FormatTime(playSeconds)}");
         if (GUILayout.Button(resultsCopied ? "Results copied" : "Copy playtest results", GUILayout.Height(30)))
         {
             GUIUtility.systemCopyBuffer = StagePlaytest.StageTwoReport(playtestData, stageOneSeconds, playSeconds);

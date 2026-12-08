@@ -16,8 +16,6 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
     private double playSeconds;
     private bool timerFinished;
     private bool timerWasRunning;
-    private MaintenancePlaytest playtest;
-    private string playtestReport;
     private bool endingOpen;
 
     private bool HasCheckpoint => status == MaintenanceCheckpointStore.ReadStatus.Ready
@@ -29,7 +27,6 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         player = GetComponent<PrototypeWalk>();
         interaction = GetComponent<PlayerInteraction>();
         interaction.ExitUsed += SaveCheckpoint;
-        reset.ResetUsed += RecordReset;
         store = new MaintenanceCheckpointStore(Application.persistentDataPath);
         status = store.Load(out lastSaved, out playSeconds);
 
@@ -61,21 +58,13 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         {
             interaction.ExitUsed -= SaveCheckpoint;
         }
-        if (reset != null)
-        {
-            reset.ResetUsed -= RecordReset;
-        }
     }
 
     private void OnGUI()
     {
         if (!showMenu)
         {
-            GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 1  {MaintenancePlaytest.FormatTime(playSeconds)}");
-            if (playtestReport != null)
-            {
-                DrawPlaytestReport();
-            }
+            GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 1  {PlayTime.FormatTime(playSeconds)}");
             if (endingOpen)
             {
                 DrawEnding();
@@ -130,24 +119,6 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         GUILayout.EndArea();
     }
 
-    private void DrawPlaytestReport()
-    {
-        float width = Mathf.Min(420f, Screen.width - 24f);
-        var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - 198f) / 2f, width, 198f);
-        GUILayout.BeginArea(bounds, GUI.skin.box);
-        GUILayout.Label(playtestReport);
-        if (GUILayout.Button("Copy results", GUILayout.Height(30)))
-        {
-            GUIUtility.systemCopyBuffer = playtestReport;
-        }
-        if (GUILayout.Button("Close", GUILayout.Height(30)))
-        {
-            playtestReport = null;
-            SetPlayerEnabled(true);
-        }
-        GUILayout.EndArea();
-    }
-
     private string CheckpointLabel() => status switch
     {
         MaintenanceCheckpointStore.ReadStatus.Ready => $"Checkpoint: {LocationLabel()}",
@@ -164,7 +135,7 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - 200f) / 2f, width, 200f);
         GUILayout.BeginArea(bounds, GUI.skin.box);
         GUILayout.Label("ESCAPED - STAGE 1 CLEAR");
-        GUILayout.Label($"Stage 1 time {MaintenancePlaytest.FormatTime(playSeconds)}");
+        GUILayout.Label($"Stage 1 time {PlayTime.FormatTime(playSeconds)}");
         if (lastSaved != MaintenanceCheckpoint.Escaped)
         {
             GUILayout.Label("Save failed. Close this panel and use the exit terminal again.");
@@ -239,7 +210,6 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
 
         lastSaved = MaintenanceCheckpoint.Start;
         playSeconds = 0;
-        playtest = new MaintenancePlaytest();
         BeginPlay(lastSaved);
     }
 
@@ -261,9 +231,6 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         Cursor.visible = !enabled;
     }
 
-    private void RecordReset(MaintenanceCheckpoint checkpoint, bool automatic) =>
-        playtest?.RecordReset(checkpoint, automatic);
-
     private void SaveCheckpoint(string completionMessage)
     {
         MaintenanceCheckpoint checkpoint = reset.CurrentCheckpoint;
@@ -271,12 +238,6 @@ public sealed class MaintenanceCheckpointSession : MonoBehaviour
         {
             timerFinished = true;
             endingOpen = true;
-            SetPlayerEnabled(false);
-        }
-
-        if (playtest != null && playtest.RecordCompletion(checkpoint, playSeconds))
-        {
-            playtestReport = playtest.FormatReport();
             SetPlayerEnabled(false);
         }
 

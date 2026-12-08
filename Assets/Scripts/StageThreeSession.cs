@@ -155,7 +155,7 @@ public sealed class StageThreeSession : MonoBehaviour
     private void OnGUI()
     {
         string section = $"{Mathf.Min(CompletedSections + 1, SectionCount)}/{SectionCount}";
-        GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 3  {section}  |  {MaintenancePlaytest.FormatTime(playSeconds)}");
+        GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 3  {section}  |  {PlayTime.FormatTime(playSeconds)}");
         if (!finalExit.IsComplete)
         {
             interaction.DrawTargetPrompt(cell.IsAt(hand));
@@ -165,9 +165,9 @@ public sealed class StageThreeSession : MonoBehaviour
         float width = Mathf.Min(420f, Screen.width - 24f);
         GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, (Screen.height - 250f) / 2f, width, 250f), GUI.skin.box);
         GUILayout.Label("FACILITY ONLINE - CAMPAIGN CLEAR");
-        GUILayout.Label($"Stage 1  {MaintenancePlaytest.FormatTime(stageOneSeconds)}");
-        GUILayout.Label($"Stage 2  {MaintenancePlaytest.FormatTime(stageTwoSeconds)}");
-        GUILayout.Label($"Stage 3  {MaintenancePlaytest.FormatTime(playSeconds)}");
+        GUILayout.Label($"Stage 1  {PlayTime.FormatTime(stageOneSeconds)}");
+        GUILayout.Label($"Stage 2  {PlayTime.FormatTime(stageTwoSeconds)}");
+        GUILayout.Label($"Stage 3  {PlayTime.FormatTime(playSeconds)}");
         if (GUILayout.Button(resultsCopied ? "Results copied" : "Copy playtest results", GUILayout.Height(30)))
         {
             GUIUtility.systemCopyBuffer = StagePlaytest.CampaignReport(playtestData, stageOneSeconds, stageTwoSeconds, playSeconds);
