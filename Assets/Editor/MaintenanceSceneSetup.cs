@@ -43,6 +43,7 @@ public static class MaintenanceSceneSetup
         var shutterExit = AddInspectionPassage(concrete, steel, manualGreen);
         var liftExit = AddLiftRoom(shutterExit, concrete, steel, amber, socketBlue, manualGreen);
         AddLogisticsRoom(liftExit, concrete, steel, socketBlue, manualGreen);
+        ConfigureMaintenanceReturn(concrete, steel);
         AddConveyorRoom(concrete, steel, amber, socketBlue, manualGreen);
         AddCoolingRoom(concrete, steel, amber, socketBlue, manualGreen, coolant);
         AddCentralRoom(concrete, steel, amber, socketBlue, manualGreen);
@@ -150,7 +151,7 @@ public static class MaintenanceSceneSetup
         var stages = serialized.FindProperty("stages");
         int index = stages.arraySize;
         stages.arraySize++;
-        SetStage(stages.GetArrayElementAtIndex(index), entry, socket, exit, true);
+        SetStage(stages.GetArrayElementAtIndex(index), entry, socket, exit);
         serialized.FindProperty("completionEntry").objectReferenceValue = finish;
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
@@ -160,9 +161,9 @@ public static class MaintenanceSceneSetup
         var entries = new GameObject("Puzzle Entry Points").transform;
         var stageData = new[]
         {
-            (Name: "shutter entrance", Position: player.transform.position, Socket: "Socket", Exit: "Exit Panel", LiftAtUpper: false),
-            (Name: "lift entrance", Position: new Vector3(0, 0.02f, 8f), Socket: "Lift Socket", Exit: "Upper Exit Panel", LiftAtUpper: false),
-            (Name: "logistics entrance", Position: new Vector3(0, 3.22f, 18.65f), Socket: "Logistics Socket", Exit: "Logistics Exit Panel", LiftAtUpper: true)
+            (Name: "shutter entrance", Position: player.transform.position, Socket: "Socket", Exit: "Exit Panel"),
+            (Name: "lift entrance", Position: new Vector3(0, 0.02f, 8f), Socket: "Lift Socket", Exit: "Upper Exit Panel"),
+            (Name: "logistics entrance", Position: new Vector3(0, 3.22f, 18.65f), Socket: "Logistics Socket", Exit: "Logistics Exit Panel")
         };
 
         var reset = player.AddComponent<MaintenanceReset>();
@@ -176,18 +177,16 @@ public static class MaintenanceSceneSetup
         {
             var data = stageData[i];
             var stage = stages.GetArrayElementAtIndex(i);
-            SetStage(stage, Child(entries, data.Name, data.Position), data.Socket, data.Exit, data.LiftAtUpper);
+            SetStage(stage, Child(entries, data.Name, data.Position), data.Socket, data.Exit);
         }
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void SetStage(SerializedProperty stage, Transform entry, string socketName, string exitName,
-        bool liftAtUpper)
+    private static void SetStage(SerializedProperty stage, Transform entry, string socketName, string exitName)
     {
         stage.FindPropertyRelative("entry").objectReferenceValue = entry;
         stage.FindPropertyRelative("socket").objectReferenceValue = GameObject.Find(socketName).GetComponent<PowerSocket>();
         stage.FindPropertyRelative("exit").objectReferenceValue = GameObject.Find(exitName).GetComponent<MaintenanceExit>();
-        stage.FindPropertyRelative("liftAtUpperStop").boolValue = liftAtUpper;
     }
 
     private static MaintenanceExit AddInspectionPassage(Material concrete, Material steel, Material manualGreen)
@@ -372,6 +371,47 @@ public static class MaintenanceSceneSetup
         Assign(exit, "accessLatch", catchLatch);
         AssignText(upperLatch, "openedMessage", "Upper hatch open. Check the other end of these stairs.");
         AssignText(catchLatch, "openedMessage", "Lower catch released. You can now return with the cell.");
+    }
+
+    internal static void ConfigureMaintenanceReturn(Material concrete, Material steel)
+    {
+        var bay = GameObject.Find("Lift Bay").transform;
+        var room = GameObject.Find("Logistics Approach").transform;
+        var lift = bay.Find("Lift Platform/Lift Control").GetComponent<MaintenanceLift>();
+        var terminal = bay.Find("Upper Exit Panel").GetComponent<MaintenanceExit>();
+        Assign(terminal, "requiredParkedLift", lift);
+        AssignText(terminal, "incompleteMessage", "Open the emergency stairs, park the lift below, and bring the cell up the stairs.");
+        AssignText(bay.Find("Emergency Stair Latch").GetComponent<ManualLatch>(), "openedMessage",
+            "Emergency stairs open. Park the lift below, recover the cell, then take these stairs.");
+
+        Resize(bay.Find("West Bay Wall"), new Vector3(-4, 3, 14.2f), new Vector3(.3f, 6f, 7.6f));
+        Add("West Bay Wall South", bay, new Vector3(-4, 3, 7.65f), new Vector3(.3f, 6f, 1.3f), steel);
+        Add("Service Hatch Header", bay, new Vector3(-4, 4.24f, 9.35f), new Vector3(.3f, 3.52f, 2.1f), steel);
+        Resize(room.Find("Return Corridor South"), new Vector3(-3.92f, 1.6f, 19f), new Vector3(.24f, 3.2f, 2.1f));
+        Add("Old Return Bulkhead", room, new Vector3(-2.65f, 1.2f, 18), new Vector3(1.4f, 2.4f, .28f), steel);
+        Add("West Service Floor", room, new Vector3(-5.1f, -.15f, 13.15f), new Vector3(2.2f, .3f, 10.3f), concrete);
+        Add("West Service Wall", room, new Vector3(-6.2f, 1.6f, 13.15f), new Vector3(.3f, 3.2f, 10.3f), steel);
+        Add("West Service End", room, new Vector3(-5.1f, 1.6f, 8), new Vector3(2.2f, 3.2f, .26f), steel);
+        var serviceSign = PuzzleSceneControls.Sign(bay, concrete, "WEST RETURN", new Vector3(-3.79f, 2.25f, 9.35f),
+            2f, doubleSided: true);
+        serviceSign.Rotate(0, 90, 0);
+        PuzzleSceneControls.Sign(bay, concrete, "EMERGENCY STAIRS", new Vector3(2.86f, 2.35f, 8.45f), 2f);
+        PuzzleSceneControls.Sign(bay, concrete, "PARK LIFT BELOW", new Vector3(-1f, 5.12f, 17.78f), 2.1f);
+        PuzzleSceneControls.Sign(room, concrete, "WEST RETURN", new Vector3(-3.81f, 5.35f, 25.97f), 2f,
+            doubleSided: true).Rotate(0, 90, 0);
+        AssignText(room.Find("Logistics Return Latch").GetComponent<ManualLatch>(), "openedMessage",
+            "West return open. Release its lower catch and follow the passage back to the lift entrance.");
+        AssignText(room.Find("Lower Return Catch").GetComponent<ManualLatch>(), "openedMessage",
+            "Return passage open. Follow it to the lift entrance, then use the emergency stairs to get back to the socket.");
+
+        static void Resize(Transform block, Vector3 position, Vector3 size)
+        {
+            block.position = position;
+            block.localScale = size;
+        }
+
+        static void Add(string name, Transform parent, Vector3 position, Vector3 size, Material material) =>
+            Box(name, position, size, material).transform.SetParent(parent, true);
     }
 
     internal static void AddConveyorRoom(Material concrete, Material steel, Material amber, Material socketBlue,

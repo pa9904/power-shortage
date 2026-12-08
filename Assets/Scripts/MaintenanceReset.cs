@@ -10,7 +10,6 @@ public sealed class MaintenanceReset : MonoBehaviour
         public Transform entry;
         public PowerSocket socket;
         public MaintenanceExit exit;
-        public bool liftAtUpperStop;
     }
 
     [SerializeField] private PowerCell cell;
@@ -89,7 +88,7 @@ public sealed class MaintenanceReset : MonoBehaviour
             cell.AttachTo(hand);
         }
 
-        lift.RestoreStop(stage.liftAtUpperStop);
+        lift.RestoreStop(false);
         centralLift.RestoreStop(false);
         emergencyLift.RestoreStop(completedCount == stages.Length);
         for (int i = 0; i < stages.Length; i++)
