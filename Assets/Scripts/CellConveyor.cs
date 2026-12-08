@@ -14,6 +14,7 @@ public sealed class CellConveyor : PuzzleMachine
     [SerializeField, Min(0.1f)] private float travelTime = 2f;
     [SerializeField] private float tiltDegrees = 8f;
     [SerializeField] private string deliveryMessage = "The cell is rolling to the far side. Its weight will open the personnel gate.";
+    [SerializeField] private string deliveredMessage = "The cell has arrived. Use the open personnel gate.";
 
     private State state;
     private Quaternion beltRestRotation;
@@ -52,7 +53,7 @@ public sealed class CellConveyor : PuzzleMachine
             return state switch
             {
                 State.Rolling => (false, "The cell is already on its way."),
-                State.Delivered => (false, "The cell has arrived. Use the open personnel gate."),
+                State.Delivered => (false, deliveredMessage),
                 _ => (false, "Tilt the conveyor before loading the cell.")
             };
         }
@@ -101,7 +102,8 @@ public sealed class CellConveyor : PuzzleMachine
         state = delivered ? State.Delivered : State.Idle;
         socket.IsTransferLocked = false;
         SetBeltAngle(delivered ? 1f : 0f);
-        personnelGate.SetActive(!delivered);
+        if (personnelGate != null)
+            personnelGate.SetActive(!delivered);
     }
 
     private void SetBeltAngle(float fraction) =>

@@ -45,6 +45,7 @@ public static class MaintenanceSceneSetup
         AddLogisticsRoom(liftExit, concrete, steel, socketBlue, manualGreen);
         ConfigureMaintenanceReturn(concrete, steel);
         AddConveyorRoom(concrete, steel, amber, socketBlue, manualGreen);
+        ConfigureReceivingDispatch(concrete, steel, socketBlue, manualGreen);
         AddCoolingRoom(concrete, steel, amber, socketBlue, manualGreen, coolant);
         AddCentralRoom(concrete, steel, amber, socketBlue, manualGreen);
         AddEmergencyRoom(concrete, steel, amber, socketBlue, manualGreen);
@@ -494,6 +495,58 @@ public static class MaintenanceSceneSetup
         Assign(exit, "onwardGate", coolingGate);
         AssignText(exit, "incompleteMessage", "Send the cell through the conveyor and bring it to this panel.");
         AssignText(exit, "completedMessage", "Logistics complete. Cooling entrance unlocked.");
+    }
+
+    internal static void ConfigureReceivingDispatch(Material concrete, Material steel, Material blue, Material green)
+    {
+        var receiving = GameObject.Find("Logistics Conveyor Room").transform;
+        var approach = GameObject.Find("Logistics Approach").transform;
+        var conveyor = receiving.Find("Cell Conveyor").GetComponent<CellConveyor>();
+        var socket = receiving.Find("Conveyor Socket").GetComponent<PowerSocket>();
+        var exit = receiving.Find("Conveyor Exit").GetComponent<MaintenanceExit>();
+        var retiredDoor = receiving.Find("Conveyor Personnel Gate");
+        retiredDoor.name = "Conveyor Bulkhead";
+        Assign(conveyor, "personnelGate", null);
+        AssignText(conveyor, "deliveryMessage", "Cell sent. Take West Return to the receiver. If the walkway is locked, press R.");
+        AssignText(conveyor, "deliveredMessage", "Cell at receiver. Take West Return, or press R if the walkway is locked.");
+
+        var alcove = Child(receiving, "Dispatch Service", Vector3.zero);
+        Structure("Dispatch Side Wall", alcove, new Vector3(1.55f, 4.8f, 38.325f), new Vector3(.24f, 3.2f, 2.55f), steel);
+        Structure("Dispatch Door Header", alcove, new Vector3(2.7f, 6f, 37.05f), new Vector3(2.3f, .8f, .25f), steel);
+        var door = Child(alcove, "Dispatch Door", Vector3.zero).gameObject.AddComponent<SlidingDoor>();
+        var doorPanel = Structure("Dispatch Door Panel", door.transform, new Vector3(2.7f, 4.4f, 37.05f),
+            new Vector3(2.3f, 2.4f, .25f), blue);
+        Assign(door, "panel", doorPanel.transform);
+        Assign(socket, "door", door);
+        PuzzleSceneControls.Sign(receiving, concrete, "DISPATCH + CONVEYOR", new Vector3(1.55f, 5f, 35.15f), 2.18f);
+        PuzzleSceneControls.Sign(alcove, concrete, "DISPATCH RELEASE", new Vector3(2.7f, 5.93f, 36.87f), 2.15f);
+
+        var walkwayGate = approach.Find("Return Landing Back Wall").gameObject;
+        walkwayGate.name = "Receiver Walkway Gate";
+        var release = AddLatch("Receiver Walkway Release", new Vector3(3.33f, 4.48f, 38.83f), walkwayGate, steel, green);
+        release.transform.SetParent(alcove, true);
+        AssignText(release, "openedMessage", "Receiver walkway released. Send the cell, then take West Return to the receiver.");
+        Assign(exit, "accessLatch", release);
+        AssignText(exit, "incompleteMessage", "Release the receiver walkway, send the cell, and bring it here.");
+
+        var walkway = Child(receiving, "Receiver Walkway", Vector3.zero);
+        Structure("Receiver Walkway Deck", walkway, new Vector3(-5.1f, 3.05f, 35.5f), new Vector3(2.2f, .3f, 17f), concrete);
+        Structure("Receiver Walkway Wall", walkway, new Vector3(-6.2f, 4.8f, 35.5f), new Vector3(.3f, 3.2f, 17f), steel);
+        Structure("Receiver Walkway End", walkway, new Vector3(-5.1f, 4.8f, 44f), new Vector3(2.2f, 3.2f, .3f), steel);
+        var oldWall = receiving.Find("Conveyor West Wall");
+        oldWall.position = new Vector3(-4f, 4.8f, 37.4f);
+        oldWall.localScale = new Vector3(.3f, 3.2f, 8.8f);
+        Structure("Conveyor West Wall North", receiving, new Vector3(-4f, 4.8f, 46.5f), new Vector3(.3f, 3.2f, 5f), steel);
+        Structure("Receiver Walkway Header", walkway, new Vector3(-4f, 6f, 42.9f), new Vector3(.3f, .8f, 2.2f), steel);
+        PuzzleSceneControls.Sign(approach, concrete, "RECEIVER WALKWAY", new Vector3(-5.1f, 5.75f, 26.82f), 1.86f);
+        PuzzleSceneControls.Sign(receiving, concrete, "RECEIVER", new Vector3(-2.25f, 5.1f, 41.3f), 1.4f);
+
+        static GameObject Structure(string name, Transform parent, Vector3 position, Vector3 size, Material material)
+        {
+            var piece = Box(name, position, size, material);
+            piece.transform.SetParent(parent, true);
+            return piece;
+        }
     }
 
     internal static void AddCoolingRoom(Material concrete, Material steel, Material amber, Material socketBlue,
