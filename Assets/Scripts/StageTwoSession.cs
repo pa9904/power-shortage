@@ -18,12 +18,25 @@ public sealed class StageTwoSession : MonoBehaviour
     private PrototypeWalk player;
     private PlayerInteraction interaction;
     private MaintenanceCheckpointStore store;
+    private CampaignPlaytestData playtestData;
+    private StagePlaytest playtest;
     private double stageOneSeconds;
     private double playSeconds;
+    private double checkpointSeconds;
     private bool wasRunning;
     private bool saved;
     private bool stageThreeSaveFailed;
+    private bool resultsCopied;
     private MaintenanceCheckpoint checkpoint;
+    private const int SectionCount = 3;
+
+    private int CompletedSections => checkpoint switch
+    {
+        MaintenanceCheckpoint.StageTwoLift => 1,
+        MaintenanceCheckpoint.StageTwoInterlock => 2,
+        MaintenanceCheckpoint.StageTwoExpandedComplete => SectionCount,
+        _ => 0
+    };
 
     private void Start()
     {
@@ -31,13 +44,17 @@ public sealed class StageTwoSession : MonoBehaviour
         interaction = GetComponent<PlayerInteraction>();
         interaction.ExitUsed += AdvanceCheckpoint;
         store = new MaintenanceCheckpointStore(Application.persistentDataPath);
-        store.Load(out checkpoint, out var savedSeconds, out stageOneSeconds);
+        store.Load(out checkpoint, out var savedSeconds, out stageOneSeconds, out _, out playtestData);
         if (checkpoint < MaintenanceCheckpoint.StageTwoStart)
             checkpoint = MaintenanceCheckpoint.StageTwoStart;
         if (checkpoint == MaintenanceCheckpoint.StageTwoComplete)
             checkpoint = MaintenanceCheckpoint.StageTwoLift;
         if (checkpoint != MaintenanceCheckpoint.StageTwoStart)
             playSeconds = savedSeconds;
+        checkpointSeconds = playSeconds;
+        playtestData ??= new CampaignPlaytestData();
+        playtest = new StagePlaytest(playtestData.stageTwoSplits, SectionCount, CompletedSections, checkpointSeconds);
+        playtestData.stageTwoSplits = playtest.Splits;
         Restore();
         saved = exit.IsComplete;
         SetControls(!exit.IsComplete);
@@ -51,9 +68,17 @@ public sealed class StageTwoSession : MonoBehaviour
 
     private void Update()
     {
-        if (!exit.IsComplete && (transform.position.y < -2f || cell.transform.position.y < -2f
-            || (Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(KeyCode.R))))
-            Restore();
+        if (exit.IsComplete)
+            return;
+        bool fell = transform.position.y < -2f || cell.transform.position.y < -2f;
+        if (fell || (Cursor.lockState == CursorLockMode.Locked && Input.GetKeyDown(KeyCode.R)))
+            ResetPuzzle(fell);
+    }
+
+    private void ResetPuzzle(bool fell)
+    {
+        playtest.RecordReset(fell);
+        Restore();
     }
 
     private void LateUpdate()
@@ -100,6 +125,7 @@ public sealed class StageTwoSession : MonoBehaviour
     private void AdvanceCheckpoint(string message)
     {
         var previous = checkpoint;
+        int section = CompletedSections;
         if (exit.IsComplete)
         {
             checkpoint = MaintenanceCheckpoint.StageTwoExpandedComplete;
@@ -115,16 +141,21 @@ public sealed class StageTwoSession : MonoBehaviour
         }
         if (saved && checkpoint == previous)
             return;
+        if (checkpoint != previous)
+        {
+            checkpointSeconds = playSeconds;
+            playtest.CompleteSection(section, checkpointSeconds);
+        }
         SaveResult();
         interaction.ShowFeedback(saved ? message + " Checkpoint saved." : message + " Save failed. Use the terminal again to retry.");
     }
 
     private void SaveResult() =>
-        saved = store.TrySave(checkpoint, playSeconds, stageOneSeconds);
+        saved = store.TrySave(checkpoint, checkpointSeconds, stageOneSeconds, playtest: playtestData);
 
     private void StartStageThree()
     {
-        stageThreeSaveFailed = !store.TrySave(MaintenanceCheckpoint.StageThreeStart, 0, stageOneSeconds, playSeconds);
+        stageThreeSaveFailed = !store.TrySave(MaintenanceCheckpoint.StageThreeStart, 0, stageOneSeconds, playSeconds, playtestData);
         if (!stageThreeSaveFailed)
             SceneManager.LoadScene("StageThree");
     }
@@ -139,12 +170,7 @@ public sealed class StageTwoSession : MonoBehaviour
 
     private void OnGUI()
     {
-        string section = checkpoint switch
-        {
-            MaintenanceCheckpoint.StageTwoLift => "2/3",
-            MaintenanceCheckpoint.StageTwoInterlock or MaintenanceCheckpoint.StageTwoExpandedComplete => "3/3",
-            _ => "1/3"
-        };
+        string section = $"{Mathf.Min(CompletedSections + 1, SectionCount)}/{SectionCount}";
         GUI.Box(new Rect(Screen.width - 196f, 12f, 180f, 26f), $"Stage 2  {section}  |  {MaintenancePlaytest.FormatTime(playSeconds)}");
         if (!exit.IsComplete)
         {
@@ -153,10 +179,15 @@ public sealed class StageTwoSession : MonoBehaviour
         }
 
         float width = Mathf.Min(420f, Screen.width - 24f);
-        GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, (Screen.height - 200f) / 2f, width, 200f), GUI.skin.box);
+        GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, (Screen.height - 232f) / 2f, width, 232f), GUI.skin.box);
         GUILayout.Label("STAGE 2 CLEAR");
         GUILayout.Label($"Stage 1  {MaintenancePlaytest.FormatTime(stageOneSeconds)}");
         GUILayout.Label($"Stage 2  {MaintenancePlaytest.FormatTime(playSeconds)}");
+        if (GUILayout.Button(resultsCopied ? "Results copied" : "Copy playtest results", GUILayout.Height(30)))
+        {
+            GUIUtility.systemCopyBuffer = StagePlaytest.StageTwoReport(playtestData, stageOneSeconds, playSeconds);
+            resultsCopied = true;
+        }
         if (!saved)
         {
             GUILayout.Label("Save failed.");
