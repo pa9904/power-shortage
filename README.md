@@ -8,6 +8,8 @@
 2. `Assets/Scenes/MaintenanceDemo.unity`를 열어 Play를 누릅니다. 씬 파일이 없다면 `Tools → Power Shortage → Create Maintenance Demo`를 한 번 실행해 생성합니다.
 3. Game 뷰에서 **New Game** 또는 **Continue**를 선택합니다. WASD로 이동하고 마우스로 조준합니다. E로 장치와 상호작용하고, R로 현재 퍼즐을 다시 시작합니다. Esc로 마우스를 풉니다.
 
+캠페인 분량과 다음에 제작할 정비·물류 구역의 상세 배치는 별도 문서에서 관리합니다. [레벨 재설계안](Docs/LEVEL_DESIGN.md)
+
 오른쪽 위에는 현재 스테이지의 플레이 시간이 표시됩니다. Esc로 커서를 풀거나 창을 벗어나면 멈춥니다. R로 퍼즐을 리셋해도 해당 스테이지의 시간은 유지됩니다. 클리어 화면의 **Start Stage 2**와 **Start Stage 3**를 누르면 각각 새 씬에서 `00:00:00`부터 시작합니다. 최종 결과 화면에는 세 스테이지의 기록이 표시됩니다.
 
 2스테이지 클리어와 최종 엔딩에서는 `Copy playtest results`로 구간별 시간과 복구 횟수를 복사합니다. 최종 엔딩에는 2·3스테이지 구간이 모두 포함됩니다. 완료한 구간은 체크포인트에 저장됩니다. [플레이테스트 기록 양식](Docs/PLAYTEST.md)
