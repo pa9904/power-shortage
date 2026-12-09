@@ -49,6 +49,7 @@ public static class MaintenanceSceneSetup
         AddCentralRoom(concrete, steel, amber, socketBlue, manualGreen);
         CentralPowerSceneSetup.Configure(concrete, steel, socketBlue, manualGreen);
         AddEmergencyRoom(concrete, steel, amber, socketBlue, manualGreen);
+        EmergencyReserveSceneSetup.Configure(concrete, steel, socketBlue, manualGreen);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
 
@@ -141,7 +142,7 @@ public static class MaintenanceSceneSetup
     internal static void AddEscapeCheckpoint(GameObject player)
     {
         var entries = GameObject.Find("Puzzle Entry Points").transform;
-        var surface = Child(entries, "surface arrival", new Vector3(0, 4.42f, 98.8f));
+        var surface = Child(entries, "surface arrival", new Vector3(0, 4.42f, 111.2f));
         AppendStage(player, entries.Find("emergency exit entrance"), surface, "Emergency Lift Socket", "Surface Exit Terminal");
         Assign(player.GetComponent<MaintenanceReset>(), "emergencyLift", GameObject.Find("Emergency Lift Button").GetComponent<MaintenanceLift>());
     }

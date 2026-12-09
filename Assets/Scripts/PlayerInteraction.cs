@@ -42,6 +42,14 @@ public sealed class PlayerInteraction : MonoBehaviour
             return result.accepted;
         }
 
+        var reserveControl = hit.collider.GetComponentInParent<EmergencyReserveControl>();
+        if (reserveControl != null)
+        {
+            var result = reserveControl.Use();
+            message = result.feedback;
+            return result.accepted;
+        }
+
         var latch = hit.collider.GetComponentInParent<ManualLatch>();
         if (latch != null)
         {
