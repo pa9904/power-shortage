@@ -9,6 +9,7 @@ public sealed class MaintenanceLift : MonoBehaviour
     [SerializeField] private Transform upperStop;
     [SerializeField] private GameObject boardingGate;
     [SerializeField] private PowerSocket socket;
+    [SerializeField] private CentralPowerDistribution distribution;
     [SerializeField, Min(0.1f)] private float speed = 1.2f;
 
     private Vector3 lowerPosition;
@@ -18,6 +19,9 @@ public sealed class MaintenanceLift : MonoBehaviour
 
     public bool IsMoving => rider != null;
     public bool IsParkedBelow => !IsMoving && !atUpperStop;
+    internal string NoPowerFeedback => distribution != null
+        ? "Route power to LIFT at the ground panel."
+        : "The lift needs a power cell.";
 
     private void Awake()
     {
@@ -31,7 +35,7 @@ public sealed class MaintenanceLift : MonoBehaviour
             return StartResult.Moving;
         }
 
-        if (!socket.IsPowered)
+        if (distribution != null ? !distribution.LiftPowered : !socket.IsPowered)
         {
             return StartResult.NeedsPower;
         }

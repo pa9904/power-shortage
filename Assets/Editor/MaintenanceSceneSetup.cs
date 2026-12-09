@@ -47,6 +47,7 @@ public static class MaintenanceSceneSetup
         AddConveyorRoom(concrete, steel, amber, socketBlue, manualGreen);
         AddCoolingRoom(concrete, steel, amber, socketBlue, manualGreen, coolant);
         AddCentralRoom(concrete, steel, amber, socketBlue, manualGreen);
+        CentralPowerSceneSetup.Configure(concrete, steel, socketBlue, manualGreen);
         AddEmergencyRoom(concrete, steel, amber, socketBlue, manualGreen);
         Box("Right Partition", new Vector3(2.56f, 1.6f, 3.5f), new Vector3(2.88f, 3.2f, 0.3f), concrete);
         Box("Cell Pedestal", new Vector3(-1.2f, 0.55f, -2), new Vector3(0.7f, 1.1f, 0.7f), steel);
@@ -133,7 +134,7 @@ public static class MaintenanceSceneSetup
     {
         var entries = GameObject.Find("Puzzle Entry Points").transform;
         var finish = Child(entries, "emergency exit entrance", new Vector3(0, 0.02f, 83.7f));
-        AppendStage(player, entries.Find("central entrance"), finish, "Central Door Socket", "Central Exit Panel");
+        AppendStage(player, entries.Find("central entrance"), finish, "Central Feed Socket", "Central Exit Panel");
         Assign(player.GetComponent<MaintenanceReset>(), "centralLift", GameObject.Find("Central Lift Button").GetComponent<MaintenanceLift>());
     }
 

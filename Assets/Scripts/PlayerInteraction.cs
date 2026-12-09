@@ -34,6 +34,14 @@ public sealed class PlayerInteraction : MonoBehaviour
             return false;
         }
 
+        var powerControl = hit.collider.GetComponentInParent<CentralPowerControl>();
+        if (powerControl != null)
+        {
+            var result = powerControl.Use();
+            message = result.feedback;
+            return result.accepted;
+        }
+
         var latch = hit.collider.GetComponentInParent<ManualLatch>();
         if (latch != null)
         {
@@ -61,7 +69,7 @@ public sealed class PlayerInteraction : MonoBehaviour
             var result = lift.TryStart(GetComponent<PrototypeWalk>());
             message = result switch
             {
-                MaintenanceLift.StartResult.NeedsPower => "The lift needs a power cell.",
+                MaintenanceLift.StartResult.NeedsPower => lift.NoPowerFeedback,
                 MaintenanceLift.StartResult.BoardFirst => "Board the lift before using the yellow button.",
                 _ => "Wait for the lift to stop before removing the cell."
             };

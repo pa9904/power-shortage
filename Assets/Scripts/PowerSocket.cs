@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public sealed class PowerSocket : MonoBehaviour
@@ -8,6 +9,7 @@ public sealed class PowerSocket : MonoBehaviour
 
     public bool IsPowered => mount.GetComponentInChildren<PowerCell>() != null;
     public bool IsTransferLocked { get; set; }
+    internal event Action PowerChanged;
 
     public bool TryTransfer(PowerCell cell, Transform hand)
     {
@@ -43,5 +45,6 @@ public sealed class PowerSocket : MonoBehaviour
         {
             inverseDoor.SetPowered(!IsPowered);
         }
+        PowerChanged?.Invoke();
     }
 }
