@@ -44,6 +44,7 @@ public static class MaintenanceSceneSetup
         var liftExit = AddLiftRoom(shutterExit, concrete, steel, amber, socketBlue, manualGreen);
         AddLogisticsRoom(liftExit, concrete, steel, socketBlue, manualGreen);
         ConfigureMaintenanceReturn(concrete, steel);
+        MaintenanceGallerySceneSetup.Configure(concrete, steel, manualGreen);
         AddConveyorRoom(concrete, steel, amber, socketBlue, manualGreen);
         AddCoolingRoom(concrete, steel, amber, socketBlue, manualGreen, coolant);
         AddCentralRoom(concrete, steel, amber, socketBlue, manualGreen);

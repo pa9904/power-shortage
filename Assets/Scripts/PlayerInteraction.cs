@@ -50,6 +50,14 @@ public sealed class PlayerInteraction : MonoBehaviour
             return result.accepted;
         }
 
+        var galleryRelease = hit.collider.GetComponentInParent<MaintenanceGallery>();
+        if (galleryRelease != null)
+        {
+            var result = galleryRelease.ReleaseLogistics();
+            message = result.feedback;
+            return result.accepted;
+        }
+
         var latch = hit.collider.GetComponentInParent<ManualLatch>();
         if (latch != null)
         {
