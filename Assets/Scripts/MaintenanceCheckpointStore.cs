@@ -34,6 +34,8 @@ internal sealed class MaintenanceCheckpointStore
         (MaintenanceCheckpoint.StageTwoLift, "relay_station", "lift_bay"),
         (MaintenanceCheckpoint.StageTwoInterlock, "relay_station", "interlock"),
         (MaintenanceCheckpoint.StageTwoExpandedComplete, "relay_station", "extraction"),
+        (MaintenanceCheckpoint.StageTwoBridge, "relay_station", "turntable"),
+        (MaintenanceCheckpoint.StageTwoBridgeComplete, "relay_station", "turntable_complete"),
         (MaintenanceCheckpoint.StageThreeStart, "generator", "entrance"),
         (MaintenanceCheckpoint.StageThreeHoist, "generator", "hoist"),
         (MaintenanceCheckpoint.StageThreeComplete, "generator", "complete")

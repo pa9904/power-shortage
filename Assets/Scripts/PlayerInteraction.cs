@@ -71,6 +71,14 @@ public sealed class PlayerInteraction : MonoBehaviour
             return completed;
         }
 
+        var bridge = hit.collider.GetComponent<RotatingBridge>();
+        if (bridge != null)
+        {
+            var result = bridge.Turn(GetComponent<PrototypeWalk>());
+            message = result.feedback;
+            return result.accepted;
+        }
+
         var lift = hit.collider.GetComponent<MaintenanceLift>();
         if (lift != null)
         {

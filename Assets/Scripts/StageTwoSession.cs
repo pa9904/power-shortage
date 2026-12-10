@@ -8,11 +8,14 @@ public sealed class StageTwoSession : MonoBehaviour
     [SerializeField] private Transform entry;
     [SerializeField] private Transform liftEntry;
     [SerializeField] private Transform interlockEntry;
+    [SerializeField] private Transform bridgeEntry;
     [SerializeField] private Transform finish;
     [SerializeField] private MaintenanceExit relayExit;
     [SerializeField] private MaintenanceExit liftExit;
+    [SerializeField] private MaintenanceExit interlockExit;
     [SerializeField] private MaintenanceExit exit;
     [SerializeField] private MaintenanceLift lift;
+    [SerializeField] private RotatingBridge bridge;
     [SerializeField] private PowerSocket interlockSocket;
 
     private PrototypeWalk player;
@@ -28,13 +31,14 @@ public sealed class StageTwoSession : MonoBehaviour
     private bool stageThreeSaveFailed;
     private bool resultsCopied;
     private MaintenanceCheckpoint checkpoint;
-    private const int SectionCount = 3;
+    private const int SectionCount = 4;
 
     private int CompletedSections => checkpoint switch
     {
         MaintenanceCheckpoint.StageTwoLift => 1,
         MaintenanceCheckpoint.StageTwoInterlock => 2,
-        MaintenanceCheckpoint.StageTwoExpandedComplete => SectionCount,
+        MaintenanceCheckpoint.StageTwoBridge => 3,
+        MaintenanceCheckpoint.StageTwoBridgeComplete => SectionCount,
         _ => 0
     };
 
@@ -49,6 +53,8 @@ public sealed class StageTwoSession : MonoBehaviour
             checkpoint = MaintenanceCheckpoint.StageTwoStart;
         if (checkpoint == MaintenanceCheckpoint.StageTwoComplete)
             checkpoint = MaintenanceCheckpoint.StageTwoLift;
+        if (checkpoint == MaintenanceCheckpoint.StageTwoExpandedComplete)
+            checkpoint = MaintenanceCheckpoint.StageTwoBridge;
         if (checkpoint != MaintenanceCheckpoint.StageTwoStart)
             playSeconds = savedSeconds;
         checkpointSeconds = playSeconds;
@@ -98,18 +104,21 @@ public sealed class StageTwoSession : MonoBehaviour
     private void Restore()
     {
         lift.CancelTravel();
+        bridge.CancelTravel();
         var spawn = checkpoint switch
         {
             MaintenanceCheckpoint.StageTwoLift => liftEntry,
             MaintenanceCheckpoint.StageTwoInterlock => interlockEntry,
-            MaintenanceCheckpoint.StageTwoExpandedComplete => finish,
+            MaintenanceCheckpoint.StageTwoBridge => bridgeEntry,
+            MaintenanceCheckpoint.StageTwoBridgeComplete => finish,
             _ => entry
         };
         player.MoveToEntry(spawn);
         cell.AttachTo(hand);
         relayExit.RestoreCompletion(checkpoint >= MaintenanceCheckpoint.StageTwoLift);
         liftExit.RestoreCompletion(checkpoint >= MaintenanceCheckpoint.StageTwoInterlock);
-        exit.RestoreCompletion(checkpoint == MaintenanceCheckpoint.StageTwoExpandedComplete);
+        interlockExit.RestoreCompletion(checkpoint >= MaintenanceCheckpoint.StageTwoBridge);
+        exit.RestoreCompletion(checkpoint == MaintenanceCheckpoint.StageTwoBridgeComplete);
         lift.RestoreStop(false);
         interlockSocket.RefreshPower();
         Physics.SyncTransforms();
@@ -117,7 +126,8 @@ public sealed class StageTwoSession : MonoBehaviour
         {
             MaintenanceCheckpoint.StageTwoLift => "Use the lift. Find the stair release on the upper deck.",
             MaintenanceCheckpoint.StageTwoInterlock => "One socket controls both doors. Check how they respond to power.",
-            MaintenanceCheckpoint.StageTwoExpandedComplete => "Stage 2 complete.",
+            MaintenanceCheckpoint.StageTwoBridge => "Rotate the bridge to reach the east release, then cross to the north exit with the cell.",
+            MaintenanceCheckpoint.StageTwoBridgeComplete => "Stage 2 complete.",
             _ => "Reach the far terminal with the cell. Check the lower passage."
         });
     }
@@ -128,8 +138,12 @@ public sealed class StageTwoSession : MonoBehaviour
         int section = CompletedSections;
         if (exit.IsComplete)
         {
-            checkpoint = MaintenanceCheckpoint.StageTwoExpandedComplete;
+            checkpoint = MaintenanceCheckpoint.StageTwoBridgeComplete;
             SetControls(false);
+        }
+        else if (interlockExit.IsComplete)
+        {
+            checkpoint = MaintenanceCheckpoint.StageTwoBridge;
         }
         else if (liftExit.IsComplete)
         {

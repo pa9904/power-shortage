@@ -232,9 +232,9 @@ public static class StageTwoSceneSetup
         Assign(session, "finish", finish);
         Assign(session, "relayExit", relayExit);
         Assign(session, "liftExit", liftExit);
-        Assign(session, "exit", exit);
         Assign(session, "lift", lift);
         Assign(session, "interlockSocket", interlockSocket);
+        StageTwoBridgeSceneSetup.AddZone(room, session, exit, finish, floor, steel, blue, green);
 
         var light = new GameObject("Directional Light").AddComponent<Light>();
         light.type = LightType.Directional;

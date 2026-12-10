@@ -19,7 +19,7 @@ internal struct PlaytestSplit
 
 internal sealed class StagePlaytest
 {
-    private static readonly string[] StageTwoSections = { "Relay station", "Lift bay", "Interlock" };
+    private static readonly string[] StageTwoSections = { "Relay station", "Lift bay", "Interlock", "Rotating bridge" };
     private static readonly string[] StageThreeSections = { "Service wings", "Freight hoist" };
     private double sectionStart;
     private int resets;
