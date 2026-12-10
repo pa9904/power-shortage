@@ -1,0 +1,205 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public static class WorkshopSceneBuilder
+{
+    private const string ScenePath = "Assets/Scenes/Workshop.unity";
+
+    [MenuItem("Tools/Power Shortage/Open Stage 1")]
+    public static void Open()
+    {
+        if (File.Exists(ScenePath))
+            EditorSceneManager.OpenScene(ScenePath);
+        else
+            Create();
+    }
+
+    public static void Create()
+    {
+        Directory.CreateDirectory("Assets/Scenes");
+        Directory.CreateDirectory("Assets/Materials");
+        AssetDatabase.Refresh();
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        var concrete = Material("Concrete", new Color(.30f, .37f, .40f));
+        var steel = Material("Steel", new Color(.11f, .17f, .20f));
+        var blue = Material("Power", new Color(.12f, .49f, .75f));
+        var amber = Material("Cell", new Color(.98f, .64f, .13f));
+        var mint = Material("Control", new Color(.28f, .82f, .59f));
+        var clay = Material("Return", new Color(.56f, .23f, .13f));
+
+        Block("Workshop Floor", 0, -.15f, 5.9f, 10, .3f, 15.8f, concrete);
+        Block("Freight Loading Floor", 0, -.15f, 17.65f, 10, .3f, 7.7f, concrete);
+        Block("Freight Inspection Floor", 0, -.15f, 30.1f, 10, .3f, 8.2f, concrete);
+        Block("Pit Floor", 0, -3.55f, 23.75f, 10, .3f, 4.5f, steel);
+        Block("West Wall", -5, 1.9f, 16.1f, .25f, 3.8f, 36.2f, steel);
+        Block("East Wall", 5, 1.9f, 16.1f, .25f, 3.8f, 36.2f, steel);
+        Block("Entry Wall", 0, 1.9f, -2, 10, 3.8f, .25f, steel);
+        Block("Inspection End Wall", 0, 1.9f, 34.2f, 10, 3.8f, .25f, steel);
+        Block("Workshop Bulkhead West", -4.75f, 1.9f, 5.5f, .5f, 3.8f, .28f, steel);
+        Block("Workshop Bulkhead Middle", -1.9f, 1.9f, 5.5f, 1.2f, 3.8f, .28f, steel);
+        Block("Workshop Bulkhead East", 3.15f, 1.9f, 5.5f, 3.7f, 3.8f, .28f, steel);
+        Block("Workshop Header", -1.6f, 3.13f, 5.5f, 6.8f, 1.34f, .28f, steel);
+        var shutter = Block("Powered Shutter", 0, 1.25f, 5.5f, 2.6f, 2.5f, .24f, blue);
+        var serviceGate = Block("Workshop Service Gate", -3.5f, 1.25f, 5.5f, 2, 2.5f, .24f, concrete);
+        var power = Device("Shutter Socket", 1.82f, 1.28f, 2.7f, blue, WorkshopDevice.Action.Power, "Shutter socket");
+        var socket = Marker("Shutter Mount", 1.82f, 1.28f, 2.45f);
+        socket.SetParent(power.transform, true);
+        Device("Service Release", -4.25f, 1.25f, 7.45f, mint, WorkshopDevice.Action.Release, "Release service gate");
+        Device("Workshop Terminal", 1.92f, 1.27f, 12.25f, mint, WorkshopDevice.Action.WorkshopExit, "Open freight hall");
+        Block("Freight Entrance West", -3.2f, 1.9f, 13.8f, 3.6f, 3.8f, .25f, steel);
+        Block("Freight Entrance East", 3.2f, 1.9f, 13.8f, 3.6f, 3.8f, .25f, steel);
+        var freightGate = Block("Freight Hall Gate", 0, 1.25f, 13.8f, 2.8f, 2.5f, .24f, steel);
+        Strip("Service Lane", -3.5f, .02f, 6.3f, .50f, .03f, 6, mint);
+        Strip("Freight Entrance Arrow", 0, .02f, 13, .40f, .03f, 1.3f, mint);
+
+        Block("Personnel Catwalk", 3.45f, -.12f, 23.75f, 2.06f, .24f, 4.6f, concrete);
+        Block("Catwalk West Rail", 2.48f, .5f, 23.75f, .12f, 1, 4.6f, steel);
+        Block("Catwalk East Rail", 4.42f, .5f, 23.75f, .12f, 1, 4.6f, steel);
+        Block("Near Pit Barrier", -.97f, .62f, 21.48f, 6.1f, 1.24f, .16f, steel);
+        Block("Far Pit Barrier", -.97f, .62f, 26.02f, 6.1f, 1.24f, .16f, steel);
+        Device("Rail Switch", .15f, 1.25f, 17.1f, mint, WorkshopDevice.Action.Route, "Switch rail destination");
+        Device("Loading Tray", -2.4f, .9f, 18.5f, blue, WorkshopDevice.Action.Send, "Load cell onto rail");
+        Device("Inspection Terminal", .2f, 1.26f, 32.45f, mint, WorkshopDevice.Action.CargoExit, "Complete inspection");
+        var launch = Marker("Cargo Launch", -2.4f, 1.12f, 19.0f);
+        var carrier = Marker("Cargo Carrier", -2.4f, 1.12f, 19.0f);
+        var near = Marker("Return Receiver", -4.0f, 1.07f, 20.0f);
+        var far = Marker("Inspection Receiver", -2.4f, 1.07f, 28.25f);
+        Block("Return Cradle", -4.0f, .42f, 20.0f, .82f, .84f, .64f, clay);
+        Block("Inspection Cradle", -2.4f, .42f, 28.25f, .82f, .84f, .64f, blue);
+        var nearRail = Rail("Return Rail", launch.position, near.position, clay);
+        var farRail = Rail("Inspection Rail", launch.position, far.position, mint);
+        var routeNear = Strip("Return Route Lamp", -.31f, 1.68f, 17.10f, .40f, .13f, .12f, amber);
+        var routeFar = Strip("Inspection Route Lamp", .61f, 1.68f, 17.10f, .40f, .13f, .12f, mint);
+        nearRail.transform.SetParent(routeNear.transform, true);
+        farRail.transform.SetParent(routeFar.transform, true);
+        routeFar.SetActive(false);
+
+        var pedestal = Marker("Cell Spawn", -1.55f, 1.16f, .35f);
+        Block("Cell Stand", -1.55f, .48f, .35f, .68f, .96f, .68f, steel);
+        var cell = Block("Cell", -1.55f, 1.16f, .35f, .4f, .4f, .4f, amber).AddComponent<WorkshopCell>();
+        var start = Marker("Workshop Spawn", 0, .04f, -1.15f);
+        var cargo = Marker("Freight Spawn", 0, .04f, 14.9f);
+        var finish = Marker("Inspection Finish", 0, .04f, 31.1f);
+        var player = new GameObject("Player");
+        player.transform.position = start.position;
+        var controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f;
+        controller.radius = .3f;
+        controller.center = Vector3.up * .9f;
+        var view = new GameObject("Camera").AddComponent<Camera>();
+        view.tag = "MainCamera";
+        view.transform.SetParent(player.transform, false);
+        view.transform.localPosition = Vector3.up * 1.58f;
+        view.nearClipPlane = .05f;
+        var hand = new GameObject("Hand").transform;
+        hand.SetParent(view.transform, false);
+        hand.localPosition = new Vector3(.34f, -.29f, .67f);
+        var walk = player.AddComponent<WorkshopPlayer>();
+        var stage = player.AddComponent<WorkshopStage>();
+        Set(walk, "view", view);
+        Set(walk, "stage", stage);
+        foreach (var (name, value) in new (string, Object)[]
+        {
+            ("player", walk), ("cell", cell), ("hand", hand), ("pedestal", pedestal), ("socket", socket),
+            ("shutter", shutter), ("serviceGate", serviceGate), ("cargoGate", freightGate), ("launch", launch),
+            ("carrier", carrier), ("returnReceiver", near), ("farReceiver", far), ("returnRouteIndicator", routeNear),
+            ("farRouteIndicator", routeFar), ("workshopStart", start), ("cargoStart", cargo), ("finish", finish)
+        })
+            Set(stage, name, value);
+
+        var sun = new GameObject("Directional Light").AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.transform.rotation = Quaternion.Euler(49, -32, 0);
+        sun.intensity = 1.3f;
+        RenderSettings.ambientLight = new Color(.58f, .62f, .66f);
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        PlayerSettings.companyName = "PowerShortage";
+        PlayerSettings.productName = "Power Shortage Rebuild";
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        PlayerSettings.defaultScreenWidth = 1280;
+        PlayerSettings.defaultScreenHeight = 720;
+        AssetDatabase.SaveAssets();
+
+        WorkshopDevice Device(string name, float x, float height, float z, Material material, WorkshopDevice.Action action, string label)
+        {
+            Block(name + " Stand", x, height / 2 - .10f, z, .22f, height - .2f, .22f, steel);
+            var device = Block(name, x, height, z, .64f, .43f, .40f, material).AddComponent<WorkshopDevice>();
+            var serialized = new SerializedObject(device);
+            serialized.FindProperty("action").enumValueIndex = (int)action;
+            serialized.FindProperty("label").stringValue = label;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return device;
+        }
+    }
+
+    [MenuItem("Tools/Power Shortage/Build Windows")]
+    public static void BuildWindows()
+    {
+        if (!File.Exists(ScenePath))
+            Create();
+        const string option = "--workshop-output=";
+        var argument = Array.Find(Environment.GetCommandLineArgs(), item => item.StartsWith(option, StringComparison.Ordinal));
+        var path = Path.GetFullPath(argument != null ? argument.Substring(option.Length) : "Builds/Windows/PowerShortage.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, path, BuildTarget.StandaloneWindows64, BuildOptions.None);
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new IOException("Windows build failed: " + report.summary.result);
+        Debug.Log("WORKSHOP_WINDOWS_BUILD_READY");
+    }
+
+    private static void Set(UnityEngine.Object target, string field, UnityEngine.Object value)
+    {
+        var serialized = new SerializedObject(target);
+        serialized.FindProperty(field).objectReferenceValue = value;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static Transform Marker(string name, float x, float y, float z)
+    {
+        var marker = new GameObject(name).transform;
+        marker.position = new Vector3(x, y, z);
+        return marker;
+    }
+
+    private static GameObject Rail(string name, Vector3 start, Vector3 end, Material material)
+    {
+        var middle = (start + end) / 2 + Vector3.down * .29f;
+        var rail = Strip(name, middle.x, middle.y, middle.z, .56f, .10f, (end - start).magnitude, material);
+        rail.transform.rotation = Quaternion.LookRotation(end - start);
+        return rail;
+    }
+
+    private static GameObject Strip(string name, float x, float y, float z, float width, float height, float depth, Material material)
+    {
+        var strip = Block(name, x, y, z, width, height, depth, material);
+        Object.DestroyImmediate(strip.GetComponent<Collider>());
+        return strip;
+    }
+
+    private static GameObject Block(string name, float x, float y, float z, float width, float height, float depth, Material material)
+    {
+        var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        block.name = name;
+        block.transform.position = new Vector3(x, y, z);
+        block.transform.localScale = new Vector3(width, height, depth);
+        block.GetComponent<MeshRenderer>().sharedMaterial = material;
+        return block;
+    }
+
+    private static Material Material(string name, Color color)
+    {
+        var path = $"Assets/Materials/{name}.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material != null)
+            return material;
+        material = new Material(Shader.Find("Standard")) { color = color };
+        AssetDatabase.CreateAsset(material, path);
+        return material;
+    }
+}

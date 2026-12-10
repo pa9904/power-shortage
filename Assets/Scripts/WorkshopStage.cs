@@ -1,0 +1,244 @@
+using System;
+using UnityEngine;
+
+public sealed class WorkshopStage : MonoBehaviour
+{
+    private enum Checkpoint { Workshop, Cargo, Complete }
+    private const string SaveKey = "Workshop.Checkpoint";
+    private const string TimeKey = "Workshop.Seconds";
+
+    [SerializeField] private WorkshopPlayer player;
+    [SerializeField] private WorkshopCell cell;
+    [SerializeField] private Transform hand;
+    [SerializeField] private Transform pedestal;
+    [SerializeField] private Transform socket;
+    [SerializeField] private GameObject shutter;
+    [SerializeField] private GameObject serviceGate;
+    [SerializeField] private GameObject cargoGate;
+    [SerializeField] private Transform launch;
+    [SerializeField] private Transform carrier;
+    [SerializeField] private Transform returnReceiver;
+    [SerializeField] private Transform farReceiver;
+    [SerializeField] private GameObject returnRouteIndicator;
+    [SerializeField] private GameObject farRouteIndicator;
+    [SerializeField] private Transform workshopStart;
+    [SerializeField] private Transform cargoStart;
+    [SerializeField] private Transform finish;
+
+    private Checkpoint checkpoint;
+    private Transform destination;
+    private bool atTitle = true;
+    private bool confirmRestart;
+    private bool farRoute;
+    private bool delivered;
+    private float flight;
+    private float seconds;
+    private string feedback;
+
+    internal bool IsPlaying => !atTitle && checkpoint != Checkpoint.Complete;
+    private bool HasCell => cell.transform.parent == hand;
+
+    private void Start() => WorkshopPlayer.SetCursor(false);
+
+    private void Update()
+    {
+        if (!IsPlaying)
+            return;
+        if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
+            seconds += Time.unscaledDeltaTime;
+        if (player.transform.position.y < -2 || cell.transform.position.y < -2)
+        {
+            ResetPuzzle();
+            return;
+        }
+        if (destination == null)
+            return;
+        flight = Mathf.MoveTowards(flight, 1f, Time.deltaTime / 1.5f);
+        carrier.position = Vector3.Lerp(launch.position, destination.position, flight);
+        if (flight == 1f)
+        {
+            delivered = destination == farReceiver;
+            cell.Place(destination);
+            destination = null;
+            feedback = delivered ? "Cell reached inspection. Cross the service catwalk." : "Cell returned to the near receiver.";
+        }
+    }
+
+    internal void ResetPuzzle()
+    {
+        destination = null;
+        farRoute = false;
+        delivered = false;
+        UpdateRouteDisplay();
+        shutter.SetActive(true);
+        bool workshopFinished = checkpoint >= Checkpoint.Cargo;
+        serviceGate.SetActive(!workshopFinished);
+        cargoGate.SetActive(!workshopFinished);
+        player.MoveTo(checkpoint switch
+        {
+            Checkpoint.Cargo => cargoStart,
+            Checkpoint.Complete => finish,
+            _ => workshopStart
+        });
+        if (workshopFinished)
+            cell.Attach(hand);
+        else
+            cell.Place(pedestal);
+        feedback = workshopFinished ? "Select the rail destination and send the cell to inspection." : "Take the cell from its stand.";
+        Physics.SyncTransforms();
+    }
+
+    internal bool Take(WorkshopCell target)
+    {
+        if (!IsPlaying || target != cell || cell.transform.parent != null)
+            return false;
+        cell.Attach(hand);
+        return Report(true, "Cell in hand.");
+    }
+
+    internal bool Use(WorkshopDevice.Action action)
+    {
+        if (!IsPlaying)
+            return false;
+        switch (action)
+        {
+            case WorkshopDevice.Action.Power:
+                if (cell.transform.parent == socket)
+                {
+                    cell.Attach(hand);
+                    shutter.SetActive(true);
+                    return Report(true, "Cell recovered. The service gate can stay open.");
+                }
+                if (!HasCell)
+                    return Report(false, "Bring the cell to this socket.");
+                cell.Attach(socket);
+                shutter.SetActive(false);
+                return Report(true, "Shutter powered. Find the manual release beyond it.");
+            case WorkshopDevice.Action.Release:
+                serviceGate.SetActive(false);
+                return Report(true, "Service gate released.");
+            case WorkshopDevice.Action.WorkshopExit:
+                if (checkpoint == Checkpoint.Cargo)
+                    return Report(false, "The freight hall is open.");
+                if (serviceGate.activeSelf || !HasCell)
+                    return Report(false, "Release the service gate and bring the cell.");
+                cargoGate.SetActive(false);
+                Save(Checkpoint.Cargo);
+                return Report(true, "Freight hall checkpoint saved.");
+            case WorkshopDevice.Action.Route:
+                if (destination != null)
+                    return Report(false, "Wait for the cell to reach its destination.");
+                farRoute = !farRoute;
+                UpdateRouteDisplay();
+                return Report(true, farRoute ? "Route set to inspection." : "Route set to the near receiver.");
+            case WorkshopDevice.Action.Send:
+                if (!HasCell)
+                    return Report(false, "Carry the cell to the loading tray.");
+                destination = farRoute ? farReceiver : returnReceiver;
+                carrier.position = launch.position;
+                cell.Attach(carrier);
+                delivered = false;
+                flight = 0;
+                return Report(true, farRoute ? "Sending the cell to inspection." : "Sending the cell back to the near receiver.");
+            default:
+                if (!delivered || !HasCell)
+                    return Report(false, "Send the cell to inspection and bring it to this terminal.");
+                Save(Checkpoint.Complete);
+                WorkshopPlayer.SetCursor(false);
+                return true;
+        }
+    }
+
+    private bool Report(bool accepted, string message)
+    {
+        feedback = message;
+        return accepted;
+    }
+
+    private void UpdateRouteDisplay()
+    {
+        returnRouteIndicator.SetActive(!farRoute);
+        farRouteIndicator.SetActive(farRoute);
+    }
+
+    private void Save(Checkpoint next)
+    {
+        checkpoint = next;
+        PlayerPrefs.SetInt(SaveKey, (int)checkpoint);
+        PlayerPrefs.SetFloat(TimeKey, seconds);
+        PlayerPrefs.Save();
+    }
+
+    private void Begin(bool resume)
+    {
+        if (!resume)
+        {
+            PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey(TimeKey);
+            PlayerPrefs.Save();
+        }
+        checkpoint = (Checkpoint)Mathf.Clamp(PlayerPrefs.GetInt(SaveKey), 0, (int)Checkpoint.Complete);
+        seconds = Mathf.Max(0, PlayerPrefs.GetFloat(TimeKey));
+        atTitle = false;
+        confirmRestart = false;
+        ResetPuzzle();
+        WorkshopPlayer.SetCursor(IsPlaying);
+    }
+
+    private void OnGUI()
+    {
+        if (IsPlaying)
+        {
+            GUI.Label(new Rect(16, 10, 515, 24), "WASD Move   E Interact   R Reset puzzle   Esc Release cursor");
+            GUI.Label(new Rect(16, 35, Screen.width - 32, 25), feedback);
+            GUI.Box(new Rect(Screen.width - 168, 10, 152, 28), $"Stage 1  {FormatTime()}");
+            if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 11, 24, 24), "+");
+                string target = player.TargetLabel();
+                if (target != null)
+                    GUI.Box(new Rect((Screen.width - 220) / 2f, Screen.height / 2f + 19, 220, 27), "E   " + target);
+            }
+            return;
+        }
+
+        const float width = 370;
+        GUILayout.BeginArea(new Rect((Screen.width - width) / 2, (Screen.height - 180) / 2, width, 180), GUI.skin.box);
+        if (atTitle)
+        {
+            GUILayout.Label("POWER SHORTAGE");
+            if (confirmRestart)
+            {
+                GUILayout.Label("Start over from the workshop?");
+                if (GUILayout.Button("Start over", GUILayout.Height(32)))
+                    Begin(false);
+                if (GUILayout.Button("Back", GUILayout.Height(32)))
+                    confirmRestart = false;
+            }
+            else
+            {
+                GUI.enabled = PlayerPrefs.HasKey(SaveKey);
+                if (GUILayout.Button("Continue", GUILayout.Height(32)))
+                    Begin(true);
+                GUI.enabled = true;
+                if (GUILayout.Button("New Game", GUILayout.Height(32)))
+                {
+                    if (PlayerPrefs.HasKey(SaveKey))
+                        confirmRestart = true;
+                    else
+                        Begin(false);
+                }
+            }
+        }
+        else
+        {
+            GUILayout.Label("WORKSHOP AND FREIGHT HALL COMPLETE");
+            GUILayout.Label($"Time {FormatTime()}");
+            if (GUILayout.Button("Return to title", GUILayout.Height(32)))
+                atTitle = true;
+        }
+        GUILayout.EndArea();
+    }
+
+    private string FormatTime() => TimeSpan.FromSeconds(Math.Floor(seconds)).ToString(@"hh\:mm\:ss");
+}
