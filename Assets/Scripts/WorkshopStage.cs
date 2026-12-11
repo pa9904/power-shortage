@@ -3,7 +3,7 @@ using UnityEngine;
 
 public sealed class WorkshopStage : MonoBehaviour
 {
-    private enum Checkpoint { Workshop, Cargo, Complete }
+    private enum Checkpoint { Workshop, Cargo, LegacyComplete, Wiring, Complete }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string TimeKey = "Workshop.Seconds";
 
@@ -23,6 +23,9 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private GameObject farRouteIndicator;
     [SerializeField] private Transform workshopStart;
     [SerializeField] private Transform cargoStart;
+    [SerializeField] private ServiceWing serviceWing;
+    [SerializeField] private GameObject wiringGate;
+    [SerializeField] private Transform wiringStart;
     [SerializeField] private Transform finish;
 
     private Checkpoint checkpoint;
@@ -74,9 +77,11 @@ public sealed class WorkshopStage : MonoBehaviour
         bool workshopFinished = checkpoint >= Checkpoint.Cargo;
         serviceGate.SetActive(!workshopFinished);
         cargoGate.SetActive(!workshopFinished);
+        wiringGate.SetActive(checkpoint < Checkpoint.Wiring);
         player.MoveTo(checkpoint switch
         {
             Checkpoint.Cargo => cargoStart,
+            Checkpoint.Wiring => wiringStart,
             Checkpoint.Complete => finish,
             _ => workshopStart
         });
@@ -84,7 +89,13 @@ public sealed class WorkshopStage : MonoBehaviour
             cell.Attach(hand);
         else
             cell.Place(pedestal);
-        feedback = workshopFinished ? "Select the rail destination and send the cell to inspection." : "Take the cell from its stand.";
+        serviceWing.Restore(cell, checkpoint == Checkpoint.Complete);
+        feedback = checkpoint switch
+        {
+            Checkpoint.Cargo => "Select the rail destination and send the cell to inspection.",
+            Checkpoint.Wiring => "Power the service room to reach the bridge relay.",
+            _ => "Take the cell from its stand."
+        };
         Physics.SyncTransforms();
     }
 
@@ -118,7 +129,7 @@ public sealed class WorkshopStage : MonoBehaviour
                 serviceGate.SetActive(false);
                 return Report(true, "Service gate released.");
             case WorkshopDevice.Action.WorkshopExit:
-                if (checkpoint == Checkpoint.Cargo)
+                if (checkpoint != Checkpoint.Workshop)
                     return Report(false, "The freight hall is open.");
                 if (serviceGate.activeSelf || !HasCell)
                     return Report(false, "Release the service gate and bring the cell.");
@@ -126,12 +137,16 @@ public sealed class WorkshopStage : MonoBehaviour
                 Save(Checkpoint.Cargo);
                 return Report(true, "Freight hall checkpoint saved.");
             case WorkshopDevice.Action.Route:
+                if (checkpoint != Checkpoint.Cargo)
+                    return Report(false, "The freight inspection is complete.");
                 if (destination != null)
                     return Report(false, "Wait for the cell to reach its destination.");
                 farRoute = !farRoute;
                 UpdateRouteDisplay();
                 return Report(true, farRoute ? "Route set to inspection." : "Route set to the near receiver.");
             case WorkshopDevice.Action.Send:
+                if (checkpoint != Checkpoint.Cargo)
+                    return Report(false, "The freight inspection is complete.");
                 if (!HasCell)
                     return Report(false, "Carry the cell to the loading tray.");
                 destination = farRoute ? farReceiver : returnReceiver;
@@ -140,12 +155,25 @@ public sealed class WorkshopStage : MonoBehaviour
                 delivered = false;
                 flight = 0;
                 return Report(true, farRoute ? "Sending the cell to inspection." : "Sending the cell back to the near receiver.");
-            default:
+            case WorkshopDevice.Action.CargoExit:
+                if (checkpoint >= Checkpoint.Wiring)
+                    return Report(false, "The wiring wing is already open.");
                 if (!delivered || !HasCell)
                     return Report(false, "Send the cell to inspection and bring it to this terminal.");
+                wiringGate.SetActive(false);
+                Save(Checkpoint.Wiring);
+                return Report(true, "Inspection complete. Wiring wing checkpoint saved.");
+            case WorkshopDevice.Action.WingExit:
+                if (checkpoint != Checkpoint.Wiring || !serviceWing.Cleared || !HasCell)
+                    return Report(false, "Lock the bridge and bring the cell across.");
                 Save(Checkpoint.Complete);
                 WorkshopPlayer.SetCursor(false);
                 return true;
+            default:
+                if (checkpoint != Checkpoint.Wiring)
+                    return false;
+                var result = serviceWing.Use(action, cell, hand);
+                return Report(result.accepted, result.message);
         }
     }
 
@@ -178,6 +206,8 @@ public sealed class WorkshopStage : MonoBehaviour
             PlayerPrefs.Save();
         }
         checkpoint = (Checkpoint)Mathf.Clamp(PlayerPrefs.GetInt(SaveKey), 0, (int)Checkpoint.Complete);
+        if (checkpoint == Checkpoint.LegacyComplete)
+            checkpoint = Checkpoint.Wiring;
         seconds = Mathf.Max(0, PlayerPrefs.GetFloat(TimeKey));
         atTitle = false;
         confirmRestart = false;
@@ -232,7 +262,7 @@ public sealed class WorkshopStage : MonoBehaviour
         }
         else
         {
-            GUILayout.Label("WORKSHOP AND FREIGHT HALL COMPLETE");
+            GUILayout.Label("MAINTENANCE WING COMPLETE");
             GUILayout.Label($"Time {FormatTime()}");
             if (GUILayout.Button("Return to title", GUILayout.Height(32)))
                 atTitle = true;

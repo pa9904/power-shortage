@@ -112,6 +112,8 @@ public static class WorkshopSceneBuilder
         })
             Set(stage, name, value);
 
+        ServiceWingSceneBuilder.AddWing(stage, finish, concrete, steel, blue, mint, amber);
+
         var sun = new GameObject("Directional Light").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(49, -32, 0);
@@ -126,16 +128,8 @@ public static class WorkshopSceneBuilder
         PlayerSettings.defaultScreenHeight = 720;
         AssetDatabase.SaveAssets();
 
-        WorkshopDevice Device(string name, float x, float height, float z, Material material, WorkshopDevice.Action action, string label)
-        {
-            Block(name + " Stand", x, height / 2 - .10f, z, .22f, height - .2f, .22f, steel);
-            var device = Block(name, x, height, z, .64f, .43f, .40f, material).AddComponent<WorkshopDevice>();
-            var serialized = new SerializedObject(device);
-            serialized.FindProperty("action").enumValueIndex = (int)action;
-            serialized.FindProperty("label").stringValue = label;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            return device;
-        }
+        WorkshopDevice Device(string name, float x, float height, float z, Material material, WorkshopDevice.Action action, string label) =>
+            CreateDevice(name, x, height, z, material, steel, action, label);
     }
 
     [MenuItem("Tools/Power Shortage/Build Windows")]
@@ -153,14 +147,26 @@ public static class WorkshopSceneBuilder
         Debug.Log("WORKSHOP_WINDOWS_BUILD_READY");
     }
 
-    private static void Set(UnityEngine.Object target, string field, UnityEngine.Object value)
+    internal static WorkshopDevice CreateDevice(string name, float x, float height, float z, Material material, Material steel,
+        WorkshopDevice.Action action, string label)
+    {
+        Block(name + " Stand", x, height / 2 - .10f, z, .22f, height - .2f, .22f, steel);
+        var device = Block(name, x, height, z, .64f, .43f, .40f, material).AddComponent<WorkshopDevice>();
+        var serialized = new SerializedObject(device);
+        serialized.FindProperty("action").enumValueIndex = (int)action;
+        serialized.FindProperty("label").stringValue = label;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        return device;
+    }
+
+    internal static void Set(UnityEngine.Object target, string field, UnityEngine.Object value)
     {
         var serialized = new SerializedObject(target);
         serialized.FindProperty(field).objectReferenceValue = value;
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static Transform Marker(string name, float x, float y, float z)
+    internal static Transform Marker(string name, float x, float y, float z)
     {
         var marker = new GameObject(name).transform;
         marker.position = new Vector3(x, y, z);
@@ -175,14 +181,14 @@ public static class WorkshopSceneBuilder
         return rail;
     }
 
-    private static GameObject Strip(string name, float x, float y, float z, float width, float height, float depth, Material material)
+    internal static GameObject Strip(string name, float x, float y, float z, float width, float height, float depth, Material material)
     {
         var strip = Block(name, x, y, z, width, height, depth, material);
         Object.DestroyImmediate(strip.GetComponent<Collider>());
         return strip;
     }
 
-    private static GameObject Block(string name, float x, float y, float z, float width, float height, float depth, Material material)
+    internal static GameObject Block(string name, float x, float y, float z, float width, float height, float depth, Material material)
     {
         var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
         block.name = name;
