@@ -20,11 +20,17 @@ public sealed class LoadTesting : MonoBehaviour
     [SerializeField] private GameObject exhaustLamp;
     [SerializeField] private GameObject transferLamp;
     [SerializeField] private GameObject returnLamp;
+    [SerializeField] private Transform returnSocket;
+    [SerializeField] private GameObject rearTransferDoor;
+    [SerializeField] private GameObject returnAlcoveDoor;
+    [SerializeField] private GameObject returnAlcoveLamp;
 
     private Feed feeds;
     private bool purged;
+    private bool returnArmed;
 
-    internal bool Cleared { get; private set; }
+    internal bool TransferApproved { get; private set; }
+    internal bool ReturnVerified { get; private set; }
 
     internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
     {
@@ -64,22 +70,51 @@ public sealed class LoadTesting : MonoBehaviour
                     return (false, "Power TRANSFER ACCESS to verify clearance.");
                 if (!purged)
                     return (false, "Purge incomplete. Verify exhaust in the west purge bay first.");
-                Cleared = true;
-                message = "Exit unlocked. Recover the cell and take the released west passage.";
+                TransferApproved = true;
+                message = "Transfer approved. Recover the cell and take the west passage to the north socket.";
+                break;
+            case WorkshopDevice.Action.ReturnSocket:
+                if (cell.transform.parent == returnSocket)
+                {
+                    cell.Attach(hand);
+                    message = ReturnVerified ? "Cell recovered. The final shutter is unlocked."
+                        : "Cell recovered. Reconnect it to continue testing the return circuit.";
+                }
+                else if (cell.transform.parent == hand)
+                {
+                    cell.Attach(returnSocket);
+                    message = returnArmed ? "Return circuit powered. Use the test alcove in the west passage."
+                        : "Rear transfer door powered. Enter the transfer bay from this end.";
+                }
+                else
+                    return (false, "Bring the cell to the north socket.");
+                break;
+            case WorkshopDevice.Action.ReturnArm:
+                if (cell.transform.parent != returnSocket)
+                    return (false, "Power the circuit at the north socket first.");
+                returnArmed = true;
+                message = "Return test enabled. The test alcove is open halfway down the west passage.";
+                break;
+            case WorkshopDevice.Action.ReturnVerify:
+                if (!returnArmed || cell.transform.parent != returnSocket)
+                    return (false, "Power and arm the return circuit before testing it.");
+                ReturnVerified = true;
+                message = "Return verified. Recover the cell from the north socket and use the final shutter.";
                 break;
             default:
                 return (false, string.Empty);
         }
 
-        Apply();
+        Apply(cell);
         return (true, message);
     }
 
-    internal void Restore(bool completed)
+    internal void Restore(WorkshopCell cell, bool transferApproved, bool completed)
     {
         feeds = Feed.None;
-        purged = Cleared = completed;
-        Apply();
+        purged = TransferApproved = transferApproved;
+        returnArmed = ReturnVerified = completed;
+        Apply(cell);
     }
 
     private (bool accepted, string message) Toggle(Feed circuit, WorkshopCell cell)
@@ -93,7 +128,7 @@ public sealed class LoadTesting : MonoBehaviour
             return (false, $"Requested {requested} / {Capacity} kW. Switch off another circuit first.");
 
         feeds = next;
-        Apply();
+        Apply(cell);
         return (true, $"Load board: {requested} / {Capacity} kW in use.");
     }
 
@@ -104,7 +139,7 @@ public sealed class LoadTesting : MonoBehaviour
 
     private bool IsOn(Feed circuit) => (feeds & circuit) == circuit;
 
-    private void Apply()
+    private void Apply(WorkshopCell cell)
     {
         accessLamp.SetActive(IsOn(Feed.Access));
         exhaustLamp.SetActive(IsOn(Feed.Exhaust));
@@ -113,6 +148,10 @@ public sealed class LoadTesting : MonoBehaviour
         transferDoor.SetActive(!IsOn(Feed.Transfer));
         returnGate.SetActive(!purged);
         returnLamp.SetActive(purged);
-        exitGate.SetActive(!Cleared);
+        bool returnPowered = cell.transform.parent == returnSocket;
+        rearTransferDoor.SetActive(!returnPowered);
+        returnAlcoveDoor.SetActive(!returnPowered || !returnArmed);
+        returnAlcoveLamp.SetActive(returnPowered && returnArmed);
+        exitGate.SetActive(!ReturnVerified);
     }
 }
