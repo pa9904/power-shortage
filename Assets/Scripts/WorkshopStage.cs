@@ -3,7 +3,11 @@ using UnityEngine;
 
 public sealed class WorkshopStage : MonoBehaviour
 {
-    private enum Checkpoint { Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance, Complete }
+    private enum Checkpoint
+    {
+        Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
+        LegacyAnnex, CircuitTesting, Isolation, Complete
+    }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string TimeKey = "Workshop.Seconds";
 
@@ -29,6 +33,10 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private FreightMaintenance freightMaintenance;
     [SerializeField] private GameObject annexGate;
     [SerializeField] private Transform annexStart;
+    [SerializeField] private MaintenanceTesting maintenanceTesting;
+    [SerializeField] private GameObject testingGate;
+    [SerializeField] private Transform testingStart;
+    [SerializeField] private Transform isolationStart;
     [SerializeField] private Transform finish;
 
     private Checkpoint checkpoint;
@@ -82,11 +90,14 @@ public sealed class WorkshopStage : MonoBehaviour
         cargoGate.SetActive(!workshopFinished);
         wiringGate.SetActive(checkpoint < Checkpoint.Wiring);
         annexGate.SetActive(checkpoint < Checkpoint.FreightMaintenance);
+        testingGate.SetActive(checkpoint < Checkpoint.CircuitTesting);
         player.MoveTo(checkpoint switch
         {
             Checkpoint.Cargo => cargoStart,
             Checkpoint.Wiring => wiringStart,
             Checkpoint.FreightMaintenance => annexStart,
+            Checkpoint.CircuitTesting => testingStart,
+            Checkpoint.Isolation => isolationStart,
             Checkpoint.Complete => finish,
             _ => workshopStart
         });
@@ -95,12 +106,15 @@ public sealed class WorkshopStage : MonoBehaviour
         else
             cell.Place(pedestal);
         serviceWing.Restore(cell, checkpoint >= Checkpoint.FreightMaintenance);
-        freightMaintenance.Restore(checkpoint == Checkpoint.Complete);
+        freightMaintenance.Restore(checkpoint >= Checkpoint.CircuitTesting);
+        maintenanceTesting.Restore(cell, checkpoint >= Checkpoint.Isolation, checkpoint == Checkpoint.Complete);
         feedback = checkpoint switch
         {
             Checkpoint.Cargo => "Select the rail destination and send the cell to inspection.",
             Checkpoint.Wiring => "Power the service room to reach the bridge relay.",
             Checkpoint.FreightMaintenance => "Load the cell on the freight deck. Find a way for personnel to follow it.",
+            Checkpoint.CircuitTesting => "Power the test board. Look for the two inspection bays.",
+            Checkpoint.Isolation => "Take the cell into the airlock and inspect the interlock controls.",
             _ => "Take the cell from its stand."
         };
         Physics.SyncTransforms();
@@ -181,6 +195,17 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.AnnexExit:
                 if (checkpoint != Checkpoint.FreightMaintenance || !freightMaintenance.Cleared || !HasCell)
                     return Report(false, "Deliver the freight deck and bring the cell to this terminal.");
+                testingGate.SetActive(false);
+                Save(Checkpoint.CircuitTesting);
+                return Report(true, "Circuit testing checkpoint saved.");
+            case WorkshopDevice.Action.TestExit:
+                if (checkpoint != Checkpoint.CircuitTesting || !maintenanceTesting.Tested || !HasCell)
+                    return Report(false, "Log both inspections and bring the cell to the clearance desk.");
+                Save(Checkpoint.Isolation);
+                return Report(true, "Isolation checkpoint saved. Take the central corridor.");
+            case WorkshopDevice.Action.MaintenanceExit:
+                if (checkpoint != Checkpoint.Isolation || !maintenanceTesting.BypassReleased || !HasCell)
+                    return Report(false, "Release the service bypass and bring the cell to this terminal.");
                 Save(Checkpoint.Complete);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -190,9 +215,17 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = serviceWing.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.FreightMaintenance && action >= WorkshopDevice.Action.AnnexSocket)
+                if (checkpoint == Checkpoint.FreightMaintenance && action >= WorkshopDevice.Action.AnnexSocket
+                    && action < WorkshopDevice.Action.TestFeed)
                 {
                     var result = freightMaintenance.Use(action, player, cell, hand);
+                    return Report(result.accepted, result.message);
+                }
+                if ((checkpoint == Checkpoint.CircuitTesting && action >= WorkshopDevice.Action.TestFeed
+                        && action < WorkshopDevice.Action.IsolationSocket)
+                    || (checkpoint == Checkpoint.Isolation && action >= WorkshopDevice.Action.IsolationSocket))
+                {
+                    var result = maintenanceTesting.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
                 return false;
@@ -232,6 +265,8 @@ public sealed class WorkshopStage : MonoBehaviour
             checkpoint = Checkpoint.Wiring;
         if (checkpoint == Checkpoint.LegacyWiring)
             checkpoint = Checkpoint.FreightMaintenance;
+        if (checkpoint == Checkpoint.LegacyAnnex)
+            checkpoint = Checkpoint.CircuitTesting;
         seconds = Mathf.Max(0, PlayerPrefs.GetFloat(TimeKey));
         atTitle = false;
         confirmRestart = false;

@@ -6,7 +6,9 @@ public sealed class WorkshopDevice : MonoBehaviour
     {
         Power, Release, WorkshopExit, Route, Send, CargoExit,
         WingSocket, WingRoute, WingRelay, WingCatch, WingExit,
-        AnnexSocket, AnnexToMiddle, AnnexTrack, AnnexWalkway, AnnexToExit, AnnexRecall, AnnexExit
+        AnnexSocket, AnnexToMiddle, AnnexTrack, AnnexWalkway, AnnexToExit, AnnexRecall, AnnexExit,
+        TestFeed, TestSelect, TestWest, TestEast, TestExit,
+        IsolationSocket, IsolationCycle, IsolationRelease, MaintenanceExit
     }
 
     [SerializeField] private Action action;

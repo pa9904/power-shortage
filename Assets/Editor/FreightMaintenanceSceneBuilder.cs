@@ -56,7 +56,7 @@ internal static class FreightMaintenanceSceneBuilder
         Control("Annex Track Release", -4.10f, 1.24f, 71.30f, amber, WorkshopDevice.Action.AnnexTrack, "Release last rail section");
         Control("Annex Send Exit", -4.14f, 1.25f, 72.70f, green, WorkshopDevice.Action.AnnexToExit, "Send deck to exit");
         Control("Annex Recall", -4.10f, 1.25f, 73.92f, blue, WorkshopDevice.Action.AnnexRecall, "Recall deck to middle");
-        Control("Annex Exit Terminal", 1.72f, 1.25f, 87.25f, green, WorkshopDevice.Action.AnnexExit, "Complete freight maintenance");
+        Control("Annex Exit Terminal", 1.72f, 1.25f, 87.25f, green, WorkshopDevice.Action.AnnexExit, "Open circuit testing");
         var lamp = Strip("Last Rail Released Lamp", -4.1f, 1.94f, 71.30f, .36f, .14f, .12f, green);
         lamp.SetActive(false);
         Sign("FREIGHT MAINTENANCE", new Vector3(0, 3.01f, 59.39f), 2.5f);
