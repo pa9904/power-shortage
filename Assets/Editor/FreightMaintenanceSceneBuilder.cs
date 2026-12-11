@@ -33,6 +33,19 @@ internal static class FreightMaintenanceSceneBuilder
         Piece("West Service Exit Rail", -2.03f, .59f, 74.65f, 1.32f, 1.18f, .14f, steel);
         Piece("West Walk Inner Rail", -2.73f, .59f, 78.28f, .12f, 1.18f, 7.1f, steel);
         var pedestrianGate = Piece("West Personnel Gate", -3.86f, 1.22f, 75.25f, 2.28f, 2.44f, .22f, blue);
+        Strip("Personnel Portal West Post", -4.94f, 1.24f, 75.25f, .12f, 2.48f, .30f, steel);
+        Strip("Personnel Portal East Post", -2.78f, 1.24f, 75.25f, .12f, 2.48f, .30f, steel);
+        Strip("Personnel Portal Header", -3.86f, 2.60f, 75.25f, 2.28f, .24f, .30f, steel);
+        var walkwayLamp = Strip("Personnel Walkway Open Lamp", -3.86f, 2.49f, 75.05f, .62f, .10f, .08f, green);
+        walkwayLamp.SetActive(false);
+        Strip("Personnel Route Centerline", -3.49f, .014f, 77.25f, .10f, .018f, 10.8f, green);
+        foreach (float z in new[] { 74.55f, 77.05f, 80.55f })
+        {
+            Strip("Personnel Arrow Left", -3.60f, .022f, z, .10f, .018f, .35f, green)
+                .transform.rotation = Quaternion.Euler(0, 42, 0);
+            Strip("Personnel Arrow Right", -3.38f, .022f, z, .10f, .018f, .35f, green)
+                .transform.rotation = Quaternion.Euler(0, -42, 0);
+        }
         Piece("Exit Pit East Rail", 3.16f, .59f, 81.86f, 3.68f, 1.18f, .12f, steel);
         Piece("Exit Pit Center Rail", -.55f, .59f, 81.86f, 3.74f, 1.18f, .12f, steel);
 
@@ -62,10 +75,10 @@ internal static class FreightMaintenanceSceneBuilder
         Sign("FREIGHT MAINTENANCE", new Vector3(0, 3.01f, 59.39f), 2.5f);
         Sign("MIDDLE CROSSING", new Vector3(2.95f, 1.7f, 65.25f), 1.85f);
         Sign("PERSONNEL RELEASE", new Vector3(4.28f, 1.74f, 73.33f), 1.85f);
-        Sign("TRACK", new Vector3(-4.1f, 1.70f, 71.30f), .8f);
-        Sign("DISPATCH", new Vector3(-4.14f, 1.72f, 72.70f), 1.1f);
-        Sign("RECALL", new Vector3(-4.1f, 1.72f, 73.92f), .85f);
-        Sign("PERSONNEL WALKWAY", new Vector3(-3.86f, 2.72f, 75.10f), 1.95f);
+        Sign("TRACK", new Vector3(-4.1f, 1.55f, 71.30f), .56f, -60, .016f);
+        Sign("DISPATCH", new Vector3(-4.14f, 1.55f, 72.70f), .72f, -60, .016f);
+        Sign("RECALL", new Vector3(-4.1f, 1.55f, 73.92f), .60f, -60, .016f);
+        Sign("PERSONNEL WALKWAY", new Vector3(-3.86f, 2.69f, 75.06f), 2.12f);
 
         var annex = root.gameObject.AddComponent<FreightMaintenance>();
         Set(annex, "platform", platform);
@@ -75,6 +88,7 @@ internal static class FreightMaintenanceSceneBuilder
         Set(annex, "exitStop", far);
         Set(annex, "cellSocket", socketMarker);
         Set(annex, "personnelGate", pedestrianGate);
+        Set(annex, "walkwayLamp", walkwayLamp);
         Set(annex, "trackLamp", lamp);
         Set(stage, "freightMaintenance", annex);
         Set(stage, "annexGate", gate);
@@ -95,19 +109,20 @@ internal static class FreightMaintenanceSceneBuilder
             GameObject.Find(name + " Stand").transform.SetParent(root, true);
             return control.gameObject;
         }
-        void Sign(string text, Vector3 position, float width)
+        void Sign(string text, Vector3 position, float width, float yaw = 0, float characterSize = .024f)
         {
             var plate = Strip(text + " Panel", position.x, position.y, position.z, width, .29f, .07f, floor);
             plate.transform.SetParent(root, true);
+            plate.transform.rotation = Quaternion.Euler(0, yaw, 0);
             var label = new GameObject(text + " Sign");
-            label.transform.position = position + Vector3.back * .045f;
+            label.transform.SetPositionAndRotation(position - plate.transform.forward * .045f, plate.transform.rotation);
             label.transform.SetParent(root, true);
             var mesh = label.AddComponent<TextMesh>();
             mesh.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             mesh.text = text;
             mesh.anchor = TextAnchor.MiddleCenter;
             mesh.fontSize = 48;
-            mesh.characterSize = .024f;
+            mesh.characterSize = characterSize;
             Set(label.AddComponent<WorkshopSign>(), "shader", Shader.Find("Unlit/Transparent"));
         }
     }

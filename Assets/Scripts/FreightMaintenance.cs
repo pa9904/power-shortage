@@ -11,6 +11,7 @@ public sealed class FreightMaintenance : MonoBehaviour
     [SerializeField] private Transform exitStop;
     [SerializeField] private Transform cellSocket;
     [SerializeField] private GameObject personnelGate;
+    [SerializeField] private GameObject walkwayLamp;
     [SerializeField] private GameObject trackLamp;
 
     private Dock dock;
@@ -63,14 +64,15 @@ public sealed class FreightMaintenance : MonoBehaviour
             case WorkshopDevice.Action.AnnexWalkway:
                 walkwayReleased = true;
                 personnelGate.SetActive(false);
-                return (true, "Personnel route open on the west side. Cross the middle deck to the dispatch station.");
+                walkwayLamp.SetActive(true);
+                return (true, "West walkway open. Cross the middle deck to the dispatch station.");
             case WorkshopDevice.Action.AnnexToExit:
                 if (!trackReleased)
                     return (false, "Release the final track at the west service desk first.");
                 if (cell.transform.parent != cellSocket)
                     return (false, "Secure the cell in the freight dock before dispatch.");
                 return MoveTo(Dock.Exit, player, walkwayReleased
-                    ? "Cell heading to the exit. Follow the west personnel route."
+                    ? "Cell heading to the exit. Follow the green arrows through the west walkway."
                     : "Cell heading to the exit. If the personnel route is closed, recall the deck here.");
             case WorkshopDevice.Action.AnnexRecall:
                 return MoveTo(Dock.Middle, player, "Freight deck recalled. Use it to reach the east walkway release.");
@@ -88,6 +90,7 @@ public sealed class FreightMaintenance : MonoBehaviour
         trackReleased = walkwayReleased = delivered = completed;
         trackLamp.SetActive(completed);
         personnelGate.SetActive(!completed);
+        walkwayLamp.SetActive(completed);
     }
 
     private (bool accepted, string message) MoveTo(Dock next, WorkshopPlayer player, string message)
