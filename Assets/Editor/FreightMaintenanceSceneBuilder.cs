@@ -46,8 +46,9 @@ internal static class FreightMaintenanceSceneBuilder
             Strip("Personnel Arrow Right", -3.38f, .022f, z, .10f, .018f, .35f, green)
                 .transform.rotation = Quaternion.Euler(0, -42, 0);
         }
-        OpenRail("Exit Pit East Rail", 3.16f, 81.86f, 3.68f, 1.18f, .12f, steel, root);
-        OpenRail("Exit Pit Center Rail", -.55f, 81.86f, 3.74f, 1.18f, .12f, steel, root);
+        Piece("Landing West Wall", -1.94f, .59f, 81.86f, .96f, 1.18f, .16f, steel);
+        Piece("Landing Center Curb", 0, .24f, 81.86f, 2.96f, .48f, .16f, steel);
+        Piece("Landing East Wall", 3.24f, .59f, 81.86f, 3.52f, 1.18f, .16f, steel);
 
         var entry = Marker("Annex Entry Dock", 0, 0, 65.20f);
         var middle = Marker("Annex Middle Dock", 0, 0, 72.08f);
@@ -56,7 +57,7 @@ internal static class FreightMaintenanceSceneBuilder
         platform.SetParent(root, true);
         var deck = Piece("Freight Transfer Platform", 0, -.13f, 65.20f, 2.84f, .26f, 2.74f, steel);
         deck.transform.SetParent(platform, true);
-        OpenRail("Transfer Front Guard", 0, 63.88f, 2.84f, .88f, .10f, blue, platform, .16f);
+        Piece("Transfer Front Curb", 0, .215f, 63.99f, 2.84f, .43f, .10f, blue).transform.SetParent(platform, true);
         Piece("Transfer Rear Guard", 0, .44f, 66.52f, 2.84f, .88f, .10f, blue).transform.SetParent(platform, true);
         var socket = Control("Annex Cell Dock", -.65f, 1.22f, 65.89f, blue, WorkshopDevice.Action.AnnexSocket, "Freight cell dock");
         socket.transform.SetParent(platform, true);
@@ -101,25 +102,6 @@ internal static class FreightMaintenanceSceneBuilder
             var piece = Block(name, x, y, z, w, h, d, material);
             piece.transform.SetParent(root, true);
             return piece;
-        }
-        void OpenRail(string name, float x, float z, float width, float height, float depth, Material material,
-            Transform parent, float visualOffset = 0)
-        {
-            var collision = Block(name, x, height / 2, z, width, height, depth, material);
-            collision.transform.SetParent(parent, true);
-            // Keep the continuous pit barrier while exposing the landing through the rails.
-            collision.GetComponent<MeshRenderer>().enabled = false;
-            float railZ = z + visualOffset;
-            RailPart("Top rail", x, height - .045f, width, .09f);
-            RailPart("Mid rail", x, height * .46f, width, .065f);
-            RailPart("Left post", x - width / 2 + .055f, height / 2, .11f, height);
-            RailPart("Right post", x + width / 2 - .055f, height / 2, .11f, height);
-
-            void RailPart(string part, float partX, float y, float partWidth, float partHeight)
-            {
-                Strip(name + " " + part, partX, y, railZ, partWidth, partHeight, depth, material)
-                    .transform.SetParent(parent, true);
-            }
         }
         GameObject Control(string name, float x, float y, float z, Material material, WorkshopDevice.Action action, string label)
         {
