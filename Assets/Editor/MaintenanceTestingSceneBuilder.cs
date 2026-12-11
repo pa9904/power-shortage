@@ -3,7 +3,7 @@ using static WorkshopSceneBuilder;
 
 internal static class MaintenanceTestingSceneBuilder
 {
-    internal static void AddRooms(WorkshopStage stage, Transform finish, Material floor, Material steel, Material blue,
+    internal static void AddRooms(WorkshopStage stage, Material floor, Material steel, Material blue,
         Material green, Material amber)
     {
         var root = new GameObject("Maintenance Testing and Isolation").transform;
@@ -53,11 +53,11 @@ internal static class MaintenanceTestingSceneBuilder
         Control("Isolation Bypass Release", -3.62f, 1.23f, 117.25f, amber,
             WorkshopDevice.Action.IsolationRelease, "Release side bypass");
         Control("Maintenance Exit Terminal", 1.65f, 1.23f, 119.92f, green,
-            WorkshopDevice.Action.MaintenanceExit, "Complete maintenance wing");
+            WorkshopDevice.Action.MaintenanceExit, "Open load testing");
         Sign("ISOLATION AIRLOCK", 0, 2.80f, 108.8f, 2.65f);
         Sign("SERVICE BYPASS", -3.55f, 2.80f, 108.8f, 2.35f);
         Sign("BYPASS RELEASE", -3.62f, 1.75f, 117.25f, 1.7f);
-        Sign("WING EXIT", 1.65f, 1.77f, 119.92f, 1.45f);
+        Sign("LOAD TESTING", 1.65f, 1.77f, 119.92f, 1.45f);
         Strip("Bypass Lane", -3.58f, .012f, 112.3f, .28f, .02f, 10.0f, amber);
 
         var testing = root.gameObject.AddComponent<MaintenanceTesting>();
@@ -76,8 +76,6 @@ internal static class MaintenanceTestingSceneBuilder
         Set(stage, "testingGate", entry);
         Set(stage, "testingStart", Marker("Circuit Testing Spawn", 0, .04f, 90.6f));
         Set(stage, "isolationStart", Marker("Isolation Spawn", 0, .04f, 107.12f));
-        finish.name = "Maintenance Finish";
-        finish.position = new Vector3(1.65f, .04f, 118.8f);
 
         GameObject Piece(string name, float x, float y, float z, float w, float h, float d, Material material)
         {

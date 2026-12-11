@@ -8,7 +8,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         WingSocket, WingRoute, WingRelay, WingCatch, WingExit,
         AnnexSocket, AnnexToMiddle, AnnexTrack, AnnexWalkway, AnnexToExit, AnnexRecall, AnnexExit,
         TestFeed, TestSelect, TestWest, TestEast, TestExit,
-        IsolationSocket, IsolationCycle, IsolationRelease, MaintenanceExit
+        IsolationSocket, IsolationCycle, IsolationRelease, MaintenanceExit,
+        LoadSocket, LoadAccess, LoadExhaust, LoadTransfer, LoadPurge, LoadClearance, LoadExit
     }
 
     [SerializeField] private Action action;

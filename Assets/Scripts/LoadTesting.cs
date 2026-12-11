@@ -1,0 +1,118 @@
+using System;
+using UnityEngine;
+
+public sealed class LoadTesting : MonoBehaviour
+{
+    [Flags]
+    private enum Feed { None = 0, Access = 1, Exhaust = 2, Transfer = 4 }
+
+    public const int Capacity = 5;
+    public const int AccessLoad = 2;
+    public const int ExhaustLoad = 3;
+    public const int TransferLoad = 4;
+
+    [SerializeField] private Transform socket;
+    [SerializeField] private GameObject accessDoor;
+    [SerializeField] private GameObject transferDoor;
+    [SerializeField] private GameObject returnGate;
+    [SerializeField] private GameObject exitGate;
+    [SerializeField] private GameObject accessLamp;
+    [SerializeField] private GameObject exhaustLamp;
+    [SerializeField] private GameObject transferLamp;
+    [SerializeField] private GameObject returnLamp;
+
+    private Feed feeds;
+    private bool purged;
+
+    internal bool Cleared { get; private set; }
+
+    internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
+    {
+        string message;
+        switch (action)
+        {
+            case WorkshopDevice.Action.LoadSocket:
+                if (cell.transform.parent == socket)
+                {
+                    cell.Attach(hand);
+                    feeds = Feed.None;
+                    message = purged ? "Cell recovered. Carry it through the released west passage."
+                        : "Cell recovered. The load board is off.";
+                }
+                else if (cell.transform.parent == hand)
+                {
+                    cell.Attach(socket);
+                    message = $"Load board powered. Switch circuits here. Capacity: {Capacity} kW.";
+                }
+                else
+                    return (false, "Bring the cell to the load board.");
+                break;
+            case WorkshopDevice.Action.LoadAccess:
+                return Toggle(Feed.Access, cell);
+            case WorkshopDevice.Action.LoadExhaust:
+                return Toggle(Feed.Exhaust, cell);
+            case WorkshopDevice.Action.LoadTransfer:
+                return Toggle(Feed.Transfer, cell);
+            case WorkshopDevice.Action.LoadPurge:
+                if (!IsOn(Feed.Access | Feed.Exhaust))
+                    return (false, "Purge requires both PURGE ACCESS and EXHAUST.");
+                purged = true;
+                message = "Purge complete. West passage released. The transfer bay can now verify clearance.";
+                break;
+            case WorkshopDevice.Action.LoadClearance:
+                if (!IsOn(Feed.Transfer))
+                    return (false, "Power TRANSFER ACCESS to verify clearance.");
+                if (!purged)
+                    return (false, "Purge incomplete. Verify exhaust in the west purge bay first.");
+                Cleared = true;
+                message = "Exit unlocked. Recover the cell and take the released west passage.";
+                break;
+            default:
+                return (false, string.Empty);
+        }
+
+        Apply();
+        return (true, message);
+    }
+
+    internal void Restore(bool completed)
+    {
+        feeds = Feed.None;
+        purged = Cleared = completed;
+        Apply();
+    }
+
+    private (bool accepted, string message) Toggle(Feed circuit, WorkshopCell cell)
+    {
+        if (cell.transform.parent != socket)
+            return (false, "Power the load board with the cell first.");
+
+        Feed next = feeds ^ circuit;
+        int requested = Demand(next);
+        if (requested > Capacity)
+            return (false, $"Requested {requested} / {Capacity} kW. Switch off another circuit first.");
+
+        feeds = next;
+        Apply();
+        return (true, $"Load board: {requested} / {Capacity} kW in use.");
+    }
+
+    private static int Demand(Feed selected) =>
+        ((selected & Feed.Access) != 0 ? AccessLoad : 0) +
+        ((selected & Feed.Exhaust) != 0 ? ExhaustLoad : 0) +
+        ((selected & Feed.Transfer) != 0 ? TransferLoad : 0);
+
+    private bool IsOn(Feed circuit) => (feeds & circuit) == circuit;
+
+    private void Apply()
+    {
+        accessLamp.SetActive(IsOn(Feed.Access));
+        exhaustLamp.SetActive(IsOn(Feed.Exhaust));
+        transferLamp.SetActive(IsOn(Feed.Transfer));
+        accessDoor.SetActive(!IsOn(Feed.Access));
+        transferDoor.SetActive(!IsOn(Feed.Transfer));
+        returnGate.SetActive(!purged);
+        returnLamp.SetActive(purged);
+        exitGate.SetActive(!Cleared);
+    }
+}
