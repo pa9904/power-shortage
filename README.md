@@ -2,7 +2,7 @@
 
 정전된 지하 시설을 전력 셀 하나로 빠져나가는 1인칭 퍼즐 게임입니다. 첫 방에서는 셀을 꽂아 셔터를 엽니다. 셀을 빼면 셔터가 다시 닫히지만, 다음 방에도 그 셀이 필요합니다. 셀을 챙겨 나갈 길까지 찾아야 합니다.
 
-정비동 전체와 2스테이지 물류 구역의 첫 퍼즐을 플레이할 수 있습니다.
+정비동 전체와 2스테이지 물류 구역의 셔틀 검사실, 화물 분류장을 플레이할 수 있습니다.
 
 ## 실행
 
@@ -42,10 +42,16 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 
 첫 방의 셔틀은 적재대, 검사 지점, 인도대에 섭니다. 셀을 먼저 보내도 되지만, 검사를 거치지 않은 셀은 인도대에서 풀어주지 않습니다. 플레이어는 옆 통로에서 셔틀을 다시 불러 검사할 수 있습니다.
 
+**화물 분류장**에서는 셀이 도착한 쪽에 다리가 펼쳐집니다. 서쪽 연결기를 고정하면 다리 배치가 달라져 셀과 사람이 서로 다른 길로 가야 합니다. 잘못 보낸 셀은 입구의 반송 버튼으로 되찾을 수 있습니다.
+
+셔틀 검사실에서 끝나는 버전의 완료 기록은 **이어하기**를 누르면 분류장 입구에서 이어집니다. 두 스테이지의 기록은 각각 유지됩니다.
+
 ## 씬과 코드
 
 - 방과 장치의 배치는 [WorkshopSceneBuilder.cs](Assets/Editor/WorkshopSceneBuilder.cs)에서 시작합니다. 나머지 구역 배치도 같은 폴더의 씬 빌더에 있습니다.
 - 저장, 재개, 리셋은 [WorkshopStage.cs](Assets/Scripts/WorkshopStage.cs)에서 관리합니다. [WorkshopPlayer.cs](Assets/Scripts/WorkshopPlayer.cs)는 이동과 조준을, [WorkshopCell.cs](Assets/Scripts/WorkshopCell.cs)는 하나의 셀을 손과 장치 사이에서 옮기는 일을 맡습니다.
 - 구역별 장치 동작은 [ServiceWing.cs](Assets/Scripts/ServiceWing.cs), [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs), [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs), [LoadTesting.cs](Assets/Scripts/LoadTesting.cs), [LogisticsRail.cs](Assets/Scripts/LogisticsRail.cs)에서 볼 수 있습니다.
+
+[SortingYard.cs](Assets/Scripts/SortingYard.cs)는 운반대가 정차한 위치와 연결기 고정 여부를 바탕으로 다리 배치를 결정합니다.
 
 씬은 Unity 기본 도형과 프로젝트에서 만든 머티리얼로 구성했습니다. 저장소를 받은 상태에서 바로 열 수 있습니다.

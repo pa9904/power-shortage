@@ -7,7 +7,7 @@ public sealed class WorkshopStage : MonoBehaviour
     {
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
-        Logistics, LogisticsComplete
+        Logistics, Sorting, LogisticsComplete
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string TimeKey = "Workshop.Seconds";
@@ -48,6 +48,9 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private GameObject logisticsGate;
     [SerializeField] private Transform logisticsStart;
     [SerializeField] private Transform logisticsFinish;
+    [SerializeField] private SortingYard sortingYard;
+    [SerializeField] private Transform sortingStart;
+    [SerializeField] private GameObject sortingGate;
 
     private Checkpoint checkpoint;
     private Transform destination;
@@ -105,6 +108,7 @@ public sealed class WorkshopStage : MonoBehaviour
         testingGate.SetActive(checkpoint < Checkpoint.CircuitTesting);
         loadTestingGate.SetActive(checkpoint < Checkpoint.LoadTesting);
         logisticsGate.SetActive(!InLogistics);
+        sortingGate.SetActive(checkpoint < Checkpoint.Sorting);
         player.MoveTo(checkpoint switch
         {
             Checkpoint.Cargo => cargoStart,
@@ -116,6 +120,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.ReturnLoop => returnLoopStart,
             Checkpoint.Complete => finish,
             Checkpoint.Logistics => logisticsStart,
+            Checkpoint.Sorting => sortingStart,
             Checkpoint.LogisticsComplete => logisticsFinish,
             _ => workshopStart
         });
@@ -127,7 +132,8 @@ public sealed class WorkshopStage : MonoBehaviour
         freightMaintenance.Restore(checkpoint >= Checkpoint.CircuitTesting);
         maintenanceTesting.Restore(cell, checkpoint >= Checkpoint.Isolation, checkpoint >= Checkpoint.LoadTesting);
         loadTesting.Restore(cell, checkpoint >= Checkpoint.ReturnLoop, checkpoint >= Checkpoint.Complete);
-        logisticsRail.Restore(checkpoint == Checkpoint.LogisticsComplete);
+        logisticsRail.Restore(checkpoint >= Checkpoint.Sorting);
+        sortingYard.Restore(checkpoint == Checkpoint.LogisticsComplete);
         feedback = checkpoint switch
         {
             Checkpoint.Cargo => "레일의 목적지를 정하고 셀을 검사대로 보내세요.",
@@ -138,6 +144,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.LoadTesting => "부하 시험반을 켜세요. 세 회로가 5 kW를 나눠 씁니다.",
             Checkpoint.ReturnLoop => "북쪽 소켓에 셀을 꽂고 복귀 회로를 점검하세요.",
             Checkpoint.Logistics => "셔틀에 셀을 실으세요. 인도대에서 꺼내려면 검사를 거쳐야 합니다.",
+            Checkpoint.Sorting => "셀을 보낸 쪽의 다리에 전력이 들어옵니다. 서쪽 연결기와 동쪽 출고대를 확인하세요.",
             _ => "받침대에서 셀을 집으세요."
         };
         Physics.SyncTransforms();
@@ -253,6 +260,12 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.LogisticsExit:
                 if (checkpoint != Checkpoint.Logistics || !logisticsRail.Inspected || !HasCell)
                     return Report(false, "검사를 마친 셀을 이 단말로 가져오세요.");
+                sortingGate.SetActive(false);
+                Save(Checkpoint.Sorting);
+                return Report(true, "화물 분류장 진입 지점을 저장했습니다. 셀을 보낸 쪽의 다리가 펼쳐집니다.");
+            case WorkshopDevice.Action.SortExit:
+                if (checkpoint != Checkpoint.Sorting || !sortingYard.Released || !HasCell)
+                    return Report(false, "동쪽 출고대에서 셀을 회수해 가져오세요.");
                 Save(Checkpoint.LogisticsComplete);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -284,7 +297,13 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = loadTesting.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.Logistics && action >= WorkshopDevice.Action.LogisticsLoad)
+                if (checkpoint == Checkpoint.Sorting && action >= WorkshopDevice.Action.SortWest)
+                {
+                    var result = sortingYard.Use(action, cell, hand);
+                    return Report(result.accepted, result.message);
+                }
+                if (checkpoint == Checkpoint.Logistics && action >= WorkshopDevice.Action.LogisticsLoad
+                    && action < WorkshopDevice.Action.SortWest)
                 {
                     var result = logisticsRail.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
@@ -405,7 +424,7 @@ public sealed class WorkshopStage : MonoBehaviour
         }
         else
         {
-            GUILayout.Label(InLogistics ? "물류 구역 첫 검사 완료" : "정비동 완료");
+            GUILayout.Label(InLogistics ? "화물 분류장 완료" : "정비동 완료");
             if (InLogistics)
                 GUILayout.Label($"1스테이지  {FormatTime(maintenanceSeconds)}");
             GUILayout.Label($"{(InLogistics ? 2 : 1)}스테이지  {FormatTime(seconds)}");

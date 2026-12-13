@@ -11,7 +11,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         IsolationSocket, IsolationCycle, IsolationRelease, MaintenanceExit,
         LoadSocket, LoadAccess, LoadExhaust, LoadTransfer, LoadPurge, LoadClearance, LoadExit,
         ReturnSocket, ReturnArm, ReturnVerify,
-        LogisticsLoad, LogisticsSend, LogisticsRecall, LogisticsInspect, LogisticsReceive, LogisticsExit
+        LogisticsLoad, LogisticsSend, LogisticsRecall, LogisticsInspect, LogisticsReceive, LogisticsExit,
+        SortWest, SortEast, SortRecall, SortLink, SortRelease, SortExit
     }
 
     [SerializeField] private Action action;
