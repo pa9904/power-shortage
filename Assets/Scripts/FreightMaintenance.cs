@@ -43,39 +43,39 @@ public sealed class FreightMaintenance : MonoBehaviour
         {
             case WorkshopDevice.Action.AnnexSocket:
                 if (moving)
-                    return (false, "Wait for the freight deck to dock.");
+                    return (false, "화물대가 멈출 때까지 기다리세요.");
                 if (cell.transform.parent == cellSocket)
                 {
                     cell.Attach(hand);
-                    return (true, "Cell recovered from the freight deck.");
+                    return (true, "화물대에서 셀을 회수했습니다.");
                 }
                 if (cell.transform.parent != hand)
-                    return (false, "Bring the cell to the freight deck.");
+                    return (false, "화물대에 셀을 가져오세요.");
                 cell.Attach(cellSocket);
-                return (true, "Cell secured in the freight dock.");
+                return (true, "화물대에 셀을 장착했습니다.");
             case WorkshopDevice.Action.AnnexToMiddle:
                 if (cell.transform.parent != cellSocket)
-                    return (false, "Load the cell on the freight deck first.");
-                return MoveTo(Dock.Middle, player, "Freight deck heading to the middle crossing.");
+                    return (false, "먼저 화물대에 셀을 장착하세요.");
+                return MoveTo(Dock.Middle, player, "화물대가 중앙 정차점으로 이동합니다.");
             case WorkshopDevice.Action.AnnexTrack:
                 trackReleased = true;
                 trackLamp.SetActive(true);
-                return (true, "Final track released. Keep a personnel route open before dispatching the freight deck.");
+                return (true, "마지막 선로가 열렸습니다. 발송 전에 사람이 지나갈 길을 확보하세요.");
             case WorkshopDevice.Action.AnnexWalkway:
                 walkwayReleased = true;
                 personnelGate.SetActive(false);
                 walkwayLamp.SetActive(true);
-                return (true, "West walkway open. Cross the middle deck to the dispatch station.");
+                return (true, "서쪽 통로가 열렸습니다. 중앙 화물대를 건너 발송대로 가세요.");
             case WorkshopDevice.Action.AnnexToExit:
                 if (!trackReleased)
-                    return (false, "Release the final track at the west service desk first.");
+                    return (false, "서쪽 점검대에서 마지막 선로부터 여세요.");
                 if (cell.transform.parent != cellSocket)
-                    return (false, "Secure the cell in the freight dock before dispatch.");
+                    return (false, "발송하려면 화물대에 셀을 장착하세요.");
                 return MoveTo(Dock.Exit, player, walkwayReleased
-                    ? "Cell heading to the exit. Follow the green arrows through the west walkway."
-                    : "Cell heading to the exit. If the personnel route is closed, recall the deck here.");
+                    ? "셀이 출구로 이동합니다. 녹색 화살표를 따라 서쪽 통로로 가세요."
+                    : "셀이 출구로 이동합니다. 통로가 닫혀 있다면 여기서 화물대를 다시 부르세요.");
             case WorkshopDevice.Action.AnnexRecall:
-                return MoveTo(Dock.Middle, player, "Freight deck recalled. Use it to reach the east walkway release.");
+                return MoveTo(Dock.Middle, player, "화물대를 다시 불렀습니다. 건너편 동쪽에서 통로를 열 수 있습니다.");
             default:
                 return (false, string.Empty);
         }
@@ -96,13 +96,13 @@ public sealed class FreightMaintenance : MonoBehaviour
     private (bool accepted, string message) MoveTo(Dock next, WorkshopPlayer player, string message)
     {
         if (moving)
-            return (false, "Wait for the freight deck to dock.");
+            return (false, "화물대가 멈출 때까지 기다리세요.");
         if (dock == next)
-            return (false, "The freight deck is already docked here.");
+            return (false, "화물대가 이미 이곳에 있습니다.");
         var feet = player.transform.position;
         var bounds = deck.bounds;
         if (feet.x >= bounds.min.x && feet.x <= bounds.max.x && feet.z >= bounds.min.z && feet.z <= bounds.max.z)
-            return (false, "Step off the freight deck before dispatch.");
+            return (false, "화물대에서 내려온 뒤 발송하세요.");
 
         target = next;
         moving = true;

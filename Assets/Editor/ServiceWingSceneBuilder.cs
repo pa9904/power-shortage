@@ -36,11 +36,11 @@ internal static class ServiceWingSceneBuilder
         Piece("Bridge Right Rail", 1.17f, .48f, 46.9f, .12f, .96f, 5.35f, blue).transform.SetParent(deck, true);
         deck.localScale = new Vector3(1, 1, .04f);
 
-        var feed = Control("Wiring Feed Socket", -1.62f, 1.27f, 37.55f, blue, WorkshopDevice.Action.WingSocket, "Wiring feed socket");
-        Control("Wiring Feed Selector", 1.62f, 1.25f, 37.55f, green, WorkshopDevice.Action.WingRoute, "Switch service / bridge feed");
-        Control("Wiring Bridge Relay", 3.88f, 1.25f, 42.80f, amber, WorkshopDevice.Action.WingRelay, "Arm bridge relay");
-        Control("Wiring Bridge Catch", -2.64f, 1.26f, 51.20f, green, WorkshopDevice.Action.WingCatch, "Lock bridge in place");
-        Control("Wiring Exit Terminal", 0, 1.26f, 58.60f, green, WorkshopDevice.Action.WingExit, "Complete maintenance wing");
+        var feed = Control("Wiring Feed Socket", -1.62f, 1.27f, 37.55f, blue, WorkshopDevice.Action.WingSocket, "배선 전원 소켓");
+        Control("Wiring Feed Selector", 1.62f, 1.25f, 37.55f, green, WorkshopDevice.Action.WingRoute, "점검실과 교량 전력 전환");
+        Control("Wiring Bridge Relay", 3.88f, 1.25f, 42.80f, amber, WorkshopDevice.Action.WingRelay, "교량 릴레이 연결");
+        Control("Wiring Bridge Catch", -2.64f, 1.26f, 51.20f, green, WorkshopDevice.Action.WingCatch, "교량 고정");
+        Control("Wiring Exit Terminal", 0, 1.26f, 58.60f, green, WorkshopDevice.Action.WingExit, "화물 정비장 열기");
         var socket = Marker("Wiring Cell Mount", -1.62f, 1.27f, 37.25f);
         socket.SetParent(feed.transform, true);
         var inputLamp = Lamp("Wiring Input Live", -1.62f, 1.76f, 37.55f, green);

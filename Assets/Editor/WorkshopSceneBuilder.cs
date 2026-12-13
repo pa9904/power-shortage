@@ -46,11 +46,11 @@ public static class WorkshopSceneBuilder
         Block("Workshop Header", -1.6f, 3.13f, 5.5f, 6.8f, 1.34f, .28f, steel);
         var shutter = Block("Powered Shutter", 0, 1.25f, 5.5f, 2.6f, 2.5f, .24f, blue);
         var serviceGate = Block("Workshop Service Gate", -3.5f, 1.25f, 5.5f, 2, 2.5f, .24f, concrete);
-        var power = Device("Shutter Socket", 1.82f, 1.28f, 2.7f, blue, WorkshopDevice.Action.Power, "Shutter socket");
+        var power = Device("Shutter Socket", 1.82f, 1.28f, 2.7f, blue, WorkshopDevice.Action.Power, "셔터 소켓");
         var socket = Marker("Shutter Mount", 1.82f, 1.28f, 2.45f);
         socket.SetParent(power.transform, true);
-        Device("Service Release", -4.25f, 1.25f, 7.45f, mint, WorkshopDevice.Action.Release, "Release service gate");
-        Device("Workshop Terminal", 1.92f, 1.27f, 12.25f, mint, WorkshopDevice.Action.WorkshopExit, "Open freight hall");
+        Device("Service Release", -4.25f, 1.25f, 7.45f, mint, WorkshopDevice.Action.Release, "정비 통로 열기");
+        Device("Workshop Terminal", 1.92f, 1.27f, 12.25f, mint, WorkshopDevice.Action.WorkshopExit, "화물 검사실 열기");
         Block("Freight Entrance West", -3.2f, 1.9f, 13.8f, 3.6f, 3.8f, .25f, steel);
         Block("Freight Entrance East", 3.2f, 1.9f, 13.8f, 3.6f, 3.8f, .25f, steel);
         var freightGate = Block("Freight Hall Gate", 0, 1.25f, 13.8f, 2.8f, 2.5f, .24f, steel);
@@ -62,9 +62,9 @@ public static class WorkshopSceneBuilder
         Block("Catwalk East Rail", 4.42f, .5f, 23.75f, .12f, 1, 4.6f, steel);
         Block("Near Pit Barrier", -.97f, .62f, 21.48f, 6.1f, 1.24f, .16f, steel);
         Block("Far Pit Barrier", -.97f, .62f, 26.02f, 6.1f, 1.24f, .16f, steel);
-        Device("Rail Switch", .15f, 1.25f, 17.1f, mint, WorkshopDevice.Action.Route, "Switch rail destination");
-        Device("Loading Tray", -2.4f, .9f, 18.5f, blue, WorkshopDevice.Action.Send, "Load cell onto rail");
-        Device("Inspection Terminal", .2f, 1.26f, 32.45f, mint, WorkshopDevice.Action.CargoExit, "Complete inspection");
+        Device("Rail Switch", .15f, 1.25f, 17.1f, mint, WorkshopDevice.Action.Route, "레일 목적지 전환");
+        Device("Loading Tray", -2.4f, .9f, 18.5f, blue, WorkshopDevice.Action.Send, "레일에 셀 싣기");
+        Device("Inspection Terminal", .2f, 1.26f, 32.45f, mint, WorkshopDevice.Action.CargoExit, "검사 완료");
         var launch = Marker("Cargo Launch", -2.4f, 1.12f, 19.0f);
         var carrier = Marker("Cargo Carrier", -2.4f, 1.12f, 19.0f);
         var near = Marker("Return Receiver", -4.0f, 1.07f, 20.0f);

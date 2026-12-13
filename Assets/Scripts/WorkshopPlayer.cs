@@ -57,7 +57,7 @@ public sealed class WorkshopPlayer : MonoBehaviour
         var device = hit.collider.GetComponentInParent<WorkshopDevice>();
         if (device != null)
             return device.Label;
-        return hit.collider.GetComponentInParent<WorkshopCell>() != null ? "Pick up cell" : null;
+        return hit.collider.GetComponentInParent<WorkshopCell>() != null ? "셀 집기" : null;
     }
 
     private bool TryTarget(out RaycastHit hit) =>

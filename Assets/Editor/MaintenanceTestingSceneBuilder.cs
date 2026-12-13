@@ -28,17 +28,17 @@ internal static class MaintenanceTestingSceneBuilder
         Piece("East Bay End", 3.2f, 1.9f, 105, 3.6f, 3.8f, .24f, steel);
         var clearance = Gate("Clearance Door", 0, 105, 2.6f, amber);
 
-        Control("Test Feed Socket", -.95f, 1.23f, 93, blue, WorkshopDevice.Action.TestFeed, "Test board socket");
-        Control("Test Feed Selector", .95f, 1.23f, 93, amber, WorkshopDevice.Action.TestSelect, "Switch west / east feed");
-        Control("West Reference Tester", -3.25f, 1.23f, 103.55f, green, WorkshopDevice.Action.TestWest, "Log reference test");
-        Control("East Load Tester", 3.25f, 1.23f, 103.55f, green, WorkshopDevice.Action.TestEast, "Log load test");
-        Control("Test Clearance Desk", .84f, 1.23f, 106.0f, green, WorkshopDevice.Action.TestExit, "Clear isolation access");
+        Control("Test Feed Socket", -.95f, 1.23f, 93, blue, WorkshopDevice.Action.TestFeed, "시험반 소켓");
+        Control("Test Feed Selector", .95f, 1.23f, 93, amber, WorkshopDevice.Action.TestSelect, "서쪽과 동쪽 전력 전환");
+        Control("West Reference Tester", -3.25f, 1.23f, 103.55f, green, WorkshopDevice.Action.TestWest, "기준값 기록");
+        Control("East Load Tester", 3.25f, 1.23f, 103.55f, green, WorkshopDevice.Action.TestEast, "부하 시험");
+        Control("Test Clearance Desk", .84f, 1.23f, 106.0f, green, WorkshopDevice.Action.TestExit, "격리 반출실 진입");
         var westLamp = Strip("Reference Logged", -3.18f, 2.82f, 97.81f, .46f, .18f, .10f, green);
         var eastLamp = Strip("Load Logged", 3.18f, 2.82f, 97.81f, .46f, .18f, .10f, green);
-        Sign("CIRCUIT TESTING", 0, 3.02f, 88.82f, 2.65f);
-        Sign("WEST / REFERENCE", -3.18f, 3.10f, 97.8f, 2.25f);
-        Sign("EAST / LOAD", 3.18f, 3.10f, 97.8f, 2.1f);
-        Sign("CLEARANCE", 0, 2.80f, 104.81f, 1.55f);
+        Sign("회로 시험실", 0, 3.02f, 88.82f, 2.65f);
+        Sign("서쪽 기준 시험", -3.18f, 3.10f, 97.8f, 2.25f);
+        Sign("동쪽 부하 시험", 3.18f, 3.10f, 97.8f, 2.1f);
+        Sign("통과 승인", 0, 2.80f, 104.81f, 1.55f);
         Strip("West Test Lane", -3.18f, .012f, 97, .24f, .02f, 1.45f, blue);
         Strip("East Test Lane", 3.18f, .012f, 97, .24f, .02f, 1.45f, blue);
 
@@ -48,16 +48,16 @@ internal static class MaintenanceTestingSceneBuilder
         var outer = Gate("Airlock Exit Door", 0, 115, 4.1f, blue);
         var southBypass = Gate("Isolation Bypass South", -3.55f, 109, 2.9f, amber);
         var northBypass = Gate("Isolation Bypass North", -3.55f, 115, 2.9f, amber);
-        Control("Airlock Cell Socket", -1.12f, 1.23f, 112.03f, blue, WorkshopDevice.Action.IsolationSocket, "Airlock socket");
-        Control("Airlock Cycle Control", 1.12f, 1.23f, 112.03f, amber, WorkshopDevice.Action.IsolationCycle, "Cycle airlock");
+        Control("Airlock Cell Socket", -1.12f, 1.23f, 112.03f, blue, WorkshopDevice.Action.IsolationSocket, "에어록 소켓");
+        Control("Airlock Cycle Control", 1.12f, 1.23f, 112.03f, amber, WorkshopDevice.Action.IsolationCycle, "에어록 전환");
         Control("Isolation Bypass Release", -3.62f, 1.23f, 117.25f, amber,
-            WorkshopDevice.Action.IsolationRelease, "Release side bypass");
+            WorkshopDevice.Action.IsolationRelease, "정비 우회로 열기");
         Control("Maintenance Exit Terminal", 1.65f, 1.23f, 119.92f, green,
-            WorkshopDevice.Action.MaintenanceExit, "Open load testing");
-        Sign("ISOLATION AIRLOCK", 0, 2.80f, 108.8f, 2.65f);
-        Sign("SERVICE BYPASS", -3.55f, 2.80f, 108.8f, 2.35f);
-        Sign("BYPASS RELEASE", -3.62f, 1.75f, 117.25f, 1.7f);
-        Sign("LOAD TESTING", 1.65f, 1.77f, 119.92f, 1.45f);
+            WorkshopDevice.Action.MaintenanceExit, "부하 검수실 열기");
+        Sign("격리 에어록", 0, 2.80f, 108.8f, 2.65f);
+        Sign("정비 우회로", -3.55f, 2.80f, 108.8f, 2.35f);
+        Sign("우회로 개방", -3.62f, 1.75f, 117.25f, 1.7f);
+        Sign("부하 검수실", 1.65f, 1.77f, 119.92f, 1.45f);
         Strip("Bypass Lane", -3.58f, .012f, 112.3f, .28f, .02f, 10.0f, amber);
 
         var testing = root.gameObject.AddComponent<MaintenanceTesting>();

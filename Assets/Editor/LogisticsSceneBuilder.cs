@@ -36,22 +36,22 @@ internal static class LogisticsSceneBuilder
         var socket = Marker("Logistics Cell Mount", -2.32f, .98f, 153.75f);
         socket.SetParent(shuttle, true);
 
-        Control("Logistics Tray Control", -2.32f, 152.73f, blue, WorkshopDevice.Action.LogisticsLoad, "Load the cell");
-        Control("Logistics Direct Send", -.24f, 152.73f, green, WorkshopDevice.Action.LogisticsSend, "Send to delivery");
-        Control("Logistics Call Shuttle", 4.50f, 159.45f, blue, WorkshopDevice.Action.LogisticsRecall, "Call to inspection");
-        Control("Logistics Scan Control", 4.50f, 160.65f, amber, WorkshopDevice.Action.LogisticsInspect, "Scan the cell");
-        Control("Logistics Forward Control", 4.50f, 161.85f, green, WorkshopDevice.Action.LogisticsSend, "Send to delivery");
-        Control("Logistics Release Control", -2.32f, 169.34f, green, WorkshopDevice.Action.LogisticsReceive, "Release inspected cell");
-        Control("Logistics Terminal", .4f, 173.45f, green, WorkshopDevice.Action.LogisticsExit, "Complete logistics intro");
+        Control("Logistics Tray Control", -2.32f, 152.73f, blue, WorkshopDevice.Action.LogisticsLoad, "셀 싣기");
+        Control("Logistics Direct Send", -.24f, 152.73f, green, WorkshopDevice.Action.LogisticsSend, "인도대로 발송");
+        Control("Logistics Call Shuttle", 4.50f, 159.45f, blue, WorkshopDevice.Action.LogisticsRecall, "검사대로 호출");
+        Control("Logistics Scan Control", 4.50f, 160.65f, amber, WorkshopDevice.Action.LogisticsInspect, "셀 검사");
+        Control("Logistics Forward Control", 4.50f, 161.85f, green, WorkshopDevice.Action.LogisticsSend, "인도대로 발송");
+        Control("Logistics Release Control", -2.32f, 169.34f, green, WorkshopDevice.Action.LogisticsReceive, "검사한 셀 회수");
+        Control("Logistics Terminal", .4f, 173.45f, green, WorkshopDevice.Action.LogisticsExit, "물류 구역 첫 검사 완료");
         var lamp = Strip("Inspection Accepted Lamp", -2.32f, 1.02f, 161.31f, .46f, .15f, .14f, green);
         lamp.SetActive(false);
-        Sign("LOGISTICS", 0, 3.02f, 147.82f, 2.1f);
-        Sign("LOADING", -2.32f, 1.77f, 152.73f, 1.12f);
-        Sign("SEND", -.24f, 1.77f, 152.73f, .85f);
-        Sign("CALL", 4.50f, 1.74f, 159.45f, .70f, 60);
-        Sign("SCAN", 4.50f, 1.74f, 160.65f, .70f, 60);
-        Sign("SEND", 4.50f, 1.74f, 161.85f, .70f, 60);
-        Sign("DELIVERY", -2.32f, 1.77f, 169.34f, 1.12f);
+        Sign("물류 구역", 0, 3.02f, 147.82f, 2.1f);
+        Sign("적재대", -2.32f, 1.77f, 152.73f, 1.12f);
+        Sign("발송", -.24f, 1.77f, 152.73f, .85f);
+        Sign("호출", 4.50f, 1.74f, 159.45f, .70f, 60);
+        Sign("검사", 4.50f, 1.74f, 160.65f, .70f, 60);
+        Sign("발송", 4.50f, 1.74f, 161.85f, .70f, 60);
+        Sign("인도대", -2.32f, 1.77f, 169.34f, 1.12f);
 
         var rail = root.gameObject.AddComponent<LogisticsRail>();
         Set(rail, "shuttle", shuttle);

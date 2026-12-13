@@ -29,51 +29,51 @@ public sealed class MaintenanceTesting : MonoBehaviour
         {
             case WorkshopDevice.Action.TestFeed:
                 if (!Exchange(cell, hand, testSocket))
-                    return (false, "Bring the cell to the test board.");
-                message = cell.transform.parent == hand ? "Cell recovered. Inspection records are retained." : FeedMessage();
+                    return (false, "시험반에 셀을 가져오세요.");
+                message = cell.transform.parent == hand ? "셀을 회수했습니다. 시험 기록은 유지됩니다." : FeedMessage();
                 break;
             case WorkshopDevice.Action.TestSelect:
                 if (cell.transform.parent != testSocket)
-                    return (false, "Power the test board before switching the feed.");
+                    return (false, "전력을 전환하려면 먼저 시험반에 셀을 꽂으세요.");
                 eastSelected = !eastSelected;
                 message = FeedMessage();
                 break;
             case WorkshopDevice.Action.TestWest:
                 if (westDoor.activeSelf)
-                    return (false, "Power the west bay to run the reference test.");
+                    return (false, "기준값을 측정하려면 서쪽 시험실에 전력을 공급하세요.");
                 westTested = true;
-                message = Tested ? "Both tests logged. Recover the cell and pass the clearance desk."
-                    : "Reference logged. Switch the feed to run the east load test.";
+                message = Tested ? "두 시험을 마쳤습니다. 셀을 회수해 중앙 통로의 단말로 가세요."
+                    : "기준값을 기록했습니다. 동쪽으로 전력을 돌려 부하를 시험하세요.";
                 break;
             case WorkshopDevice.Action.TestEast:
                 if (eastDoor.activeSelf)
-                    return (false, "Power the east bay to run the load test.");
+                    return (false, "부하를 시험하려면 동쪽 시험실에 전력을 공급하세요.");
                 if (!westTested)
-                    return (false, "No reference reading. Run the west bay test first.");
+                    return (false, "기준값이 없습니다. 먼저 서쪽 시험실에서 측정하세요.");
                 eastTested = true;
-                message = "Both tests logged. Recover the cell and pass the clearance desk.";
+                message = "두 시험을 마쳤습니다. 셀을 회수해 중앙 통로의 단말로 가세요.";
                 break;
             case WorkshopDevice.Action.IsolationSocket:
                 if (!Exchange(cell, hand, isolationSocket))
-                    return (false, "Bring the cell into the airlock.");
+                    return (false, "에어록 안으로 셀을 가져오세요.");
                 if (cell.transform.parent == hand)
                 {
                     exitSide = false;
-                    message = BypassReleased ? "Airlock returned to ENTRY. Take the side bypass with the cell."
-                        : "Airlock returned to ENTRY. Leave the cell installed to cycle to EXIT.";
+                    message = BypassReleased ? "에어록 입구가 열렸습니다. 셀을 들고 옆 우회로로 가세요."
+                        : "에어록 입구가 열렸습니다. 셀을 꽂아 둬야 출구를 열 수 있습니다.";
                 }
                 else
-                    message = "Airlock powered. Cycle to EXIT from inside the chamber.";
+                    message = "에어록에 전력이 들어왔습니다. 안에서 출구 쪽으로 전환하세요.";
                 break;
             case WorkshopDevice.Action.IsolationCycle:
                 if (cell.transform.parent != isolationSocket)
-                    return (false, "The airlock needs the cell to cycle.");
+                    return (false, "에어록을 전환하려면 셀이 필요합니다.");
                 exitSide = !exitSide;
-                message = exitSide ? "EXIT open. ENTRY is sealed." : "ENTRY open. EXIT is sealed.";
+                message = exitSide ? "출구가 열리고 입구가 닫혔습니다." : "입구가 열리고 출구가 닫혔습니다.";
                 break;
             case WorkshopDevice.Action.IsolationRelease:
                 BypassReleased = true;
-                message = "Side bypass released. Return into the airlock and recover the cell.";
+                message = "우회로가 열렸습니다. 에어록으로 돌아가 셀을 회수하세요.";
                 break;
             default:
                 return (false, string.Empty);
@@ -113,8 +113,8 @@ public sealed class MaintenanceTesting : MonoBehaviour
         northBypassDoor.SetActive(!BypassReleased);
     }
 
-    private string FeedMessage() => eastSelected ? "Feed: EAST LOAD. West bay is isolated."
-        : "Feed: WEST REFERENCE. East bay is isolated.";
+    private string FeedMessage() => eastSelected ? "동쪽 부하 시험실에만 전력이 들어옵니다."
+        : "서쪽 기준 시험실에만 전력이 들어옵니다.";
 
     private static bool Exchange(WorkshopCell cell, Transform hand, Transform socket)
     {

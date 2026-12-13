@@ -32,36 +32,36 @@ public sealed class LogisticsRail : MonoBehaviour
     internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
     {
         if (inTransit)
-            return (false, "Wait for the shuttle to dock.");
+            return (false, "셔틀이 멈출 때까지 기다리세요.");
         if (action == WorkshopDevice.Action.LogisticsLoad)
         {
             if (dock != Dock.Loading || cell.transform.parent != hand)
-                return (false, "Bring the cell to the shuttle at loading.");
+                return (false, "적재대에 있는 셔틀로 셀을 가져오세요.");
             cell.Attach(socket);
-            return (true, "Cell loaded. Walk to the inspection station or dispatch the shuttle.");
+            return (true, "셀을 실었습니다. 검사대로 이동하거나 셔틀을 발송하세요.");
         }
         if (cell.transform.parent != socket)
-            return (false, "The shuttle needs a cell.");
+            return (false, "셔틀에 셀을 실으세요.");
 
         switch (action)
         {
             case WorkshopDevice.Action.LogisticsSend:
-                return Dispatch(Dock.Delivery, "Shuttle on its way to delivery.");
+                return Dispatch(Dock.Delivery, "셔틀이 인도대로 이동합니다.");
             case WorkshopDevice.Action.LogisticsRecall:
-                return Dispatch(Dock.Inspection, "Routing shuttle to the inspection stop.");
+                return Dispatch(Dock.Inspection, "셔틀이 검사대로 이동합니다.");
             case WorkshopDevice.Action.LogisticsInspect:
                 if (dock != Dock.Inspection)
-                    return (false, "Call the shuttle to this stop before scanning.");
+                    return (false, "검사하려면 셔틀을 이곳으로 부르세요.");
                 Inspected = true;
                 inspectionLamp.SetActive(true);
-                return (true, "Inspection recorded. Dispatch the shuttle to delivery.");
+                return (true, "검사 완료. 셔틀을 인도대로 보내세요.");
             case WorkshopDevice.Action.LogisticsReceive:
                 if (dock != Dock.Delivery)
-                    return (false, "Dispatch the shuttle to delivery first.");
+                    return (false, "먼저 셔틀을 인도대로 보내세요.");
                 if (!Inspected)
-                    return (false, "Release blocked. Return to the inspection station and call the shuttle back.");
+                    return (false, "미검사 셀은 꺼낼 수 없습니다. 검사대로 돌아가 셔틀을 다시 부르세요.");
                 cell.Attach(hand);
-                return (true, "Inspected cell released. Bring it to the exit terminal.");
+                return (true, "검사를 마친 셀을 회수했습니다. 출구 단말로 가져가세요.");
             default:
                 return (false, string.Empty);
         }
@@ -79,7 +79,7 @@ public sealed class LogisticsRail : MonoBehaviour
     private (bool accepted, string message) Dispatch(Dock next, string message)
     {
         if (dock == next)
-            return (false, "The shuttle is already at that stop.");
+            return (false, "셔틀이 이미 해당 위치에 있습니다.");
         destination = next;
         inTransit = true;
         return (true, message);
