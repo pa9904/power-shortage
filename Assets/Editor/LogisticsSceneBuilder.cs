@@ -72,7 +72,10 @@ internal static class LogisticsSceneBuilder
         Piece("Sorting Pit", 0, -3.6f, 190, 10, .3f, 14, steel);
         Piece("Sorting West Wall", -5, 1.9f, 188, .25f, 3.8f, 26, steel);
         Piece("Sorting East Wall", 5, 1.9f, 188, .25f, 3.8f, 26, steel);
-        Piece("Sorting End Wall", 0, 1.9f, 201, 10, 3.8f, .25f, steel);
+        Piece("Cross Entry West", -3.2f, 1.9f, 201, 3.6f, 3.8f, .25f, steel);
+        Piece("Cross Entry East", 3.2f, 1.9f, 201, 3.6f, 3.8f, .25f, steel);
+        Piece("Cross Header", 0, 3.1f, 201, 2.8f, 1.4f, .25f, steel);
+        Set(stage, "crossGate", Piece("Cross Gate", 0, 1.25f, 201, 2.8f, 2.5f, .25f, steel));
         Piece("Sorting West Platform", -3.2f, -.15f, 193.5f, 3.6f, .3f, 7, floor);
         Piece("Sorting East Platform", 3.2f, -.15f, 193.5f, 3.6f, .3f, 7, floor);
         Piece("Sorting West End", -3.2f, 1.9f, 197, 3.6f, 3.8f, .25f, steel);
@@ -88,7 +91,7 @@ internal static class LogisticsSceneBuilder
         Control("Sort Recall", 0, 180, amber, WorkshopDevice.Action.SortRecall, "셀 반송");
         Control("Sort Link", -3.85f, 195.58f, amber, WorkshopDevice.Action.SortLink, "연결교 고정");
         Control("Sort Release", 3.85f, 195.58f, green, WorkshopDevice.Action.SortRelease, "출고 셀 회수");
-        Control("Sort Terminal", 1, 199.9f, green, WorkshopDevice.Action.SortExit, "화물 분류장 완료");
+        Control("Sort Terminal", 1, 199.9f, green, WorkshopDevice.Action.SortExit, "교차 이송실 열기");
         Sign("화물 분류장", 0, 3, 174.81f, 2.2f);
         Sign("서쪽 발송", -2.1f, 1.75f, 180, 1.48f);
         Sign("반송", 0, 1.75f, 180, .95f);
@@ -111,7 +114,57 @@ internal static class LogisticsSceneBuilder
         }
         Set(stage, "sortingYard", yard);
         Set(stage, "sortingStart", Marker("Sorting Spawn", 0, .04f, 176.35f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 1, .04f, 198.85f));
+        var transfer = new GameObject("Cross Transfer").AddComponent<CrossTransfer>();
+        root = transfer.transform;
+        Piece("Cross Entry Floor", 0, -.15f, 205, 10, .3f, 8, floor);
+        Piece("Cross Pit", 0, -3.55f, 218, 10, .3f, 18, steel);
+        Piece("Cross West Wall", -5, 1.9f, 217, .25f, 3.8f, 32, steel);
+        Piece("Cross East Wall", 5, 1.9f, 217, .25f, 3.8f, 32, steel);
+        Piece("Cross North Wall", 0, 1.9f, 233, 10, 3.8f, .25f, steel);
+        Piece("Cross Receiving Floor", 0, -.15f, 230, 10, .3f, 6, floor);
+        Piece("Cross South Barrier", 0, .48f, 208.9f, 5.4f, .96f, .15f, steel);
+        Piece("Cross North Barrier", -1.15f, .48f, 227.1f, 7.7f, .96f, .15f, steel);
+        Set(transfer, "link", Piece("Cross Center Span", 0, -.13f, 218, 3.42f, .26f, 2.2f, green));
+        Set(transfer, "outbound", Piece("Cross Exit Span", 3.75f, -.13f, 224, 2.1f, .26f, 6.02f, green));
+        var hub = Marker("Cross Origin", 0, 1.12f, 208);
+        var tray = Marker("Cross Carrier", 0, 1.12f, 208);
+        Strip("Cross Tray", 0, .85f, 208, .86f, .14f, .76f, amber).transform.SetParent(tray, true);
+        Set(transfer, "hub", hub);
+        Set(transfer, "tray", tray);
+        Set(transfer, "receiver", Marker("Cross Receiver", 0, 1.12f, 228.55f));
+        foreach (int side in new[] { -1, 1 })
+        {
+            bool left = side < 0;
+            string key = left ? "west" : "east";
+            string direction = left ? "서쪽" : "동쪽";
+            Piece(key + " Inspection Island", side * 3.35f, -.15f, 218, 3.3f, .3f, 6, floor);
+            Set(transfer, key + "Bridge", Piece(key + " Approach", side * 3.75f, -.13f, 212, 2.1f, .26f, 6.02f, blue));
+            var stop = Marker(key + " Cross Stop", side * 1.12f, 1.12f, 215.55f);
+            Set(transfer, key, stop);
+            var beam = Strip(key + " Branch", side * .56f, .69f, 211.775f, .18f, .14f, (stop.position - hub.position).magnitude, steel);
+            beam.transform.rotation = Quaternion.LookRotation(stop.position - hub.position);
+            Control(key + " Dispatch", side * 1.58f, 206, blue,
+                left ? WorkshopDevice.Action.CrossWest : WorkshopDevice.Action.CrossEast, direction + "으로 이송");
+            Control(key + " Switch", side * 4.42f, 216.45f, blue,
+                left ? WorkshopDevice.Action.CrossSwapWest : WorkshopDevice.Action.CrossSwapEast,
+                left ? "입구와 동쪽 사이 이송" : "입구와 서쪽 사이 이송");
+            Control(key + " Verify", side * 4.42f, 219.48f, amber,
+                left ? WorkshopDevice.Action.CrossCheckWest : WorkshopDevice.Action.CrossCheckEast, direction + " 검수");
+            var checkLamp = Strip(key + " Verification Lamp", side * 4.42f, 1.54f, 219.48f, .48f, .13f, .16f, green);
+            Set(transfer, key + "Lamp", checkLamp);
+            Sign(direction + " 발송", side * 1.58f, 1.76f, 206, 1.6f);
+            Sign(left ? "입구 ↔ 동쪽" : "입구 ↔ 서쪽", side * 4.42f, 1.76f, 216.45f, 1.7f, side * 55);
+            Sign(direction + " 검수", side * 4.42f, 1.8f, 219.48f, 1.52f, side * 55);
+        }
+        Sign("교차 이송실", 0, 3, 200.82f, 2.1f);
+        Sign("셀이 없는 두 곳만 연결", 0, 2.42f, 208.8f, 3.4f);
+        Control("Cross Out", 2.22f, 220.37f, green, WorkshopDevice.Action.CrossDispatch, "출고대로 이송");
+        Sign("출고", 2.22f, 1.76f, 220.37f, .96f);
+        Control("Cross Collect", 0, 229.37f, blue, WorkshopDevice.Action.CrossCollect, "출고 셀 회수");
+        Control("Cross Terminal", 2.3f, 231.87f, green, WorkshopDevice.Action.CrossExit, "교차 이송실 완료");
+        Set(stage, "crossTransfer", transfer);
+        Set(stage, "crossStart", Marker("Cross Spawn", 0, .04f, 202.55f));
+        Set(stage, "logisticsFinish", Marker("Logistics Finish", 2.3f, .04f, 230.82f));
 
         GameObject Piece(string name, float x, float y, float z, float w, float h, float d, Material material)
         {

@@ -12,7 +12,9 @@ public sealed class WorkshopDevice : MonoBehaviour
         LoadSocket, LoadAccess, LoadExhaust, LoadTransfer, LoadPurge, LoadClearance, LoadExit,
         ReturnSocket, ReturnArm, ReturnVerify,
         LogisticsLoad, LogisticsSend, LogisticsRecall, LogisticsInspect, LogisticsReceive, LogisticsExit,
-        SortWest, SortEast, SortRecall, SortLink, SortRelease, SortExit
+        SortWest, SortEast, SortRecall, SortLink, SortRelease, SortExit,
+        CrossWest, CrossEast, CrossSwapWest, CrossSwapEast, CrossCheckWest, CrossCheckEast,
+        CrossDispatch, CrossCollect, CrossExit
     }
 
     [SerializeField] private Action action;

@@ -2,7 +2,7 @@
 
 정전된 지하 시설을 전력 셀 하나로 빠져나가는 1인칭 퍼즐 게임입니다. 첫 방에서는 셀을 꽂아 셔터를 엽니다. 셀을 빼면 셔터가 다시 닫히지만, 다음 방에도 그 셀이 필요합니다. 셀을 챙겨 나갈 길까지 찾아야 합니다.
 
-정비동 전체와 2스테이지 물류 구역의 셔틀 검사실, 화물 분류장을 플레이할 수 있습니다.
+정비동 전체와 2스테이지 물류 구역의 셔틀 검사실, 화물 분류장, 교차 이송실을 플레이할 수 있습니다.
 
 ## 실행
 
@@ -44,7 +44,9 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 
 **화물 분류장**에서는 셀이 도착한 쪽에 다리가 펼쳐집니다. 서쪽 연결기를 고정하면 다리 배치가 달라져 셀과 사람이 서로 다른 길로 가야 합니다. 잘못 보낸 셀은 입구의 반송 버튼으로 되찾을 수 있습니다.
 
-셔틀 검사실에서 끝나는 버전의 완료 기록은 **이어하기**를 누르면 분류장 입구에서 이어집니다. 두 스테이지의 기록은 각각 유지됩니다.
+**교차 이송실**에서는 입구와 양쪽 검수대 중 셀이 없는 두 곳에만 다리가 놓입니다. 각 검수대는 맞은편에 정차한 셀을 읽습니다. 셀을 옮길 때마다 다음에 어느 쪽으로 건너갈 수 있을지 살펴보세요.
+
+이전 버전의 화물 분류장 완료 기록은 **이어하기**를 누르면 교차 이송실 입구에서 이어집니다. 두 스테이지의 기록은 각각 유지됩니다.
 
 ## 씬과 코드
 
@@ -53,5 +55,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 - 구역별 장치 동작은 [ServiceWing.cs](Assets/Scripts/ServiceWing.cs), [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs), [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs), [LoadTesting.cs](Assets/Scripts/LoadTesting.cs), [LogisticsRail.cs](Assets/Scripts/LogisticsRail.cs)에서 볼 수 있습니다.
 
 [SortingYard.cs](Assets/Scripts/SortingYard.cs)는 운반대가 정차한 위치와 연결기 고정 여부를 바탕으로 다리 배치를 결정합니다.
+
+[CrossTransfer.cs](Assets/Scripts/CrossTransfer.cs)에서는 셀이 이동하는 동안 다리를 걷고, 정차한 위치에 따라 통로를 다시 연결합니다. 양쪽 검수 기록은 셀을 옮겨도 남습니다.
 
 씬은 Unity 기본 도형과 프로젝트에서 만든 머티리얼로 구성했습니다. 저장소를 받은 상태에서 바로 열 수 있습니다.
