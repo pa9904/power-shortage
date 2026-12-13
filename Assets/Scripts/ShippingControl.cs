@@ -1,0 +1,142 @@
+using UnityEngine;
+
+public sealed class ShippingControl : MonoBehaviour
+{
+    internal const string Hint = "출하 제어실에 도착했습니다. 셀 하나로 교량과 셔틀에 전력을 나눠 주세요.";
+    [SerializeField] private Transform tray;
+    [SerializeField] private Transform mount;
+    [SerializeField] private Transform loading;
+    [SerializeField] private Transform middle;
+    [SerializeField] private Transform delivery;
+    [SerializeField] private GameObject bridge;
+    [SerializeField] private GameObject gate;
+    [SerializeField] private GameObject bridgeLight;
+    [SerializeField] private GameObject lockLight;
+    [SerializeField] private GameObject railLight;
+    [SerializeField] private GameObject latchLight;
+
+    private Transform dock;
+    private Transform target;
+    private bool bridgeOn;
+    private bool lockOn;
+    private bool railOn;
+    private bool latched;
+    private bool inspected;
+    internal bool Collected { get; private set; }
+
+    internal void Restore(bool completed)
+    {
+        target = null;
+        dock = completed ? delivery : loading;
+        tray.position = dock.position;
+        bridgeOn = lockOn = railOn = false;
+        latched = inspected = Collected = completed;
+        Apply();
+    }
+
+    private void Update()
+    {
+        if (target == null)
+            return;
+        tray.position = Vector3.MoveTowards(tray.position, target.position, 5.5f * Time.deltaTime);
+        if (tray.position != target.position)
+            return;
+        dock = target;
+        target = null;
+    }
+
+    internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
+    {
+        if (target != null)
+            return (false, "셔틀이 멈춘 뒤 조작하세요.");
+        if (Collected)
+            return (false, "셀을 회수했습니다. 출구 단말로 가세요.");
+        if (action == WorkshopDevice.Action.ShipSocket)
+        {
+            if (dock != loading)
+                return (false, "반송 버튼으로 셔틀을 먼저 불러 주세요.");
+            if (cell.transform.parent == mount)
+            {
+                cell.Attach(hand);
+                bridgeOn = lockOn = railOn = false;
+                Apply();
+                return (true, "셀을 회수했습니다. 전원이 꺼졌습니다.");
+            }
+            if (cell.transform.parent != hand)
+                return (false, "셀을 가져오세요.");
+            cell.Attach(mount);
+            return (true, "셀을 장착했습니다. 세 회로에 최대 5 kW를 배분할 수 있습니다.");
+        }
+        if (cell.transform.parent != mount)
+            return (false, "입구 셔틀에 셀을 먼저 꽂으세요.");
+
+        switch (action)
+        {
+            case WorkshopDevice.Action.ShipBridge:
+            case WorkshopDevice.Action.ShipLockPower:
+            case WorkshopDevice.Action.ShipRail:
+                if (dock != loading)
+                    return (false, "셔틀을 반송한 뒤 전력을 조정하세요.");
+                bool nextBridge = bridgeOn ^ (action == WorkshopDevice.Action.ShipBridge);
+                bool nextLock = lockOn ^ (action == WorkshopDevice.Action.ShipLockPower);
+                bool nextRail = railOn ^ (action == WorkshopDevice.Action.ShipRail);
+                int load = (nextBridge ? 3 : 0) + (nextLock ? 2 : 0) + (nextRail ? 4 : 0);
+                if (load > 5)
+                    return (false, $"필요 전력 {load} kW가 한도 5 kW를 넘습니다. 다른 회로를 끄세요.");
+                bridgeOn = nextBridge;
+                lockOn = nextLock;
+                railOn = nextRail;
+                Apply();
+                return (true, $"사용 전력  {load} / 5 kW");
+            case WorkshopDevice.Action.ShipLock:
+                if (latched)
+                    return (false, "교량이 이미 고정되어 있습니다.");
+                if (!bridgeOn || !lockOn)
+                    return (false, "교량과 고정 장치에 동시에 전력이 필요합니다.");
+                latched = true;
+                Apply();
+                return (true, "교량 고정 완료. 전력을 끊어도 이 길로 건널 수 있습니다.");
+            case WorkshopDevice.Action.ShipSend:
+                if (!railOn || dock != loading)
+                    return (false, "셔틀을 입구에 놓고 선로에 전력을 공급하세요.");
+                target = middle;
+                return (true, "셔틀이 중앙으로 출발합니다. 서쪽 교량이 접혀 있다면 반송하세요.");
+            case WorkshopDevice.Action.ShipRecall:
+                if (dock != middle)
+                    return (false, "중앙에 정차한 셔틀만 반송할 수 있습니다.");
+                target = loading;
+                return (true, "셔틀을 입구로 반송합니다.");
+            case WorkshopDevice.Action.ShipInspect:
+                if (dock != middle || !latched)
+                    return (false, "교량을 고정하고 중앙에 셔틀을 정차시키세요.");
+                inspected = true;
+                Apply();
+                return (true, "출하 검사 완료. 동쪽 통로가 열렸습니다.");
+            case WorkshopDevice.Action.ShipForward:
+                if (!inspected || dock != middle)
+                    return (false, "중앙 셔틀의 출하 검사를 먼저 마치세요.");
+                target = delivery;
+                return (true, "출하 중입니다. 동쪽 통로를 따라가 셀을 회수하세요.");
+            case WorkshopDevice.Action.ShipCollect:
+                if (dock != delivery || !inspected)
+                    return (false, "검사대에서 셔틀을 출하한 뒤 회수하세요.");
+                cell.Attach(hand);
+                railOn = false;
+                Collected = true;
+                Apply();
+                return (true, "셀을 회수했습니다. 출구 단말로 가세요.");
+            default:
+                return (false, string.Empty);
+        }
+    }
+
+    private void Apply()
+    {
+        bridge.SetActive(bridgeOn || latched);
+        bridgeLight.SetActive(bridgeOn);
+        lockLight.SetActive(lockOn);
+        railLight.SetActive(railOn);
+        latchLight.SetActive(latched);
+        gate.SetActive(!inspected);
+    }
+}

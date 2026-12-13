@@ -120,7 +120,10 @@ internal static class LogisticsSceneBuilder
         Piece("Cross Pit", 0, -3.55f, 218, 10, .3f, 18, steel);
         Piece("Cross West Wall", -5, 1.9f, 217, .25f, 3.8f, 32, steel);
         Piece("Cross East Wall", 5, 1.9f, 217, .25f, 3.8f, 32, steel);
-        Piece("Cross North Wall", 0, 1.9f, 233, 10, 3.8f, .25f, steel);
+        Piece("Shipping Entry West", -3.2f, 1.9f, 233, 3.6f, 3.8f, .25f, steel);
+        Piece("Shipping Entry East", 3.2f, 1.9f, 233, 3.6f, 3.8f, .25f, steel);
+        Piece("Shipping Header", 0, 3.1f, 233, 2.8f, 1.4f, .25f, steel);
+        Set(stage, "shippingGate", Piece("Shipping Gate", 0, 1.25f, 233, 2.8f, 2.5f, .25f, steel));
         Piece("Cross Receiving Floor", 0, -.15f, 230, 10, .3f, 6, floor);
         Piece("Cross South Barrier", 0, .48f, 208.9f, 5.4f, .96f, .15f, steel);
         Piece("Cross North Barrier", -1.15f, .48f, 227.1f, 7.7f, .96f, .15f, steel);
@@ -161,10 +164,82 @@ internal static class LogisticsSceneBuilder
         Control("Cross Out", 2.22f, 220.37f, green, WorkshopDevice.Action.CrossDispatch, "출고대로 이송");
         Sign("출고", 2.22f, 1.76f, 220.37f, .96f);
         Control("Cross Collect", 0, 229.37f, blue, WorkshopDevice.Action.CrossCollect, "출고 셀 회수");
-        Control("Cross Terminal", 2.3f, 231.87f, green, WorkshopDevice.Action.CrossExit, "교차 이송실 완료");
+        Control("Cross Terminal", 2.3f, 231.87f, green, WorkshopDevice.Action.CrossExit, "출하 제어실 열기");
         Set(stage, "crossTransfer", transfer);
         Set(stage, "crossStart", Marker("Cross Spawn", 0, .04f, 202.55f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 2.3f, .04f, 230.82f));
+        AddShipping();
+
+        void AddShipping()
+        {
+            var shipping = new GameObject("Shipping Control").AddComponent<ShippingControl>();
+            root = shipping.transform;
+            Piece("Shipping Floor", 0, -.15f, 238, 10, .3f, 10, floor);
+            Piece("Shipping Pit", 0, -3.6f, 252, 10, .3f, 18, steel);
+            Piece("Shipping West Wall", -5, 1.9f, 250, .25f, 3.8f, 34, steel);
+            Piece("Shipping East Wall", 5, 1.9f, 250, .25f, 3.8f, 34, steel);
+            Piece("Shipping End Wall", 0, 1.9f, 267, 10, 3.8f, .25f, steel);
+            Piece("Shipping Landing", 0, -.15f, 264, 10, .3f, 6, floor);
+            Piece("Shipping West Island", -3.2f, -.15f, 252, 3.6f, .3f, 6, floor);
+            Piece("Shipping East Island", 3.2f, -.15f, 252, 3.6f, .3f, 6, floor);
+            Piece("Shipping East Path", 3.75f, -.15f, 258, 2.5f, .3f, 6.04f, floor);
+            Piece("Shipping Path Rail", 2.55f, .5f, 258, .1f, 1, 6, steel);
+            Piece("Shipping West Stop", -3.2f, .5f, 254.95f, 3.6f, 1, .1f, steel);
+            Piece("Shipping East Stop", 3.2f, .5f, 249.05f, 3.6f, 1, .1f, steel);
+            Set(shipping, "bridge", Piece("Shipping Bridge", -3.75f, -.14f, 246, 2.5f, .28f, 6.04f, blue));
+            Set(shipping, "gate", Piece("Shipping Personnel Gate", 3.75f, 1.2f, 255.5f, 2.5f, 2.4f, .2f, blue));
+            Strip("Shipping Route", 3.72f, .014f, 258, .18f, .02f, 7.8f, green);
+            Strip("Shipping Rail", 0, -.48f, 251.5f, .58f, .22f, 21, steel);
+            var deck = Marker("Shipping Deck", 0, 0, 241);
+            deck.SetParent(root, true);
+            Piece("Shipping Carrier", 0, -.14f, 241, 2.86f, .28f, 2.8f, blue).transform.SetParent(deck, true);
+            Piece("Shipping Front Beam", 0, .37f, 239.69f, 2.86f, .74f, .12f, blue).transform.SetParent(deck, true);
+            Piece("Shipping Rear Beam", 0, .37f, 242.31f, 2.86f, .74f, .12f, blue).transform.SetParent(deck, true);
+            Control("Ship Socket", -.62f, 241.76f, blue, WorkshopDevice.Action.ShipSocket, "셔틀 전원 소켓");
+            GameObject.Find("Ship Socket").transform.SetParent(deck, true);
+            GameObject.Find("Ship Socket Stand").transform.SetParent(deck, true);
+            var mount = Marker("Shipping Mount", -.62f, 1.23f, 241.47f);
+            mount.SetParent(deck, true);
+            Set(shipping, "tray", deck);
+            Set(shipping, "mount", mount);
+            Set(shipping, "loading", Marker("Shipping Origin", 0, 0, 241));
+            Set(shipping, "middle", Marker("Shipping Middle", 0, 0, 252));
+            Set(shipping, "delivery", Marker("Shipping Destination", 0, 0, 262.6f));
+            Control("Ship Bridge", -3.6f, 237.6f, blue, WorkshopDevice.Action.ShipBridge, "교량 전력 전환");
+            Control("Ship Lock Power", -1.45f, 237.6f, amber, WorkshopDevice.Action.ShipLockPower, "고정 장치 전력 전환");
+            Control("Ship Rail", 1.45f, 237.6f, blue, WorkshopDevice.Action.ShipRail, "선로 전력 전환");
+            Control("Ship Send", 4.36f, 240, green, WorkshopDevice.Action.ShipSend, "중앙으로 발송");
+            Control("Ship Recall", 4.36f, 242, blue, WorkshopDevice.Action.ShipRecall, "입구로 반송");
+            Control("Ship Latch", -4.28f, 253.74f, amber, WorkshopDevice.Action.ShipLock, "교량 고정");
+            Control("Ship Inspect", 4.36f, 250.32f, amber, WorkshopDevice.Action.ShipInspect, "출하 검사");
+            Control("Ship Forward", 4.36f, 253.53f, green, WorkshopDevice.Action.ShipForward, "북쪽으로 출하");
+            Control("Ship Collect", -2.2f, 263.35f, blue, WorkshopDevice.Action.ShipCollect, "출하 셀 회수");
+            Control("Ship Terminal", 1.95f, 265.78f, green, WorkshopDevice.Action.ShipExit, "출하 제어실 완료");
+            Sign("출하 제어실", 0, 3, 232.82f, 2);
+            Sign("교량 3 kW", -3.6f, 1.83f, 237.6f, 1.66f);
+            Sign("고정 2 kW", -1.45f, 1.83f, 237.6f, 1.66f);
+            Sign("선로 4 kW", 1.45f, 1.83f, 237.6f, 1.66f);
+            Sign("전력 한도 5 kW", 0, 2.47f, 238.3f, 2.3f);
+            Sign("발송", 4.36f, 1.77f, 240, .92f, 55);
+            Sign("반송", 4.36f, 1.77f, 242, .92f, 55);
+            Sign("교량 고정", -4.28f, 1.87f, 253.74f, 1.45f, -45);
+            Sign("검사", 4.36f, 1.77f, 250.32f, 1, 70);
+            Sign("출하", 4.36f, 1.77f, 253.53f, 1, 55);
+            Sign("셀 회수", -2.2f, 1.77f, 263.35f, 1.35f);
+            Set(shipping, "bridgeLight", Lamp("Shipping Bridge Lamp", -3.6f, 237.6f));
+            Set(shipping, "lockLight", Lamp("Shipping Lock Lamp", -1.45f, 237.6f));
+            Set(shipping, "railLight", Lamp("Shipping Rail Lamp", 1.45f, 237.6f));
+            Set(shipping, "latchLight", Lamp("Shipping Latch Lamp", -4.28f, 253.74f));
+            Set(stage, "shipping", shipping);
+            Set(stage, "shippingStart", Marker("Shipping Spawn", 0, .04f, 234.35f));
+            Set(stage, "logisticsFinish", Marker("Logistics Finish", 1.95f, .04f, 264.66f));
+
+            GameObject Lamp(string name, float x, float z)
+            {
+                var light = Strip(name, x, 1.55f, z, .45f, .12f, .14f, green);
+                light.transform.SetParent(root, true);
+                return light;
+            }
+        }
 
         GameObject Piece(string name, float x, float y, float z, float w, float h, float d, Material material)
         {
