@@ -116,6 +116,7 @@ public static class WorkshopSceneBuilder
         FreightMaintenanceSceneBuilder.AddAnnex(stage, finish, concrete, steel, blue, mint, amber);
         MaintenanceTestingSceneBuilder.AddRooms(stage, concrete, steel, blue, mint, amber);
         LoadTestingSceneBuilder.AddRoom(stage, finish, concrete, steel, blue, mint, amber);
+        LogisticsSceneBuilder.AddRoom(stage, concrete, steel, blue, mint, amber);
 
         var sun = new GameObject("Directional Light").AddComponent<Light>();
         sun.type = LightType.Directional;

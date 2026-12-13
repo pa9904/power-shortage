@@ -2,7 +2,7 @@
 
 정전된 지하 시설을 전력 셀 하나로 빠져나가는 1인칭 퍼즐 게임입니다. 첫 방에서는 셀을 꽂아 셔터를 엽니다. 셀을 빼면 셔터가 다시 닫히지만, 다음 방에도 그 셀이 필요합니다. 셀을 챙겨 나갈 길까지 찾아야 합니다.
 
-현재는 1스테이지인 정비동을 플레이할 수 있습니다.
+정비동 전체와 2스테이지 물류 구역의 첫 퍼즐을 플레이할 수 있습니다.
 
 ## 실행
 
@@ -34,10 +34,16 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 
 정비동의 목표는 처음 플레이할 때 10~15분입니다. 격리 반출실에서 끝나던 이전 빌드의 개발자 기록은 5~6분이었고, 최종 부하 검수실이 들어간 빌드의 전체 시간은 아직 재지 않았습니다. [퍼즐 설계와 플레이테스트 기록](Docs/MAINTENANCE_EXPANSION.md)
 
+## 2스테이지 · 물류 구역
+
+정비동 결과 화면에서 **Start Stage 2 - Logistics**를 누르면 물류 구역에 들어갑니다. 정비동 기록은 저장되고 물류 구역 시간은 0부터 시작합니다.
+
+첫 방의 셔틀은 적재대, 검사 지점, 인도대에 섭니다. 셀을 먼저 보내도 되지만, 검사를 거치지 않은 셀은 인도대에서 풀어주지 않습니다. 플레이어는 옆 통로에서 셔틀을 다시 불러 검사할 수 있습니다.
+
 ## 씬과 코드
 
 - 방과 장치의 배치는 [WorkshopSceneBuilder.cs](Assets/Editor/WorkshopSceneBuilder.cs)에서 시작합니다. 나머지 구역 배치도 같은 폴더의 씬 빌더에 있습니다.
 - 저장, 재개, 리셋은 [WorkshopStage.cs](Assets/Scripts/WorkshopStage.cs)에서 관리합니다. [WorkshopPlayer.cs](Assets/Scripts/WorkshopPlayer.cs)는 이동과 조준을, [WorkshopCell.cs](Assets/Scripts/WorkshopCell.cs)는 하나의 셀을 손과 장치 사이에서 옮기는 일을 맡습니다.
-- 구역별 장치 동작은 [ServiceWing.cs](Assets/Scripts/ServiceWing.cs), [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs), [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs), [LoadTesting.cs](Assets/Scripts/LoadTesting.cs)에서 볼 수 있습니다.
+- 구역별 장치 동작은 [ServiceWing.cs](Assets/Scripts/ServiceWing.cs), [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs), [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs), [LoadTesting.cs](Assets/Scripts/LoadTesting.cs), [LogisticsRail.cs](Assets/Scripts/LogisticsRail.cs)에서 볼 수 있습니다.
 
 씬은 Unity 기본 도형과 프로젝트에서 만든 머티리얼로 구성했습니다. 저장소를 받은 상태에서 바로 열 수 있습니다.

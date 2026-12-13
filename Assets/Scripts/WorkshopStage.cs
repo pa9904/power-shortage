@@ -6,10 +6,12 @@ public sealed class WorkshopStage : MonoBehaviour
     private enum Checkpoint
     {
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
-        LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete
+        LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
+        Logistics, LogisticsComplete
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string TimeKey = "Workshop.Seconds";
+    private const string MaintenanceTimeKey = "Workshop.MaintenanceSeconds";
 
     [SerializeField] private WorkshopPlayer player;
     [SerializeField] private WorkshopCell cell;
@@ -42,6 +44,10 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private Transform loadTestingStart;
     [SerializeField] private Transform returnLoopStart;
     [SerializeField] private Transform finish;
+    [SerializeField] private LogisticsRail logisticsRail;
+    [SerializeField] private GameObject logisticsGate;
+    [SerializeField] private Transform logisticsStart;
+    [SerializeField] private Transform logisticsFinish;
 
     private Checkpoint checkpoint;
     private Transform destination;
@@ -51,9 +57,11 @@ public sealed class WorkshopStage : MonoBehaviour
     private bool delivered;
     private float flight;
     private float seconds;
+    private float maintenanceSeconds;
     private string feedback;
 
-    internal bool IsPlaying => !atTitle && checkpoint != Checkpoint.Complete;
+    private bool InLogistics => checkpoint >= Checkpoint.Logistics;
+    internal bool IsPlaying => !atTitle && checkpoint != Checkpoint.Complete && checkpoint != Checkpoint.LogisticsComplete;
     private bool HasCell => cell.transform.parent == hand;
 
     private void Start() => WorkshopPlayer.SetCursor(false);
@@ -96,6 +104,7 @@ public sealed class WorkshopStage : MonoBehaviour
         annexGate.SetActive(checkpoint < Checkpoint.FreightMaintenance);
         testingGate.SetActive(checkpoint < Checkpoint.CircuitTesting);
         loadTestingGate.SetActive(checkpoint < Checkpoint.LoadTesting);
+        logisticsGate.SetActive(!InLogistics);
         player.MoveTo(checkpoint switch
         {
             Checkpoint.Cargo => cargoStart,
@@ -106,6 +115,8 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.LoadTesting => loadTestingStart,
             Checkpoint.ReturnLoop => returnLoopStart,
             Checkpoint.Complete => finish,
+            Checkpoint.Logistics => logisticsStart,
+            Checkpoint.LogisticsComplete => logisticsFinish,
             _ => workshopStart
         });
         if (workshopFinished)
@@ -115,7 +126,8 @@ public sealed class WorkshopStage : MonoBehaviour
         serviceWing.Restore(cell, checkpoint >= Checkpoint.FreightMaintenance);
         freightMaintenance.Restore(checkpoint >= Checkpoint.CircuitTesting);
         maintenanceTesting.Restore(cell, checkpoint >= Checkpoint.Isolation, checkpoint >= Checkpoint.LoadTesting);
-        loadTesting.Restore(cell, checkpoint >= Checkpoint.ReturnLoop, checkpoint == Checkpoint.Complete);
+        loadTesting.Restore(cell, checkpoint >= Checkpoint.ReturnLoop, checkpoint >= Checkpoint.Complete);
+        logisticsRail.Restore(checkpoint == Checkpoint.LogisticsComplete);
         feedback = checkpoint switch
         {
             Checkpoint.Cargo => "Select the rail destination and send the cell to inspection.",
@@ -125,6 +137,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.Isolation => "Take the cell into the airlock and inspect the interlock controls.",
             Checkpoint.LoadTesting => "Power the load board. The three circuits share a 5 kW supply.",
             Checkpoint.ReturnLoop => "Install the cell in the north socket to test the return circuit.",
+            Checkpoint.Logistics => "Load the cell. Check the inspection station before collecting it at delivery.",
             _ => "Take the cell from its stand."
         };
         Physics.SyncTransforms();
@@ -237,6 +250,12 @@ public sealed class WorkshopStage : MonoBehaviour
                 if (installed.accepted)
                     Save(Checkpoint.ReturnLoop);
                 return Report(installed.accepted, installed.message);
+            case WorkshopDevice.Action.LogisticsExit:
+                if (checkpoint != Checkpoint.Logistics || !logisticsRail.Inspected || !HasCell)
+                    return Report(false, "Bring the inspected cell to this terminal.");
+                Save(Checkpoint.LogisticsComplete);
+                WorkshopPlayer.SetCursor(false);
+                return true;
             default:
                 if (checkpoint == Checkpoint.Wiring && action < WorkshopDevice.Action.AnnexSocket)
                 {
@@ -259,9 +278,15 @@ public sealed class WorkshopStage : MonoBehaviour
                 }
                 if ((checkpoint == Checkpoint.LoadTesting && action >= WorkshopDevice.Action.LoadSocket
                         && action < WorkshopDevice.Action.ReturnSocket)
-                    || (checkpoint == Checkpoint.ReturnLoop && action >= WorkshopDevice.Action.ReturnArm))
+                    || (checkpoint == Checkpoint.ReturnLoop && action >= WorkshopDevice.Action.ReturnArm
+                        && action < WorkshopDevice.Action.LogisticsLoad))
                 {
                     var result = loadTesting.Use(action, cell, hand);
+                    return Report(result.accepted, result.message);
+                }
+                if (checkpoint == Checkpoint.Logistics && action >= WorkshopDevice.Action.LogisticsLoad)
+                {
+                    var result = logisticsRail.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
                 return false;
@@ -285,7 +310,20 @@ public sealed class WorkshopStage : MonoBehaviour
         checkpoint = next;
         PlayerPrefs.SetInt(SaveKey, (int)checkpoint);
         PlayerPrefs.SetFloat(TimeKey, seconds);
+        if (InLogistics)
+            PlayerPrefs.SetFloat(MaintenanceTimeKey, maintenanceSeconds);
         PlayerPrefs.Save();
+    }
+
+    private void BeginLogistics()
+    {
+        if (checkpoint != Checkpoint.Complete)
+            return;
+        maintenanceSeconds = seconds;
+        seconds = 0;
+        Save(Checkpoint.Logistics);
+        ResetPuzzle();
+        WorkshopPlayer.SetCursor(true);
     }
 
     private void Begin(bool resume)
@@ -294,9 +332,10 @@ public sealed class WorkshopStage : MonoBehaviour
         {
             PlayerPrefs.DeleteKey(SaveKey);
             PlayerPrefs.DeleteKey(TimeKey);
+            PlayerPrefs.DeleteKey(MaintenanceTimeKey);
             PlayerPrefs.Save();
         }
-        checkpoint = (Checkpoint)Mathf.Clamp(PlayerPrefs.GetInt(SaveKey), 0, (int)Checkpoint.Complete);
+        checkpoint = (Checkpoint)Mathf.Clamp(PlayerPrefs.GetInt(SaveKey), 0, (int)Checkpoint.LogisticsComplete);
         if (checkpoint == Checkpoint.LegacyInspection)
             checkpoint = Checkpoint.Wiring;
         if (checkpoint == Checkpoint.LegacyWiring)
@@ -308,6 +347,7 @@ public sealed class WorkshopStage : MonoBehaviour
         if (checkpoint == Checkpoint.LegacyLoadTesting)
             checkpoint = Checkpoint.ReturnLoop;
         seconds = Mathf.Max(0, PlayerPrefs.GetFloat(TimeKey));
+        maintenanceSeconds = Mathf.Max(0, PlayerPrefs.GetFloat(MaintenanceTimeKey));
         atTitle = false;
         confirmRestart = false;
         ResetPuzzle();
@@ -320,7 +360,7 @@ public sealed class WorkshopStage : MonoBehaviour
         {
             GUI.Label(new Rect(16, 10, 515, 24), "WASD Move   E Interact   R Reset puzzle   Esc Release cursor");
             GUI.Label(new Rect(16, 35, Screen.width - 32, 25), feedback);
-            GUI.Box(new Rect(Screen.width - 168, 10, 152, 28), $"Stage 1  {FormatTime()}");
+            GUI.Box(new Rect(Screen.width - 168, 10, 152, 28), $"Stage {(InLogistics ? 2 : 1)}  {FormatTime(seconds)}");
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 11, 24, 24), "+");
@@ -361,13 +401,17 @@ public sealed class WorkshopStage : MonoBehaviour
         }
         else
         {
-            GUILayout.Label("MAINTENANCE WING COMPLETE");
-            GUILayout.Label($"Time {FormatTime()}");
+            GUILayout.Label(InLogistics ? "LOGISTICS INTRO COMPLETE" : "MAINTENANCE WING COMPLETE");
+            if (InLogistics)
+                GUILayout.Label($"Stage 1  {FormatTime(maintenanceSeconds)}");
+            GUILayout.Label($"Stage {(InLogistics ? 2 : 1)}  {FormatTime(seconds)}");
+            if (!InLogistics && GUILayout.Button("Start Stage 2 - Logistics", GUILayout.Height(32)))
+                BeginLogistics();
             if (GUILayout.Button("Return to title", GUILayout.Height(32)))
                 atTitle = true;
         }
         GUILayout.EndArea();
     }
 
-    private string FormatTime() => TimeSpan.FromSeconds(Math.Floor(seconds)).ToString(@"hh\:mm\:ss");
+    private static string FormatTime(float elapsed) => TimeSpan.FromSeconds(Math.Floor(elapsed)).ToString(@"hh\:mm\:ss");
 }
