@@ -1,0 +1,89 @@
+using UnityEngine;
+
+public sealed class LinkedBridges : MonoBehaviour
+{
+    internal const string Hint = "연동 교량실입니다. 서쪽 끝에서 정비 통로를 열고 동쪽 출구로 셀을 가져가세요.";
+    [SerializeField] private Transform socket;
+    [SerializeField] private GameObject[] west;
+    [SerializeField] private GameObject[] east;
+    [SerializeField] private GameObject crosswalk;
+    [SerializeField] private GameObject exitGate;
+    [SerializeField] private GameObject lockLamp;
+
+    // Each bit represents a row. A set bit places that bridge on the east side.
+    private const int First = 1, Second = 2, Third = 4;
+    private const int AllEast = First | Second | Third;
+    private int layout;
+    private bool powered;
+    private bool authorized;
+    internal bool Locked { get; private set; }
+
+    internal void Restore(bool completed)
+    {
+        layout = completed ? AllEast : Second;
+        powered = false;
+        authorized = Locked = completed;
+        Apply();
+    }
+
+    internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
+    {
+        if (action == WorkshopDevice.Action.LinkSocket)
+        {
+            if (powered)
+            {
+                cell.Attach(hand);
+                powered = false;
+                Apply();
+                return (true, Locked ? "셀을 회수했습니다. 동쪽 교량을 건너세요." : "전원이 끊겨 교량이 접혔습니다. 셀을 다시 꽂으면 이전 배치로 돌아옵니다.");
+            }
+            if (Locked || cell.transform.parent != hand)
+                return (false, "교량을 고정한 뒤에는 셀을 들고 동쪽 출구로 가세요.");
+            cell.Attach(socket);
+            powered = true;
+            Apply();
+            return (true, "표지판의 두 번호가 함께 바뀝니다. 3번 교량 너머 서쪽 승인대를 찾으세요.");
+        }
+        if (Locked)
+            return (false, powered ? "교량을 고정했습니다. 입구 소켓에서 셀을 회수하세요." : "동쪽 출구로 셀을 가져가세요.");
+        if (!powered)
+            return (false, "입구 소켓에 셀을 꽂으세요.");
+        switch (action)
+        {
+            case WorkshopDevice.Action.Link12: layout ^= First | Second; break;
+            case WorkshopDevice.Action.Link23: layout ^= Second | Third; break;
+            case WorkshopDevice.Action.Link13: layout ^= First | Third; break;
+            case WorkshopDevice.Action.LinkAuthorize:
+                if (authorized)
+                    return (false, "정비 통로가 이미 열렸습니다.");
+                authorized = true;
+                Apply();
+                return (true, "2번과 3번 사이에 정비 통로가 열렸습니다. 입구에서 동쪽 교량 세 개를 고정하세요.");
+            case WorkshopDevice.Action.LinkLock:
+                if (!authorized)
+                    return (false, "서쪽 끝 승인대에서 정비 통로를 먼저 여세요.");
+                if (layout != AllEast)
+                    return (false, "동쪽 교량 세 개를 모두 연결해야 고정할 수 있습니다.");
+                Locked = true;
+                Apply();
+                return (true, "동쪽 교량을 고정했습니다. 입구 소켓에서 셀을 빼세요.");
+            default: return (false, string.Empty);
+        }
+        Apply();
+        string Side(int bit) => (layout & bit) == 0 ? "서" : "동";
+        return (true, $"교량 위치    1번 {Side(First)}    2번 {Side(Second)}    3번 {Side(Third)}");
+    }
+
+    private void Apply()
+    {
+        for (int i = 0; i < west.Length; i++)
+        {
+            bool onEast = (layout & (1 << i)) != 0;
+            west[i].SetActive(powered && !onEast);
+            east[i].SetActive((powered || Locked) && onEast);
+        }
+        crosswalk.SetActive(authorized);
+        lockLamp.SetActive(Locked);
+        exitGate.SetActive(!Locked || powered);
+    }
+}

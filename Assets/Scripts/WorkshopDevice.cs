@@ -16,7 +16,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         CrossWest, CrossEast, CrossSwapWest, CrossSwapEast, CrossCheckWest, CrossCheckEast,
         CrossDispatch, CrossCollect, CrossExit,
         ShipSocket, ShipBridge, ShipLockPower, ShipRail, ShipLock, ShipSend, ShipRecall,
-        ShipInspect, ShipForward, ShipCollect, ShipExit
+        ShipInspect, ShipForward, ShipCollect, ShipExit,
+        LinkSocket, Link12, Link23, Link13, LinkAuthorize, LinkLock, LinkExit
     }
 
     [SerializeField] private Action action;
