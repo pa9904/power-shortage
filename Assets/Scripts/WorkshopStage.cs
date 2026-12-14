@@ -354,7 +354,8 @@ public sealed class WorkshopStage : MonoBehaviour
                 WorkshopPlayer.SetCursor(false);
                 return true;
             default:
-                if (checkpoint == Checkpoint.Wiring && action < WorkshopDevice.Action.AnnexSocket)
+                if (checkpoint == Checkpoint.Wiring && ((action >= WorkshopDevice.Action.WingSocket && action <= WorkshopDevice.Action.WingCatch)
+                    || (action >= WorkshopDevice.Action.SwingCall && action <= WorkshopDevice.Action.SwingConnect)))
                 {
                     var result = serviceWing.Use(action, cell, hand);
                     return Report(result.accepted, result.message);

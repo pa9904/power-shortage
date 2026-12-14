@@ -17,7 +17,9 @@ internal static class ServiceWingSceneBuilder
         Piece("Wiring Controls Floor", 0, -.15f, 39.2f, 10, .3f, 10, floor);
         Piece("Bridge Far Landing", 0, -.15f, 54.6f, 10, .3f, 10, floor);
         Piece("Bridge Pit Bottom", 0, -3.65f, 46.9f, 10, .3f, 5.4f, steel);
-        Piece("Wiring West Wall", -5, 1.9f, 46.9f, .25f, 3.8f, 25.4f, steel);
+        Piece("Wiring West South", -5, 1.9f, 36.85f, .25f, 3.8f, 5.3f, steel);
+        Piece("Wiring West North", -5, 1.9f, 51.05f, .25f, 3.8f, 17.1f, steel);
+        Piece("Wiring West Header", -5, 3.2f, 41, .25f, 1.2f, 3, steel);
         Piece("Wiring East Wall", 5, 1.9f, 46.9f, .25f, 3.8f, 25.4f, steel);
         Piece("Wiring End Wall", 0, 1.9f, 59.6f, 10, 3.8f, .25f, steel);
         Piece("Service Inner Wall", 2.15f, 1.55f, 42.07f, .24f, 3.1f, 3.66f, steel);
@@ -62,6 +64,7 @@ internal static class ServiceWingSceneBuilder
         Set(wing, "bridgeLamp", bridgeLamp);
         Set(wing, "relayLamp", relayLamp);
         Set(wing, "catchLamp", catchLamp);
+        SwingBridgeBuilder.Add(wing, floor, steel, blue, green, amber);
         Set(stage, "serviceWing", wing);
         Set(stage, "wiringGate", entry);
         Set(stage, "wiringStart", Marker("Wiring Spawn", 0, .04f, 35.25f));

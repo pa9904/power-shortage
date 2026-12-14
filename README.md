@@ -29,7 +29,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 - **정비실**에서 셔터를 열고, 전원을 끊은 뒤에도 셀을 들고 지나갈 길을 찾습니다.
 - **중앙 정비동** 양옆에는 서쪽 전력실과 동쪽 제어실이 있습니다. 위층 다리에서 화물문으로 전력을 돌리면 방금 건너온 길이 사라집니다. 아래층에서 중앙으로 돌아오는 길을 찾아야 합니다.
 - **화물 검사실**의 반송대는 중앙 정비동 동쪽에 있는 관제동의 전원이기도 합니다. 적재장과 관제동 위층에서 같은 레일을 조작할 수 있습니다. 검사실 쪽에서 인도교를 열면 적재장까지 곧장 돌아갈 수 있습니다.
-- **배선 정비실**에서는 점검실과 교량이 한 소켓을 공유합니다. 셀을 빼기 전에 교량을 어떻게 고정할지 생각해야 합니다.
+- **배선 정비실**에서는 점검실에 전력을 보내면 화물 검사실의 서쪽 문을 열 수 있습니다. 문 너머의 회전교는 사람이 건너는 다리이자 배선실의 전선을 이어 주는 장치입니다.
 - **화물 정비장**의 화물대는 셀을 나르는 운반대이자 사람이 건너는 발판입니다. 화물대가 떠나기 전에 따라갈 길을 확보해야 합니다.
 - **회로 시험실**에서는 서쪽에서 기준값을 기록하고, 그 값을 바탕으로 동쪽 부하를 시험합니다.
 - **격리 반출실**의 에어록은 셀을 빼면 입구 쪽으로 돌아갑니다. 출구 쪽에서 돌아올 길을 미리 열어야 합니다.
@@ -58,6 +58,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 - 방과 장치의 배치는 [WorkshopSceneBuilder.cs](Assets/Editor/WorkshopSceneBuilder.cs)에서 시작합니다. 나머지 구역 배치도 같은 폴더의 씬 빌더에 있습니다.
 - [WorkshopHub.cs](Assets/Scripts/WorkshopHub.cs)는 전력의 목적지와 복귀로 개방, 화물문 고정 상태를 따로 관리합니다. [WorkshopHubBuilder.cs](Assets/Editor/WorkshopHubBuilder.cs)에서 두 층의 배치를 조절합니다.
 - [InspectionWingBuilder.cs](Assets/Editor/InspectionWingBuilder.cs)에서 중앙 정비동 동쪽 복귀로와 검사실을 연결합니다. 두 분기기의 공통 동작과 인도교 상태는 WorkshopStage의 `UpdateRouteDisplay`와 `UpdateInspection`에서 확인할 수 있습니다.
+- [SwingBridge.cs](Assets/Scripts/SwingBridge.cs)는 다리의 방향과 접점 연결을 관리합니다. [ServiceWing.cs](Assets/Scripts/ServiceWing.cs)는 이 연결 상태와 전력 전환기 위치를 확인해 기존 교량에 전력을 보냅니다.
 - 저장, 재개, 리셋은 [WorkshopStage.cs](Assets/Scripts/WorkshopStage.cs)에서 관리합니다. [WorkshopPlayer.cs](Assets/Scripts/WorkshopPlayer.cs)는 이동과 조준을, [WorkshopCell.cs](Assets/Scripts/WorkshopCell.cs)는 하나의 셀을 손과 장치 사이에서 옮기는 일을 맡습니다.
 - 구역별 장치 동작은 [ServiceWing.cs](Assets/Scripts/ServiceWing.cs), [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs), [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs), [LoadTesting.cs](Assets/Scripts/LoadTesting.cs), [LogisticsRail.cs](Assets/Scripts/LogisticsRail.cs)에서 볼 수 있습니다.
 
