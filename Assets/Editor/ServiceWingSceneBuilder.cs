@@ -20,7 +20,9 @@ internal static class ServiceWingSceneBuilder
         Piece("Wiring West South", -5, 1.9f, 36.85f, .25f, 3.8f, 5.3f, steel);
         Piece("Wiring West North", -5, 1.9f, 51.05f, .25f, 3.8f, 17.1f, steel);
         Piece("Wiring West Header", -5, 3.2f, 41, .25f, 1.2f, 3, steel);
-        Piece("Wiring East Wall", 5, 1.9f, 46.9f, .25f, 3.8f, 25.4f, steel);
+        Piece("Wiring East Wall", 5, 1.9f, 43.85f, .25f, 3.8f, 19.3f, steel);
+        Piece("Wiring East Corner", 5, 1.9f, 58.05f, .25f, 3.8f, 3.1f, steel);
+        Piece("Balance Header", 5, 3.2f, 55, .25f, 1.2f, 3, steel);
         Piece("Wiring End Wall", 0, 1.9f, 59.6f, 10, 3.8f, .25f, steel);
         Piece("Service Inner Wall", 2.15f, 1.55f, 42.07f, .24f, 3.1f, 3.66f, steel);
         Piece("Service Rear Wall", 3.575f, 1.55f, 43.9f, 2.85f, 3.1f, .24f, steel);

@@ -18,7 +18,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         ShipSocket, ShipBridge, ShipLockPower, ShipRail, ShipLock, ShipSend, ShipRecall,
         ShipInspect, ShipForward, ShipCollect, ShipExit,
         LinkSocket, Link12, Link23, Link13, LinkAuthorize, LinkLock, LinkExit,
-        HubFeed, HubRoute, HubReturn, HubLock, CargoShortcut, SwingCall, SwingTurn, SwingConnect
+        HubFeed, HubRoute, HubReturn, HubLock, CargoShortcut, SwingCall, SwingTurn, SwingConnect,
+        WeightOne, WeightTwo, WeightThree, WeightFour
     }
 
     [SerializeField] private Action action;

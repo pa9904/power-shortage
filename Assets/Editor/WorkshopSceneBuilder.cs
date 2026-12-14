@@ -171,7 +171,7 @@ public static class WorkshopSceneBuilder
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    internal static void Label(Transform root, Material floor, string text, float x, float y, float z, float yaw)
+    internal static TextMesh Label(Transform root, Material floor, string text, float x, float y, float z, float yaw)
     {
         var plate = Strip(text + " Panel", x, y, z, 2.4f, .38f, .06f, floor);
         plate.transform.SetParent(root);
@@ -186,6 +186,7 @@ public static class WorkshopSceneBuilder
         mesh.fontSize = 48;
         mesh.characterSize = .025f;
         Set(label.AddComponent<WorkshopSign>(), "shader", Shader.Find("Unlit/Transparent"));
+        return mesh;
     }
 
     internal static Transform Marker(string name, float x, float y, float z)

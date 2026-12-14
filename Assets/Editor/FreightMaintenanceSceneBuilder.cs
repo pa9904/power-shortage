@@ -22,7 +22,9 @@ internal static class FreightMaintenanceSceneBuilder
         Piece("Annex Exit Floor", 0, -.15f, 85.4f, 10f, .3f, 7.2f, floor);
         Piece("Annex Pit Floor", 0, -3.65f, 74.1f, 10f, .3f, 29f, steel);
         Piece("Annex West Wall", -5f, 1.9f, 74.1f, .25f, 3.8f, 29f, steel);
-        Piece("Annex East Wall", 5f, 1.9f, 74.1f, .25f, 3.8f, 29f, steel);
+        Piece("Annex East Lower", 5, 1.9f, 63.55f, .25f, 3.8f, 7.9f, steel);
+        Piece("Annex East Upper", 5, 1.9f, 79.75f, .25f, 3.8f, 18.5f, steel);
+        Piece("Annex Return Header", 5, 3.2f, 69, .25f, 1.2f, 3, steel);
         Piece("Annex Back Wall", 0, 1.9f, 89f, 10f, 3.8f, .25f, steel);
         Piece("Loading Pit Guard", -2.10f, .59f, 66.85f, 5.8f, 1.18f, .12f, steel);
         Piece("East Walk Inner Rail", 1.38f, .59f, 68.8f, .12f, 1.18f, 3.9f, steel);
@@ -91,6 +93,7 @@ internal static class FreightMaintenanceSceneBuilder
         Set(annex, "personnelGate", pedestrianGate);
         Set(annex, "walkwayLamp", walkwayLamp);
         Set(annex, "trackLamp", lamp);
+        BalanceBayBuilder.Add(annex, floor, steel, blue, green, amber);
         Set(stage, "freightMaintenance", annex);
         Set(stage, "annexGate", gate);
         Set(stage, "annexStart", Marker("Annex Spawn", 0, .04f, 60.65f));

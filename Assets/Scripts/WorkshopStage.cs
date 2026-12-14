@@ -360,8 +360,9 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = serviceWing.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.FreightMaintenance && action >= WorkshopDevice.Action.AnnexSocket
+                if (checkpoint == Checkpoint.FreightMaintenance && ((action >= WorkshopDevice.Action.AnnexSocket
                     && action < WorkshopDevice.Action.TestFeed)
+                    || (action >= WorkshopDevice.Action.WeightOne && action <= WorkshopDevice.Action.WeightFour)))
                 {
                     var result = freightMaintenance.Use(action, player, cell, hand);
                     return Report(result.accepted, result.message);
