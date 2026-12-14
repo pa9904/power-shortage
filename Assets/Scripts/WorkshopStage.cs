@@ -20,6 +20,7 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private Transform socket;
     [SerializeField] private GameObject shutter;
     [SerializeField] private GameObject serviceGate;
+    [SerializeField] private WorkshopHub hub;
     [SerializeField] private GameObject cargoGate;
     [SerializeField] private Transform launch;
     [SerializeField] private Transform carrier;
@@ -110,6 +111,7 @@ public sealed class WorkshopStage : MonoBehaviour
         UpdateRouteDisplay();
         shutter.SetActive(true);
         bool workshopFinished = checkpoint >= Checkpoint.Cargo;
+        hub.Restore(workshopFinished);
         serviceGate.SetActive(!workshopFinished);
         cargoGate.SetActive(!workshopFinished);
         wiringGate.SetActive(checkpoint < Checkpoint.Wiring);
@@ -185,12 +187,22 @@ public sealed class WorkshopStage : MonoBehaviour
             return false;
         switch (action)
         {
+            case WorkshopDevice.Action.HubFeed:
+            case WorkshopDevice.Action.HubRoute:
+            case WorkshopDevice.Action.HubReturn:
+            case WorkshopDevice.Action.HubLock:
+                if (checkpoint != Checkpoint.Workshop || serviceGate.activeSelf)
+                    return Report(false, checkpoint == Checkpoint.Workshop ? "먼저 정비 통로를 여세요." : "정비동 점검을 마쳤습니다.");
+                var (ok, hint) = hub.Use(action, cell, hand);
+                return Report(ok, hint);
             case WorkshopDevice.Action.Power:
+                if (checkpoint != Checkpoint.Workshop)
+                    return Report(false, "정비 통로가 열려 있습니다.");
                 if (cell.transform.parent == socket)
                 {
                     cell.Attach(hand);
                     shutter.SetActive(true);
-                    return Report(true, "셀을 회수했습니다. 정비 통로는 전원 없이도 열어 둘 수 있습니다.");
+                    return Report(true, "셀을 회수했습니다. 정비 통로를 지나 서쪽 전력실로 가져가세요.");
                 }
                 if (!HasCell)
                     return Report(false, "소켓에 셀을 가져오세요.");
@@ -203,8 +215,10 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.WorkshopExit:
                 if (checkpoint != Checkpoint.Workshop)
                     return Report(false, "화물 검사실이 열려 있습니다.");
-                if (serviceGate.activeSelf || !HasCell)
-                    return Report(false, "정비 통로를 열고 셀을 가져오세요.");
+                if (!hub.Secured)
+                    return Report(false, "서쪽 전력실과 동쪽 제어실을 거쳐 화물문을 고정하세요.");
+                if (!HasCell)
+                    return Report(false, "서쪽 전력실에서 셀을 회수하세요.");
                 cargoGate.SetActive(false);
                 Save(Checkpoint.Cargo);
                 return Report(true, "화물 검사실 진입 지점을 저장했습니다.");
