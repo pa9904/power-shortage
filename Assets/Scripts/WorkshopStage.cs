@@ -22,6 +22,12 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private GameObject serviceGate;
     [SerializeField] private WorkshopHub hub;
     [SerializeField] private GameObject cargoGate;
+    [SerializeField] private GameObject inspectionEntry;
+    [SerializeField] private GameObject inspectionDescent;
+    [SerializeField] private GameObject inspectionShortcut;
+    [SerializeField] private GameObject inspectionSignal;
+    private bool returnPowered;
+    private bool shortcutOpen;
     [SerializeField] private Transform launch;
     [SerializeField] private Transform carrier;
     [SerializeField] private Transform returnReceiver;
@@ -99,13 +105,19 @@ public sealed class WorkshopStage : MonoBehaviour
             delivered = destination == farReceiver;
             cell.Place(destination);
             destination = null;
-            feedback = delivered ? "셀이 검사대에 도착했습니다. 옆 다리로 건너가세요." : "셀이 가까운 반송대로 돌아왔습니다.";
+            returnPowered = !delivered;
+            UpdateInspection();
+            feedback = delivered ? "셀이 검사대에 도착했습니다. 인도교를 건너세요." :
+                shortcutOpen ? "반송대에서 셀을 회수하고 검사대 방향으로 보내세요." :
+                "반송대에 전원이 들어왔습니다. 셀을 두고 중앙 정비동 동쪽 복귀로를 따라 북쪽 관제동으로 가세요.";
         }
     }
 
     internal void ResetPuzzle()
     {
         destination = null;
+        returnPowered = false;
+        shortcutOpen = checkpoint >= Checkpoint.Wiring;
         farRoute = false;
         delivered = false;
         UpdateRouteDisplay();
@@ -156,7 +168,7 @@ public sealed class WorkshopStage : MonoBehaviour
         linked.Restore(checkpoint == Checkpoint.LogisticsComplete);
         feedback = checkpoint switch
         {
-            Checkpoint.Cargo => "레일의 목적지를 정하고 셀을 검사대로 보내세요.",
+            Checkpoint.Cargo => "반송대로 셀을 보내 동쪽 관제동에 전원을 공급하세요.",
             Checkpoint.Wiring => "교량 릴레이를 찾으려면 점검실에 전력을 공급하세요.",
             Checkpoint.FreightMaintenance => "화물대에 셀을 싣고 따라갈 길을 찾으세요.",
             Checkpoint.CircuitTesting => "시험반을 켜고 양쪽 시험실을 확인하세요.",
@@ -178,6 +190,13 @@ public sealed class WorkshopStage : MonoBehaviour
         if (!IsPlaying || target != cell || cell.transform.parent != null)
             return false;
         cell.Attach(hand);
+        if (returnPowered)
+        {
+            returnPowered = false;
+            UpdateInspection();
+            return Report(true, shortcutOpen ? "셀을 회수했습니다. 이제 검사대로 보내세요." :
+                "반송대 전원이 꺼졌습니다. 관제동을 열려면 반송대에 셀을 남겨 두세요.");
+        }
         return Report(true, "셀을 집었습니다.");
     }
 
@@ -221,7 +240,15 @@ public sealed class WorkshopStage : MonoBehaviour
                     return Report(false, "서쪽 전력실에서 셀을 회수하세요.");
                 cargoGate.SetActive(false);
                 Save(Checkpoint.Cargo);
-                return Report(true, "화물 검사실 진입 지점을 저장했습니다.");
+                return Report(true, "화물 검사실 저장 완료. 먼저 반송대로 셀을 보내 동쪽 관제동에 전원을 공급하세요.");
+            case WorkshopDevice.Action.CargoShortcut:
+                if (checkpoint != Checkpoint.Cargo || shortcutOpen)
+                    return Report(false, "인도교가 이미 열려 있습니다.");
+                if (!returnPowered || !farRoute)
+                    return Report(false, "반송대에 셀을 놓고 선로를 검사대로 전환하세요.");
+                shortcutOpen = true;
+                UpdateInspection();
+                return Report(true, "인도교 고정 완료. 다리를 건너 반송대에서 셀을 회수한 뒤 검사대로 보내세요.");
             case WorkshopDevice.Action.Route:
                 if (checkpoint != Checkpoint.Cargo)
                     return Report(false, "화물 검사를 이미 마쳤습니다.");
@@ -229,12 +256,16 @@ public sealed class WorkshopStage : MonoBehaviour
                     return Report(false, "셀이 도착할 때까지 기다리세요.");
                 farRoute = !farRoute;
                 UpdateRouteDisplay();
+                if (returnPowered && !shortcutOpen)
+                    return Report(true, farRoute ? "검사대 방향입니다. 서쪽 경사로로 내려가 인도교를 고정하세요." : "반송 방향입니다. 검사실 하행문이 닫혔습니다.");
                 return Report(true, farRoute ? "레일 목적지를 검사대로 바꿨습니다." : "레일 목적지를 가까운 반송대로 바꿨습니다.");
             case WorkshopDevice.Action.Send:
                 if (checkpoint != Checkpoint.Cargo)
                     return Report(false, "화물 검사를 이미 마쳤습니다.");
                 if (!HasCell)
                     return Report(false, "적재대로 셀을 가져오세요.");
+                if (farRoute && !shortcutOpen)
+                    return Report(false, "인도교가 잠겨 있습니다. 반송대로 먼저 보내 동쪽 관제동을 여세요.");
                 destination = farRoute ? farReceiver : returnReceiver;
                 carrier.position = launch.position;
                 cell.Attach(carrier);
@@ -391,8 +422,17 @@ public sealed class WorkshopStage : MonoBehaviour
 
     private void UpdateRouteDisplay()
     {
+        UpdateInspection();
         returnRouteIndicator.SetActive(!farRoute);
         farRouteIndicator.SetActive(farRoute);
+    }
+
+    private void UpdateInspection()
+    {
+        inspectionEntry.SetActive(!returnPowered && !shortcutOpen);
+        inspectionDescent.SetActive(!shortcutOpen && !(returnPowered && farRoute));
+        inspectionShortcut.SetActive(!shortcutOpen);
+        inspectionSignal.SetActive(farRoute || shortcutOpen);
     }
 
     private void Save(Checkpoint next)

@@ -111,6 +111,7 @@ public static class WorkshopSceneBuilder
             Set(stage, name, value);
 
         WorkshopHubBuilder.Add(stage, concrete, steel, blue, mint, amber);
+        InspectionWingBuilder.Add(stage, concrete, steel, blue, mint, amber);
         ServiceWingSceneBuilder.AddWing(stage, finish, concrete, steel, blue, mint, amber);
         FreightMaintenanceSceneBuilder.AddAnnex(stage, finish, concrete, steel, blue, mint, amber);
         MaintenanceTestingSceneBuilder.AddRooms(stage, concrete, steel, blue, mint, amber);
@@ -151,9 +152,10 @@ public static class WorkshopSceneBuilder
     }
 
     internal static WorkshopDevice CreateDevice(string name, float x, float height, float z, Material material, Material steel,
-        WorkshopDevice.Action action, string label)
+        WorkshopDevice.Action action, string label, float baseY = 0)
     {
-        Block(name + " Stand", x, height / 2 - .10f, z, .22f, height - .2f, .22f, steel);
+        float standHeight = height - baseY - .2f;
+        Block(name + " Stand", x, baseY + standHeight / 2, z, .22f, standHeight, .22f, steel);
         var device = Block(name, x, height, z, .64f, .43f, .40f, material).AddComponent<WorkshopDevice>();
         var serialized = new SerializedObject(device);
         serialized.FindProperty("action").enumValueIndex = (int)action;
@@ -167,6 +169,23 @@ public static class WorkshopSceneBuilder
         var serialized = new SerializedObject(target);
         serialized.FindProperty(field).objectReferenceValue = value;
         serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    internal static void Label(Transform root, Material floor, string text, float x, float y, float z, float yaw)
+    {
+        var plate = Strip(text + " Panel", x, y, z, 2.4f, .38f, .06f, floor);
+        plate.transform.SetParent(root);
+        plate.transform.rotation = Quaternion.Euler(0, yaw, 0);
+        var label = new GameObject(text + " Sign");
+        label.transform.SetPositionAndRotation(plate.transform.position - plate.transform.forward * .04f, plate.transform.rotation);
+        label.transform.SetParent(root);
+        var mesh = label.AddComponent<TextMesh>();
+        mesh.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        mesh.text = text;
+        mesh.anchor = TextAnchor.MiddleCenter;
+        mesh.fontSize = 48;
+        mesh.characterSize = .025f;
+        Set(label.AddComponent<WorkshopSign>(), "shader", Shader.Find("Unlit/Transparent"));
     }
 
     internal static Transform Marker(string name, float x, float y, float z)

@@ -20,11 +20,13 @@ internal static class WorkshopHubBuilder
         {
             string wing = side < 0 ? "West" : "East";
             Part(wing + " Entry Wall", side * 5, 1.9f, 3, .25f, 3.8f, 10, steel);
-            Part(wing + " Hall Wall", side * 5, 1.9f, 23.1f, .25f, 3.8f, 22.2f, steel);
+            if (side < 0)
+                Part("West Hall Wall", -5, 1.9f, 23.1f, .25f, 3.8f, 22.2f, steel);
             Part(wing + " Wing Floor", side * 10.5f, -.15f, 15, 11, .3f, 18, floor);
             Part(wing + " Wing Wall", side * 16, 3.5f, 15, .25f, 7, 18, steel);
             Part(wing + " South", side * 10.5f, 3.5f, 6, 11, 7, .25f, steel);
-            Part(wing + " North", side * 10.5f, 3.5f, 24, 11, 7, .25f, steel);
+            if (side < 0)
+                Part("West North", -10.5f, 3.5f, 24, 11, 7, .25f, steel);
             Part(wing + " Gallery", side * 10.5f, Upper - .15f, 10, 11, .3f, 4, floor);
             Part(wing + " Balcony Rail", side * 10.5f, Upper + .5f, 8, 11, 1, .12f, steel);
             Part(wing + " Inner Rail", side * 5.55f, Upper + .5f, 12, 1.1f, 1, .12f, steel);
@@ -84,40 +86,23 @@ internal static class WorkshopHubBuilder
         Guide(7, 0, 10, 4, .13f);
         CreateDevice("Hub Feed", -9, 1.23f, 8, blue, steel, WorkshopDevice.Action.HubFeed, "서쪽 전력 소켓");
         Set(hub, "mount", Marker("Hub Mount", -9, 1.23f, 8.3f));
-        CreateDevice("Hub Relay", 9, Upper + 1.23f, 11.45f, mint, steel, WorkshopDevice.Action.HubRoute, "상층 다리와 화물문 전환");
+        CreateDevice("Hub Relay", 9, Upper + 1.23f, 11.45f, mint, steel, WorkshopDevice.Action.HubRoute, "상층 다리와 화물문 전환", Upper);
         CreateDevice("Hub Return", 8.5f, 1.23f, 8.3f, mint, steel, WorkshopDevice.Action.HubReturn, "중앙 복귀 통로 개방");
         CreateDevice("Hub Latch", -1.92f, 1.27f, 12.25f, amber, steel, WorkshopDevice.Action.HubLock, "화물문 고정");
         Set(hub, "relayLamp", Strip("Hub Power Lamp", 0, 2.66f, 13.7f, 2.6f, .14f, .15f, blue));
         Set(hub, "lockLamp", Strip("Hub Lock Lamp", -1.92f, 1.61f, 12.25f, .58f, .12f, .14f, mint));
 
-        Label("중앙 정비동", 0, 2.96f, 8.42f, 0);
-        Label("서쪽 전력실", -4.8f, 2.48f, 10, -90);
-        Label("동쪽 복귀로", 4.8f, 2.48f, 10, 90);
-        Label("화물문 고정", -1.92f, 1.96f, 12.25f, 0);
-        Label("검사실 진입", 1.92f, 1.96f, 12.25f, 0);
-        Label("전력 소켓", -9, 1.9f, 8, 180);
-        Label("상층 진입", -13.5f, 2.5f, 12, 0);
-        Label("동쪽 제어실", 5, Upper + 2.45f, 10, 90);
-        Label("다리 / 화물문", 9, Upper + 1.91f, 11.45f, 0);
-        Label("복귀로 개방", 8.5f, 1.91f, 8.3f, 180);
-        Label("복귀로", 8.95f, 2.43f, 19.7f, 180);
-        Label("중앙 정비동", 5.2f, 2.48f, 10, -90);
-
-        void Label(string text, float x, float y, float z, float yaw)
-        {
-            var plate = Strip(text + " Panel", x, y, z, 2.4f, .38f, .06f, floor);
-            plate.transform.SetParent(hub.transform);
-            plate.transform.rotation = Quaternion.Euler(0, yaw, 0);
-            var label = new GameObject(text + " Sign");
-            label.transform.SetPositionAndRotation(plate.transform.position - plate.transform.forward * .04f, plate.transform.rotation);
-            label.transform.SetParent(hub.transform);
-            var mesh = label.AddComponent<TextMesh>();
-            mesh.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            mesh.text = text;
-            mesh.anchor = TextAnchor.MiddleCenter;
-            mesh.fontSize = 48;
-            mesh.characterSize = .025f;
-            Set(label.AddComponent<WorkshopSign>(), "shader", Shader.Find("Unlit/Transparent"));
-        }
+        Label(hub.transform, floor, "중앙 정비동", 0, 2.96f, 8.42f, 0);
+        Label(hub.transform, floor, "서쪽 전력실", -4.8f, 2.48f, 10, -90);
+        Label(hub.transform, floor, "동쪽 복귀로", 4.8f, 2.48f, 10, 90);
+        Label(hub.transform, floor, "화물문 고정", -1.92f, 1.96f, 12.25f, 0);
+        Label(hub.transform, floor, "검사실 진입", 1.92f, 1.96f, 12.25f, 0);
+        Label(hub.transform, floor, "전력 소켓", -9, 1.9f, 8, 180);
+        Label(hub.transform, floor, "상층 진입", -13.5f, 2.5f, 12, 0);
+        Label(hub.transform, floor, "동쪽 제어실", 5, Upper + 2.45f, 10, 90);
+        Label(hub.transform, floor, "다리 / 화물문", 9, Upper + 1.91f, 11.45f, 0);
+        Label(hub.transform, floor, "복귀로 개방", 8.5f, 1.91f, 8.3f, 180);
+        Label(hub.transform, floor, "복귀로", 8.95f, 2.43f, 19.7f, 180);
+        Label(hub.transform, floor, "중앙 정비동", 5.2f, 2.48f, 10, -90);
     }
 }
