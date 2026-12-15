@@ -168,7 +168,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.Isolation => "셀을 들고 에어록에 들어가 전환 장치를 확인하세요.",
             Checkpoint.LoadTesting => "부하 시험반을 켜세요. 세 회로가 5 kW를 나눠 씁니다.",
             Checkpoint.ReturnLoop => "북쪽 소켓에 셀을 꽂고 복귀 회로를 연결하세요.",
-            Checkpoint.Logistics => "셔틀에 셀을 실으세요. 인도대에서 꺼내려면 검사를 거쳐야 합니다.",
+            Checkpoint.Logistics => "적재대에 셀을 싣고 오른쪽 경사로를 올라가세요.",
             Checkpoint.Sorting => "셀을 보낸 쪽의 다리에 전력이 들어옵니다. 서쪽 연결기와 동쪽 출고대를 확인하세요.",
             Checkpoint.CrossTransfer => CrossTransfer.Hint,
             Checkpoint.Shipping => ShippingControl.Hint,
@@ -376,8 +376,9 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = sortingYard.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.Logistics && action >= WorkshopDevice.Action.LogisticsLoad
-                    && action < WorkshopDevice.Action.SortWest)
+                if (checkpoint == Checkpoint.Logistics && ((action >= WorkshopDevice.Action.LogisticsLoad
+                    && action < WorkshopDevice.Action.SortWest) || action == WorkshopDevice.Action.ScanTogether
+                    || action == WorkshopDevice.Action.ScanOpposite))
                 {
                     var result = logisticsRail.Use(action, cell, hand);
                     return Report(result.accepted, result.message);

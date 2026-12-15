@@ -16,17 +16,13 @@ internal static class LogisticsSceneBuilder
         Piece("Logistics Loading Floor", 0, -.15f, 152, 10, .3f, 8, floor);
         Piece("Logistics Receiving Floor", 0, -.15f, 170.5f, 10, .3f, 9, floor);
         Piece("Logistics Pit Floor", 0, -3.55f, 161, 10, .3f, 10, steel);
-        Piece("Logistics West Wall", -5, 1.9f, 161.5f, .25f, 3.8f, 27, steel);
-        Piece("Logistics East Wall", 5, 1.9f, 161.5f, .25f, 3.8f, 27, steel);
+        Piece("Logistics West Wall", -5, 1.5f, 161.5f, .25f, 3, 27, steel);
         Piece("Sorting West Jamb", -3.25f, 1.9f, 175, 3.5f, 3.8f, .25f, steel);
         Piece("Sorting East Jamb", 3.25f, 1.9f, 175, 3.5f, 3.8f, .25f, steel);
         Piece("Sorting Header", 0, 3.15f, 175, 3, 1.3f, .25f, steel);
         Set(stage, "sortingGate", Piece("Sorting Gate", 0, 1.25f, 175, 3, 2.5f, .25f, steel));
-        Piece("Logistics Catwalk", 3.70f, -.15f, 161, 2.60f, .3f, 10.1f, floor);
-        Piece("Logistics Catwalk Wall", 2.42f, .50f, 161, .14f, 1, 10.1f, steel);
-        Piece("Loading Pit Wall", -1.3f, .55f, 155.92f, 7.4f, 1.1f, .16f, steel);
-        Piece("Receiving Pit Wall", -1.3f, .55f, 166.08f, 7.4f, 1.1f, .16f, steel);
-        Strip("Logistics Walking Stripe", 3.92f, .012f, 161, .15f, .02f, 13, green);
+        Piece("Loading Pit Wall", 0, .55f, 155.92f, 10, 1.1f, .16f, steel);
+        Piece("Receiving Pit Wall", 0, .55f, 166.08f, 10, 1.1f, .16f, steel);
         Strip("Logistics Rail Beam", -2.32f, .41f, 160.98f, .55f, .15f, 14.9f, blue);
         Strip("Logistics Scanner Frame", -2.32f, .42f, 160.65f, 1.45f, .20f, 1.35f, amber);
 
@@ -40,20 +36,12 @@ internal static class LogisticsSceneBuilder
         socket.SetParent(shuttle, true);
 
         Control("Logistics Tray Control", -2.32f, 152.73f, blue, WorkshopDevice.Action.LogisticsLoad, "셀 싣기");
-        Control("Logistics Direct Send", -.24f, 152.73f, green, WorkshopDevice.Action.LogisticsSend, "인도대로 발송");
-        Control("Logistics Call Shuttle", 4.50f, 159.45f, blue, WorkshopDevice.Action.LogisticsRecall, "검사대로 호출");
-        Control("Logistics Scan Control", 4.50f, 160.65f, amber, WorkshopDevice.Action.LogisticsInspect, "셀 검사");
-        Control("Logistics Forward Control", 4.50f, 161.85f, green, WorkshopDevice.Action.LogisticsSend, "인도대로 발송");
         Control("Logistics Release Control", -2.32f, 169.34f, green, WorkshopDevice.Action.LogisticsReceive, "검사한 셀 회수");
         Control("Logistics Terminal", .4f, 173.45f, green, WorkshopDevice.Action.LogisticsExit, "화물 분류장 열기");
         var lamp = Strip("Inspection Accepted Lamp", -2.32f, 1.02f, 161.31f, .46f, .15f, .14f, green);
         lamp.SetActive(false);
         Sign("물류 구역", 0, 3.02f, 147.82f, 2.1f);
         Sign("적재대", -2.32f, 1.77f, 152.73f, 1.12f);
-        Sign("발송", -.24f, 1.77f, 152.73f, .85f);
-        Sign("호출", 4.50f, 1.74f, 159.45f, .70f, 60);
-        Sign("검사", 4.50f, 1.74f, 160.65f, .70f, 60);
-        Sign("발송", 4.50f, 1.74f, 161.85f, .70f, 60);
         Sign("인도대", -2.32f, 1.77f, 169.34f, 1.12f);
 
         var rail = root.gameObject.AddComponent<LogisticsRail>();
@@ -63,6 +51,7 @@ internal static class LogisticsSceneBuilder
         Set(rail, "inspection", inspection);
         Set(rail, "delivery", delivery);
         Set(rail, "inspectionLamp", lamp);
+        AddScannerGallery(rail, floor, steel, blue, green, amber);
         Set(stage, "logisticsRail", rail);
         Set(stage, "logisticsGate", gate);
         Set(stage, "logisticsStart", Marker("Logistics Spawn", 0, .04f, 149.3f));
@@ -326,6 +315,92 @@ internal static class LogisticsSceneBuilder
             mesh.fontSize = 48;
             mesh.characterSize = .023f;
             Set(label.AddComponent<WorkshopSign>(), "shader", Shader.Find("Unlit/Transparent"));
+        }
+    }
+
+    private static void AddScannerGallery(LogisticsRail rail, Material floor, Material steel,
+        Material blue, Material green, Material amber)
+    {
+        const float top = 3.4f;
+        var root = rail.transform;
+        GameObject Part(string name, float x, float y, float z, float w, float h, float d, Material mat)
+        {
+            var piece = Block(name, x, y, z, w, h, d, mat);
+            piece.transform.SetParent(root, true);
+            return piece;
+        }
+        void Station(string name, float x, float z, Material mat, WorkshopDevice.Action action, string text, float yaw = 0)
+        {
+            var device = CreateDevice(name, x, top + 1.2f, z, mat, steel, action, text, top);
+            device.transform.SetParent(root, true);
+            GameObject.Find(name + " Stand").transform.SetParent(root, true);
+            Label(root, floor, text, x, top + 1.85f, z, yaw, 1.75f);
+        }
+
+        // The two ramps meet separate upper landings. Only the west gallery joins them.
+        Part("East Ramp Outside", 10, 3.3f, 161.5f, .25f, 6.6f, 25, steel);
+        Part("East Ramp Inside", 5, 1.53f, 162.5f, .25f, 3.06f, 19, steel);
+        Part("East South End", 5, 1.9f, 148.5f, .25f, 3.8f, 1, steel);
+        Part("East North End", 5, 1.9f, 174.5f, .25f, 3.8f, 1, steel);
+        Part("Ramp Divider", 7.5f, 3.4f, 162.5f, 5, 6.8f, .18f, steel);
+        Label(root, floor, "검사교 상행", 5, 2.3f, 151, 90);
+        for (int i = 0; i < 2; i++)
+        {
+            bool first = i == 0;
+            string key = first ? "Inspection" : "Delivery";
+            float z = first ? 160.5f : 164.5f;
+            Part(key + " Ramp Foot", 7.5f, -.15f, first ? 151 : 173, 5, .3f, first ? 4 : 2, floor);
+            Part(key + " Ramp End", 7.5f, 1.9f, first ? 149 : 174, 5, 3.8f, .2f, steel);
+            var ramp = Part(key + " Ramp", 7.5f, top / 2, first ? 156 : 169, 5, .2f,
+                Mathf.Sqrt(36 + top * top), blue).transform;
+            ramp.rotation = Quaternion.Euler((first ? -1 : 1) * Mathf.Atan(top / 6) * Mathf.Rad2Deg, 0, 0);
+            ramp.position -= ramp.up * .1f;
+            Part(key + " Ramp Rail", 5, 3.55f, first ? 156 : 169, .18f, 2, 6, steel);
+            Part(key + " Landing", 7.5f, top - .15f, first ? 160.75f : 164.25f, 5, .3f, 3.5f, floor);
+            var span = Part(key + " High Bridge", 0, top - .14f, z, 10, .28f, 3, first ? blue : green);
+            var barrier = new GameObject(key + " Stops").transform;
+            barrier.SetParent(root, false);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Part(key + " Span Rail", 0, top + .48f, z + side * 1.44f, 10, .96f, .12f, steel)
+                    .transform.SetParent(span.transform, true);
+                Part(key + " Edge Guard", side * 5, top + .55f, z, .18f, 1.1f, 3, amber)
+                    .transform.SetParent(barrier, true);
+            }
+            Set(rail, first ? "inspectionBridge" : "deliveryBridge", span);
+            Set(rail, first ? "inspectionBarrier" : "deliveryBarrier", barrier.gameObject);
+            span.SetActive(false);
+        }
+
+        Part("Scanner Gallery", -9.5f, top - .15f, 164, 9, .3f, 10, floor);
+        Part("Gallery West", -14, 4.95f, 164, .22f, 3.5f, 10, steel);
+        Part("Gallery South", -9.5f, 4.95f, 159, 9, 3.5f, .2f, steel);
+        Part("Scanner Backboard", -9.5f, 5.4f, 169, 9, 4.2f, .2f, steel);
+        Part("Gallery Mid Rail", -5, 3.95f, 162.5f, .18f, 1.1f, 1, steel);
+        Part("Gallery End Rail", -5, 3.95f, 167.5f, .18f, 1.1f, 3, steel);
+        Part("Inspection Landing Rail", 5, 3.95f, 162.25f, .18f, 1.1f, .5f, steel);
+        Part("Delivery Landing Rail", 5, 3.95f, 162.75f, .18f, 1.1f, .5f, steel);
+        Station("Logistics Call Shuttle", 9.25f, 160.5f, blue, WorkshopDevice.Action.LogisticsRecall, "검사교 호출", 90);
+        Label(root, floor, "검사교", 5, 5.9f, 160.5f, -90);
+        Label(root, floor, "인도교", -5, 5.9f, 164.5f, 90);
+        Station("Scan Together", -12.5f, 167.6f, blue, WorkshopDevice.Action.ScanTogether, "A +1   B +1");
+        Station("Scan Opposite", -10.5f, 167.6f, blue, WorkshopDevice.Action.ScanOpposite, "A +1   B -1");
+        Station("Logistics Scan Control", -8.5f, 167.6f, amber, WorkshopDevice.Action.LogisticsInspect, "셀 검사");
+        Station("Logistics Forward Control", -6.5f, 167.6f, green, WorkshopDevice.Action.LogisticsSend, "발송 / 반송");
+        var display = Label(root, floor, "감지기", -9.5f, 7.02f, 168.78f, 0, 5.8f);
+        Set(rail, "readout", display);
+        for (int row = 0; row < 2; row++)
+        {
+            string channel = row == 0 ? "A" : "B";
+            float y = row == 0 ? 6.42f : 5.85f;
+            var line = Marker("Detector " + channel, -9.5f, y, 168.61f);
+            line.SetParent(root, true);
+            for (int i = 0; i < LogisticsRail.Positions; i++)
+                Part(channel + " Track", -9.5f + (i - 2) * .72f, y, 168.77f, .63f, .45f, .08f,
+                    i == (row == 0 ? LogisticsRail.TargetA : LogisticsRail.TargetB) ? amber : floor);
+            var head = Part(channel + " Detector", -10.94f, y, 168.61f, .32f, .32f, .14f, blue).transform;
+            head.SetParent(line, true);
+            Set(rail, "head" + channel, head);
         }
     }
 }

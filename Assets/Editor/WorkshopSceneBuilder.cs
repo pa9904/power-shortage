@@ -160,9 +160,9 @@ public static class WorkshopSceneBuilder
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    internal static TextMesh Label(Transform root, Material floor, string text, float x, float y, float z, float yaw)
+    internal static TextMesh Label(Transform root, Material floor, string text, float x, float y, float z, float yaw, float width = 2.4f)
     {
-        var plate = Strip(text + " Panel", x, y, z, 2.4f, .38f, .06f, floor);
+        var plate = Strip(text + " Panel", x, y, z, width, .38f, .06f, floor);
         plate.transform.SetParent(root);
         plate.transform.rotation = Quaternion.Euler(0, yaw, 0);
         var label = new GameObject(text + " Sign");
