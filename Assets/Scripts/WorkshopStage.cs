@@ -10,6 +10,7 @@ public sealed class WorkshopStage : MonoBehaviour
         Logistics, Sorting, CrossTransfer, Shipping, Linked, LogisticsComplete
     }
     private const string SaveKey = "Workshop.Checkpoint";
+    private const string BalanceKey = "Workshop.WestWeights";
     private const string TimeKey = "Workshop.Seconds";
     private const string MaintenanceTimeKey = "Workshop.MaintenanceSeconds";
 
@@ -158,7 +159,8 @@ public sealed class WorkshopStage : MonoBehaviour
         else
             cell.Place(pedestal);
         serviceWing.Restore(cell, checkpoint >= Checkpoint.FreightMaintenance);
-        freightMaintenance.Restore(checkpoint >= Checkpoint.CircuitTesting);
+        freightMaintenance.Restore(checkpoint >= Checkpoint.CircuitTesting, PlayerPrefs.GetInt(BalanceKey, BalanceBay.Complete));
+        maintenanceTesting.SetReference(freightMaintenance.WestMask);
         maintenanceTesting.Restore(cell, checkpoint >= Checkpoint.Isolation, checkpoint >= Checkpoint.LoadTesting);
         loadTesting.Restore(cell, checkpoint >= Checkpoint.ReturnLoop, checkpoint >= Checkpoint.Complete);
         logisticsRail.Restore(checkpoint >= Checkpoint.Sorting);
@@ -292,6 +294,8 @@ public sealed class WorkshopStage : MonoBehaviour
                 if (checkpoint != Checkpoint.FreightMaintenance || !freightMaintenance.Cleared || !HasCell)
                     return Report(false, "화물대를 출구로 보내고 셀을 회수해 이 단말로 가져오세요.");
                 testingGate.SetActive(false);
+                PlayerPrefs.SetInt(BalanceKey, freightMaintenance.WestMask);
+                maintenanceTesting.SetReference(freightMaintenance.WestMask);
                 Save(Checkpoint.CircuitTesting);
                 return Report(true, "회로 시험실 진입 지점을 저장했습니다.");
             case WorkshopDevice.Action.TestExit:
@@ -367,8 +371,9 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = freightMaintenance.Use(action, player, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if ((checkpoint == Checkpoint.CircuitTesting && action >= WorkshopDevice.Action.TestFeed
+                if ((checkpoint == Checkpoint.CircuitTesting && ((action >= WorkshopDevice.Action.TestFeed
                         && action < WorkshopDevice.Action.IsolationSocket)
+                        || (action >= WorkshopDevice.Action.Swap12 && action <= WorkshopDevice.Action.Swap34)))
                     || (checkpoint == Checkpoint.Isolation && action >= WorkshopDevice.Action.IsolationSocket
                         && action < WorkshopDevice.Action.LoadSocket))
                 {
@@ -463,6 +468,7 @@ public sealed class WorkshopStage : MonoBehaviour
         if (!resume)
         {
             PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey(BalanceKey);
             PlayerPrefs.DeleteKey(TimeKey);
             PlayerPrefs.DeleteKey(MaintenanceTimeKey);
             PlayerPrefs.Save();

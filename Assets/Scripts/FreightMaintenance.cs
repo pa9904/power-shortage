@@ -23,6 +23,7 @@ public sealed class FreightMaintenance : MonoBehaviour
     private bool walkwayReleased;
     private bool delivered;
 
+    internal int WestMask => bay.WestMask;
     internal bool Cleared => dock == Dock.Exit && !moving && delivered && walkwayReleased;
 
     private void Update()
@@ -90,10 +91,10 @@ public sealed class FreightMaintenance : MonoBehaviour
         }
     }
 
-    internal void Restore(bool completed)
+    internal void Restore(bool completed, int recorded)
     {
         moving = false;
-        bay.Restore(completed);
+        bay.Restore(completed, recorded);
         dock = completed ? Dock.Exit : Dock.Entry;
         target = dock;
         platform.position = PositionOf(dock);

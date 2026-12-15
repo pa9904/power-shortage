@@ -13,17 +13,18 @@ public sealed class BalanceBay : MonoBehaviour
 
     // Each bit is set when its weight is on the west rack.
     private const int Initial = 0b0101; // 1 + 3
-    private const int Complete = 0b0110; // 2 + 3
+    internal const int Complete = 0b0110; // 2 + 3
     private int west;
     private int moving = -1;
     private bool powered;
     private bool raised;
+    internal int WestMask => west;
     internal bool Balanced { get; private set; }
 
-    internal void Restore(bool completed)
+    internal void Restore(bool completed, int recorded)
     {
         moving = -1;
-        west = completed ? Complete : Initial;
+        west = completed ? (recorded == 0b1001 ? recorded : Complete) : Initial;
         for (int i = 0; i < weights.Length; i++)
             weights[i].position = Destination(i);
         Power(false);

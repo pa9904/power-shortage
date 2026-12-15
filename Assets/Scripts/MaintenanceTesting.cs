@@ -14,6 +14,9 @@ public sealed class MaintenanceTesting : MonoBehaviour
     [SerializeField] private GameObject southBypassDoor;
     [SerializeField] private GameObject northBypassDoor;
 
+    [SerializeField] private CircuitRelay relay;
+    internal void SetReference(int mask) => relay.SetReference(mask);
+
     private bool eastSelected;
     private bool westTested;
     private bool eastTested;
@@ -24,6 +27,8 @@ public sealed class MaintenanceTesting : MonoBehaviour
 
     internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
     {
+        if (action >= WorkshopDevice.Action.Swap12 && action <= WorkshopDevice.Action.Swap34)
+            return relay.Swap((int)action - (int)WorkshopDevice.Action.Swap12);
         string message;
         switch (action)
         {
@@ -36,20 +41,23 @@ public sealed class MaintenanceTesting : MonoBehaviour
                 if (cell.transform.parent != testSocket)
                     return (false, "전력을 전환하려면 먼저 시험반에 셀을 꽂으세요.");
                 eastSelected = !eastSelected;
-                message = FeedMessage();
+                message = eastSelected && westTested && !relay.Matched
+                    ? "동쪽 전원 연결. 화물 정비장 출구 옆 회로 중계실에서 배선을 맞추세요." : FeedMessage();
                 break;
             case WorkshopDevice.Action.TestWest:
                 if (westDoor.activeSelf)
                     return (false, "기준값을 측정하려면 서쪽 시험실에 전력을 공급하세요.");
                 westTested = true;
                 message = Tested ? "두 시험을 마쳤습니다. 셀을 회수해 중앙 통로의 단말로 가세요."
-                    : "기준값을 기록했습니다. 동쪽으로 전력을 돌려 부하를 시험하세요.";
+                    : "서쪽 추 조합을 기록했습니다. 동쪽으로 전환한 뒤 화물 정비장 출구 옆 중계실로 가세요.";
                 break;
             case WorkshopDevice.Action.TestEast:
                 if (eastDoor.activeSelf)
                     return (false, "부하를 시험하려면 동쪽 시험실에 전력을 공급하세요.");
                 if (!westTested)
                     return (false, "기준값이 없습니다. 먼저 서쪽 시험실에서 측정하세요.");
+                if (!relay.Matched)
+                    return (false, "화물 정비장 출구 옆 회로 중계실에서 서쪽과 같은 두 회선을 켜세요.");
                 eastTested = true;
                 message = "두 시험을 마쳤습니다. 셀을 회수해 중앙 통로의 단말로 가세요.";
                 break;
@@ -85,6 +93,7 @@ public sealed class MaintenanceTesting : MonoBehaviour
 
     internal void Restore(WorkshopCell cell, bool testsCompleted, bool completed)
     {
+        relay.Restore(testsCompleted);
         eastSelected = exitSide = false;
         westTested = eastTested = testsCompleted;
         BypassReleased = completed;
@@ -94,6 +103,7 @@ public sealed class MaintenanceTesting : MonoBehaviour
     private void Apply(WorkshopCell cell)
     {
         bool powered = cell.transform.parent == testSocket;
+        relay.Power(westTested, powered && eastSelected);
         westDoor.SetActive(!powered || eastSelected);
         eastDoor.SetActive(!powered || !eastSelected);
         westLamp.SetActive(westTested);

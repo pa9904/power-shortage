@@ -18,7 +18,9 @@ internal static class MaintenanceTestingSceneBuilder
         Piece("Circuit Testing Floor", 0, -.15f, 96.95f, 10, .3f, 16.1f, floor);
         Piece("Isolation Floor", 0, -.15f, 113.1f, 10, .3f, 16.2f, floor);
         Piece("Testing West Wall", -5, 1.9f, 105.1f, .25f, 3.8f, 32.2f, steel);
-        Piece("Testing East Wall", 5, 1.9f, 105.1f, .25f, 3.8f, 32.2f, steel);
+        Piece("Testing East Wall", 5, 1.9f, 94.25f, .25f, 3.8f, 10.5f, steel);
+        Piece("Isolation East Wall", 5, 1.9f, 111.85f, .25f, 3.8f, 18.7f, steel);
+        Piece("Relay Exit Header", 5, 3.2f, 101, .25f, 1.2f, 3, steel);
         Piece("Isolation End Wall", 0, 1.9f, 121.2f, 10, 3.8f, .25f, steel);
         Piece("West Reference Partition", -1.35f, 1.9f, 101.45f, .24f, 3.8f, 7.1f, steel);
         Piece("East Load Partition", 1.35f, 1.9f, 101.45f, .24f, 3.8f, 7.1f, steel);
@@ -72,6 +74,7 @@ internal static class MaintenanceTestingSceneBuilder
         Set(testing, "outerDoor", outer);
         Set(testing, "southBypassDoor", southBypass);
         Set(testing, "northBypassDoor", northBypass);
+        CircuitRelayBuilder.Add(testing, floor, steel, blue, green);
         Set(stage, "maintenanceTesting", testing);
         Set(stage, "testingGate", entry);
         Set(stage, "testingStart", Marker("Circuit Testing Spawn", 0, .04f, 90.6f));
