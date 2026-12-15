@@ -17,13 +17,13 @@ internal static class InspectionWingBuilder
             Label(root, floor, text, x, y, z, yaw);
 
         // Open the north end of the hub return corridor and the inspection side of the pit.
-        Part("East Hall South", 5, 1.9f, 19.35f, .25f, 3.8f, 14.7f, steel);
+        Part("East Hall South", 5, 1.9f, 18.05f, .25f, 3.8f, 12.1f, steel);
+        Part("Control Corner", 5, 1.9f, 26.45f, .25f, 3.8f, .5f, steel);
+        Part("Control Spur", 4.68f, -.12f, 25.1f, .84f, .24f, 2.1f, floor);
         Part("East Hall North", 5, 1.9f, 31.85f, .25f, 3.8f, 4.7f, steel);
         Part("East Hall Header", 5, 3.2f, 28.1f, .25f, 1.2f, 2.8f, steel);
-        Part("Control Entry West", 6.25f, 3.5f, 24, 2.5f, 7, .25f, steel);
-        Part("Control Entry East", 14.25f, 3.5f, 24, 7.5f, 7, .25f, steel);
-        Part("Control Entry Header", 9, 4.8f, 24, 3, 4.4f, .25f, steel);
-        Set(stage, "inspectionEntry", Part("Control Entry Gate", 9, 1.3f, 24, 3, 2.6f, .22f, blue));
+        Part("Control South Wall", 11.5f, 3.5f, 24, 13, 7, .25f, steel);
+        Set(stage, "inspectionEntry", Part("Control Entry Gate", 5, 1.3f, 25.15f, .22f, 2.6f, 2.1f, blue));
         Part("Control East Wall", 18, 3.5f, 33, .25f, 7, 18, steel);
         Part("Control North Wall", 11.5f, 3.5f, 42, 13, 7, .25f, steel);
         Part("Control Overlook Rail", 5.12f, 4.1f, 36, .2f, 1.4f, 12, steel);
@@ -42,20 +42,18 @@ internal static class InspectionWingBuilder
         }
         Set(stage, "inspectionDescent", Part("Control Descent Gate", 8.25f, height + 1.2f, 38.18f, 6.5f, 2.4f, .2f, steel));
         Set(stage, "inspectionSignal", Strip("Control Signal", 8.25f, height + 2.46f, 38.18f, 6.5f, .12f, .22f, mint));
-        Set(stage, "inspectionShortcut", Part("Inspection Catwalk Gate", 3.45f, 1.22f, 23.75f, 2.06f, 2.44f, .2f, steel));
+        Set(stage, "inspectionShortcut", Part("Inspection Catwalk Gate", 3.45f, 1.22f, 25.92f, 2.06f, 2.44f, .2f, steel));
         CreateDevice("Control Switch", 13, height + 1.25f, 41.2f, mint, steel, WorkshopDevice.Action.Route, "적재장과 연동된 분기기 전환", height);
         CreateDevice("Catwalk Release", 1.55f, 1.24f, 27.15f, amber, steel, WorkshopDevice.Action.CargoShortcut, "인도교 고정");
-        Sign("동쪽 관제동", 9, 2.95f, 23.82f);
+        Sign("동쪽 관제동", 4.78f, 2.95f, 25.15f, 90);
         Sign("관제실 상행", 14.7f, 2.6f, 28);
         Sign("레일 전환", 13, height + 1.93f, 41.2f);
         Sign("검사대 하행", 8.25f, height + 2.85f, 38.18f, 180);
         Sign("인도교 고정", 1.55f, 1.94f, 27.15f, -120);
-        Sign("인도교", 3.45f, 2.72f, 23.75f);
+        Sign("인도교", 3.45f, 2.72f, 25.92f);
         Sign("반송대", -4, 1.94f, 20);
         Sign("레일 전환", .15f, 2.04f, 17.1f);
-        Sign("중앙 정비동", 0, 2.95f, 14.05f, 180);
-        Sign("관제동", 4.78f, 2.93f, 10, 90);
-        Strip("Control Approach", 9, .012f, 23.61f, .14f, .018f, 3.22f, mint);
+        Strip("Control Approach", 7, .012f, 25.2f, 5.6f, .018f, .14f, mint);
         Strip("Control Turn", 11.9f, .012f, 25.2f, 5.94f, .018f, .14f, mint);
         Strip("Control Ascent Line", 14.8f, .012f, 26.6f, .14f, .018f, 2.8f, mint);
         Strip("Control Upper Line", 11.5f, height + .012f, 39.8f, 6.5f, .018f, .14f, mint);

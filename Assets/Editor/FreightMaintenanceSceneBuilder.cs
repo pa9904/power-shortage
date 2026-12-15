@@ -22,10 +22,11 @@ internal static class FreightMaintenanceSceneBuilder
         Piece("Annex Exit Floor", 0, -.15f, 85.4f, 10f, .3f, 7.2f, floor);
         Piece("Annex Pit Floor", 0, -3.65f, 74.1f, 10f, .3f, 29f, steel);
         Piece("Annex West Wall", -5f, 1.9f, 74.1f, .25f, 3.8f, 29f, steel);
-        Piece("Annex East Lower", 5, 1.9f, 63.55f, .25f, 3.8f, 7.9f, steel);
+        Piece("Annex East Lower", 5, 1.9f, 60.45f, .25f, 3.8f, 1.7f, steel);
+        Piece("Annex East Pier", 5, 1.9f, 65.9f, .25f, 3.8f, 3.2f, steel);
         Piece("Annex East Upper", 5, 1.9f, 77, .25f, 3.8f, 13, steel);
         Piece("Relay Entry Corner", 5, 1.9f, 87.75f, .25f, 3.8f, 2.5f, steel);
-        Piece("Relay Entry Header", 5, 3.2f, 85, .25f, 1.2f, 3, steel);
+        Piece("Annex East Panel", 5, 1.9f, 85, .25f, 3.8f, 3, steel);
         Piece("Annex Return Header", 5, 3.2f, 69, .25f, 1.2f, 3, steel);
         Piece("Annex Back Wall", 0, 1.9f, 89f, 10f, 3.8f, .25f, steel);
         Piece("Loading Pit Guard", -2.10f, .59f, 66.85f, 5.8f, 1.18f, .12f, steel);

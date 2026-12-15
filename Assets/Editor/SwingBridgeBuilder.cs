@@ -24,7 +24,7 @@ internal static class SwingBridgeBuilder
         Part("Yard Loading", -13, -.15f, 29.25f, 16, .3f, 6.5f, floor);
         Part("Yard Island", -17.75f, -.15f, 41.25f, 6.5f, .3f, 5.5f, floor);
         Part("Yard Contact", -6.75f, -.15f, 41.25f, 3.5f, .3f, 5.5f, floor);
-        Set(room, "entry", Part("Yard Entry", -5, 1.3f, 30.5f, .2f, 2.6f, 3, blue));
+        Set(room, "entry", Part("Yard Entry", -5, 1.3f, 36.5f, .2f, 2.6f, 3, blue));
         Set(room, "shortcut", Part("Yard Shortcut", -5, 1.3f, 41, .2f, 2.6f, 3, blue));
 
         // The turntable is centred on the island. Both landings are 8.5 m from the axis.
@@ -42,7 +42,10 @@ internal static class SwingBridgeBuilder
         Strip("Dock Stripe", -17, .018f, 31.5f, .14f, .025f, 2, green);
 
         Part("South Guard Left", -19.6f, .48f, 32.4f, 2.8f, .96f, .14f, steel);
-        Part("South Guard Right", -10.4f, .48f, 32.4f, 10.8f, .96f, .14f, steel);
+        Part("Yard Access", -6.1f, -.15f, 35.25f, 2.2f, .3f, 5.5f, floor);
+        Part("Access Rail", -7.15f, .48f, 35.2f, .14f, .96f, 5.6f, steel);
+        Part("Access End", -6.1f, .48f, 38, 2.2f, .96f, .14f, steel);
+        Part("South Guard Right", -11.5f, .48f, 32.4f, 8.6f, .96f, .14f, steel);
         Part("Contact Guard", -6.75f, .48f, 38.6f, 3.5f, .96f, .14f, steel);
         Part("Island Guard", -19.6f, .48f, 38.6f, 2.8f, .96f, .14f, steel);
         Set(room, "southGate", Part("South Stop", -17, .5f, 32.4f, 2.4f, 1, .15f, amber));
@@ -53,7 +56,7 @@ internal static class SwingBridgeBuilder
         CreateDevice("Swing Call", -19.25f, 1.22f, 30.5f, green, steel, WorkshopDevice.Action.SwingCall, "회전교 호출");
         CreateDevice("Swing Turn", -19, 1.22f, 41, blue, steel, WorkshopDevice.Action.SwingTurn, "회전교 방향 전환");
         CreateDevice("Swing Connect", -17, 1.22f, 43, amber, steel, WorkshopDevice.Action.SwingConnect, "동쪽 접점 연결");
-        Sign("서쪽 회전교", -4.78f, 2.96f, 30.5f, -90);
+        Sign("서쪽 회전교", -4.78f, 2.96f, 36.5f, -90);
         Sign("다리 호출", -19.25f, 1.92f, 30.5f, -90);
         Sign("방향 전환", -19, 1.92f, 41, -90);
         Sign("접점 연결", -17, 1.92f, 43);

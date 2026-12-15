@@ -42,14 +42,14 @@ public sealed class MaintenanceTesting : MonoBehaviour
                     return (false, "전력을 전환하려면 먼저 시험반에 셀을 꽂으세요.");
                 eastSelected = !eastSelected;
                 message = eastSelected && westTested && !relay.Matched
-                    ? "동쪽 전원 연결. 화물 정비장 출구 옆 회로 중계실에서 배선을 맞추세요." : FeedMessage();
+                    ? "동쪽 전원 연결. 시험실 동쪽 회로 중계실에서 배선을 맞추세요." : FeedMessage();
                 break;
             case WorkshopDevice.Action.TestWest:
                 if (westDoor.activeSelf)
                     return (false, "기준값을 측정하려면 서쪽 시험실에 전력을 공급하세요.");
                 westTested = true;
                 message = Tested ? "두 시험을 마쳤습니다. 셀을 회수해 중앙 통로의 단말로 가세요."
-                    : "서쪽 추 조합을 기록했습니다. 동쪽으로 전환한 뒤 화물 정비장 출구 옆 중계실로 가세요.";
+                    : "서쪽 추 조합을 기록했습니다. 동쪽으로 전환한 뒤 시험실 동쪽 중계실로 가세요.";
                 break;
             case WorkshopDevice.Action.TestEast:
                 if (eastDoor.activeSelf)
@@ -57,7 +57,7 @@ public sealed class MaintenanceTesting : MonoBehaviour
                 if (!westTested)
                     return (false, "기준값이 없습니다. 먼저 서쪽 시험실에서 측정하세요.");
                 if (!relay.Matched)
-                    return (false, "화물 정비장 출구 옆 회로 중계실에서 서쪽과 같은 두 회선을 켜세요.");
+                    return (false, "시험실 동쪽 회로 중계실에서 서쪽과 같은 두 회선을 켜세요.");
                 eastTested = true;
                 message = "두 시험을 마쳤습니다. 셀을 회수해 중앙 통로의 단말로 가세요.";
                 break;

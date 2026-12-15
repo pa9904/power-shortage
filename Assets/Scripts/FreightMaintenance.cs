@@ -64,14 +64,14 @@ public sealed class FreightMaintenance : MonoBehaviour
             case WorkshopDevice.Action.AnnexToMiddle:
                 if (cell.transform.parent != cellSocket)
                     return (false, "먼저 화물대에 셀을 장착하세요.");
-                return MoveTo(Dock.Middle, player, "중앙에 정차하면 균형 조정실이 켜집니다. 배선 정비실로 돌아가 동쪽 문을 찾으세요.");
+                return MoveTo(Dock.Middle, player, "중앙에 정차하면 균형 조정실이 켜집니다. 입고장 동쪽 문을 찾으세요.");
             case WorkshopDevice.Action.AnnexTrack:
                 trackReleased = true;
                 trackLamp.SetActive(true);
                 return (true, "마지막 선로가 열렸습니다. 발송 전에 사람이 지나갈 길을 확보하세요.");
             case WorkshopDevice.Action.AnnexWalkway:
                 if (!bay.Balanced)
-                    return (false, "중앙 화물대에 셀을 두고 배선 정비실 동쪽의 균형 조정실에서 하중을 맞추세요.");
+                    return (false, "중앙 화물대에 셀을 두고 입고장 동쪽의 균형 조정실에서 하중을 맞추세요.");
                 walkwayReleased = true;
                 personnelGate.SetActive(false);
                 walkwayLamp.SetActive(true);

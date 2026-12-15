@@ -51,13 +51,14 @@ public static class WorkshopSceneBuilder
         Device("Workshop Terminal", 1.92f, 1.27f, 12.25f, mint, WorkshopDevice.Action.WorkshopExit, "화물 검사실 열기");
         Block("Freight Entrance West", -3.2f, 1.9f, 13.8f, 3.6f, 3.8f, .25f, steel);
         Block("Freight Entrance East", 3.2f, 1.9f, 13.8f, 3.6f, 3.8f, .25f, steel);
+        Block("Inspection South Wall", 0, 1.9f, 14, 2.8f, 3.8f, .18f, steel);
         var freightGate = Block("Freight Hall Gate", 0, .46f, 13.55f, 2.8f, .92f, .16f, amber);
         Strip("Service Lane", -3.5f, .02f, 6.3f, .50f, .03f, 6, mint);
         Strip("Freight Entrance Arrow", 0, .02f, 13, .40f, .03f, 1.3f, mint);
 
         Block("Personnel Catwalk", 3.45f, -.12f, 23.75f, 2.06f, .24f, 4.6f, concrete);
         Block("Catwalk West Rail", 2.48f, .5f, 23.75f, .12f, 1, 4.6f, steel);
-        Block("Catwalk East Rail", 4.42f, .5f, 23.75f, .12f, 1, 4.6f, steel);
+        Block("Catwalk East Rail", 4.42f, .5f, 22.75f, .12f, 1, 2.65f, steel);
         Block("Near Pit Barrier", -.97f, .62f, 21.48f, 6.1f, 1.24f, .16f, steel);
         Block("Far Pit Barrier", -.97f, .62f, 26.02f, 6.1f, 1.24f, .16f, steel);
         Device("Rail Switch", .15f, 1.25f, 17.1f, mint, WorkshopDevice.Action.Route, "레일 목적지 전환");

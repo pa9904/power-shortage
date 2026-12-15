@@ -110,7 +110,7 @@ public sealed class WorkshopStage : MonoBehaviour
             UpdateInspection();
             feedback = delivered ? "셀이 검사대에 도착했습니다. 인도교를 건너세요." :
                 shortcutOpen ? "반송대에서 셀을 회수하고 검사대 방향으로 보내세요." :
-                "반송대에 전원이 들어왔습니다. 셀을 두고 중앙 정비동 동쪽 복귀로를 따라 북쪽 관제동으로 가세요.";
+                "반송대에 전원이 들어왔습니다. 셀을 두고 인도교 중간에서 오른쪽 관제동으로 가세요.";
         }
     }
 
@@ -126,16 +126,16 @@ public sealed class WorkshopStage : MonoBehaviour
         bool workshopFinished = checkpoint >= Checkpoint.Cargo;
         hub.Restore(workshopFinished);
         serviceGate.SetActive(!workshopFinished);
-        cargoGate.SetActive(!workshopFinished);
-        wiringGate.SetActive(checkpoint < Checkpoint.Wiring);
-        annexGate.SetActive(checkpoint < Checkpoint.FreightMaintenance);
-        testingGate.SetActive(checkpoint < Checkpoint.CircuitTesting);
-        loadTestingGate.SetActive(checkpoint < Checkpoint.LoadTesting);
-        logisticsGate.SetActive(!InLogistics);
-        sortingGate.SetActive(checkpoint < Checkpoint.Sorting);
-        crossGate.SetActive(checkpoint < Checkpoint.CrossTransfer);
-        shippingGate.SetActive(checkpoint < Checkpoint.Shipping);
-        linkedGate.SetActive(checkpoint < Checkpoint.Linked);
+        cargoGate.SetActive(true);
+        wiringGate.SetActive(true);
+        annexGate.SetActive(true);
+        testingGate.SetActive(true);
+        loadTestingGate.SetActive(true);
+        logisticsGate.SetActive(true);
+        sortingGate.SetActive(true);
+        crossGate.SetActive(true);
+        shippingGate.SetActive(true);
+        linkedGate.SetActive(true);
         player.MoveTo(checkpoint switch
         {
             Checkpoint.Cargo => cargoStart,
@@ -240,8 +240,7 @@ public sealed class WorkshopStage : MonoBehaviour
                     return Report(false, "서쪽 전력실과 동쪽 제어실을 거쳐 화물문을 고정하세요.");
                 if (!HasCell)
                     return Report(false, "서쪽 전력실에서 셀을 회수하세요.");
-                cargoGate.SetActive(false);
-                Save(Checkpoint.Cargo);
+                EnterZone(Checkpoint.Cargo);
                 return Report(true, "화물 검사실 저장 완료. 먼저 반송대로 셀을 보내 동쪽 관제동에 전원을 공급하세요.");
             case WorkshopDevice.Action.CargoShortcut:
                 if (checkpoint != Checkpoint.Cargo || shortcutOpen)
@@ -275,39 +274,35 @@ public sealed class WorkshopStage : MonoBehaviour
                 flight = 0;
                 return Report(true, farRoute ? "셀을 검사대로 보냅니다." : "셀을 가까운 반송대로 보냅니다.");
             case WorkshopDevice.Action.CargoExit:
-                if (checkpoint >= Checkpoint.Wiring)
+                if (checkpoint != Checkpoint.Cargo)
                     return Report(false, "배선 정비실이 이미 열려 있습니다.");
                 if (!delivered || !HasCell)
                     return Report(false, "셀을 검사대로 보낸 뒤 회수해서 이 단말로 가져오세요.");
-                wiringGate.SetActive(false);
-                Save(Checkpoint.Wiring);
+                EnterZone(Checkpoint.Wiring);
                 return Report(true, "검사 완료. 배선 정비실 진입 지점을 저장했습니다.");
             case WorkshopDevice.Action.WingExit:
                 if (checkpoint >= Checkpoint.FreightMaintenance)
                     return Report(false, "화물 정비장이 이미 열려 있습니다.");
                 if (checkpoint != Checkpoint.Wiring || !serviceWing.Cleared || !HasCell)
                     return Report(false, "교량을 고정하고 셀을 들고 건너오세요.");
-                annexGate.SetActive(false);
-                Save(Checkpoint.FreightMaintenance);
+                EnterZone(Checkpoint.FreightMaintenance);
                 return Report(true, "화물 정비장 진입 지점을 저장했습니다.");
             case WorkshopDevice.Action.AnnexExit:
                 if (checkpoint != Checkpoint.FreightMaintenance || !freightMaintenance.Cleared || !HasCell)
                     return Report(false, "화물대를 출구로 보내고 셀을 회수해 이 단말로 가져오세요.");
-                testingGate.SetActive(false);
                 PlayerPrefs.SetInt(BalanceKey, freightMaintenance.WestMask);
                 maintenanceTesting.SetReference(freightMaintenance.WestMask);
-                Save(Checkpoint.CircuitTesting);
+                EnterZone(Checkpoint.CircuitTesting);
                 return Report(true, "회로 시험실 진입 지점을 저장했습니다.");
             case WorkshopDevice.Action.TestExit:
                 if (checkpoint != Checkpoint.CircuitTesting || !maintenanceTesting.Tested || !HasCell)
                     return Report(false, "두 시험을 마치고 셀을 중앙 통로의 단말로 가져오세요.");
-                Save(Checkpoint.Isolation);
+                EnterZone(Checkpoint.Isolation);
                 return Report(true, "격리 반출실 진입 지점을 저장했습니다. 중앙 통로로 가세요.");
             case WorkshopDevice.Action.MaintenanceExit:
                 if (checkpoint != Checkpoint.Isolation || !maintenanceTesting.BypassReleased || !HasCell)
                     return Report(false, "정비 우회로를 열고 셀을 이 단말로 가져오세요.");
-                loadTestingGate.SetActive(false);
-                Save(Checkpoint.LoadTesting);
+                EnterZone(Checkpoint.LoadTesting);
                 return Report(true, "부하 검수실 진입 지점을 저장했습니다.");
             case WorkshopDevice.Action.LoadExit:
                 if (checkpoint != Checkpoint.ReturnLoop || !loadTesting.ReturnVerified || !HasCell)
@@ -330,26 +325,22 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.LogisticsExit:
                 if (checkpoint != Checkpoint.Logistics || !logisticsRail.Inspected || !HasCell)
                     return Report(false, "검사를 마친 셀을 이 단말로 가져오세요.");
-                sortingGate.SetActive(false);
-                Save(Checkpoint.Sorting);
+                EnterZone(Checkpoint.Sorting);
                 return Report(true, "화물 분류장 진입 지점을 저장했습니다. 셀을 보낸 쪽의 다리가 펼쳐집니다.");
             case WorkshopDevice.Action.SortExit:
                 if (checkpoint != Checkpoint.Sorting || !sortingYard.Released || !HasCell)
                     return Report(false, "동쪽 출고대에서 셀을 회수해 가져오세요.");
-                crossGate.SetActive(false);
-                Save(Checkpoint.CrossTransfer);
+                EnterZone(Checkpoint.CrossTransfer);
                 return Report(true, CrossTransfer.Hint);
             case WorkshopDevice.Action.CrossExit:
                 if (checkpoint != Checkpoint.CrossTransfer || !crossTransfer.Collected || !HasCell)
                     return Report(false, "출고대에서 셀을 회수한 뒤 단말로 가져오세요.");
-                shippingGate.SetActive(false);
-                Save(Checkpoint.Shipping);
+                EnterZone(Checkpoint.Shipping);
                 return Report(true, ShippingControl.Hint);
             case WorkshopDevice.Action.ShipExit:
                 if (checkpoint != Checkpoint.Shipping || !shipping.Collected || !HasCell)
                     return Report(false, "출하 검사를 마친 셀을 회수하세요.");
-                linkedGate.SetActive(false);
-                Save(Checkpoint.Linked);
+                EnterZone(Checkpoint.Linked);
                 return Report(true, LinkedBridges.Hint);
             case WorkshopDevice.Action.LinkExit:
                 if (checkpoint != Checkpoint.Linked || !linked.Locked || !HasCell)
@@ -443,6 +434,28 @@ public sealed class WorkshopStage : MonoBehaviour
         inspectionSignal.SetActive(farRoute || shortcutOpen);
     }
 
+    private void EnterZone(Checkpoint next)
+    {
+        Save(next);
+        ResetPuzzle();
+    }
+
+    private string ZoneName => checkpoint switch
+    {
+        Checkpoint.Cargo => "화물 검사실",
+        Checkpoint.Wiring => "배선 정비실",
+        Checkpoint.FreightMaintenance => "화물 정비장",
+        Checkpoint.CircuitTesting => "회로 시험실",
+        Checkpoint.Isolation => "격리 반출실",
+        Checkpoint.LoadTesting or Checkpoint.ReturnLoop => "최종 부하 검수실",
+        Checkpoint.Logistics => "셔틀 검사실",
+        Checkpoint.Sorting => "화물 분류장",
+        Checkpoint.CrossTransfer => "교차 이송실",
+        Checkpoint.Shipping => "출하 제어실",
+        Checkpoint.Linked => "연동 교량실",
+        _ => "정비실"
+    };
+
     private void Save(Checkpoint next)
     {
         checkpoint = next;
@@ -503,7 +516,7 @@ public sealed class WorkshopStage : MonoBehaviour
             float height = GUI.skin.label.CalcHeight(controls, controlsWidth);
             GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
             GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), Screen.width - 32, 96), feedback);
-            GUI.Box(new Rect(Screen.width - 196, 10, 180, 30), $"{(InLogistics ? 2 : 1)}스테이지  {FormatTime(seconds)}");
+            GUI.Box(new Rect(Screen.width - 306, 10, 290, 30), $"{(InLogistics ? 2 : 1)}스테이지 · {ZoneName}  {FormatTime(seconds)}");
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 11, 24, 24), "+");
@@ -547,7 +560,7 @@ public sealed class WorkshopStage : MonoBehaviour
             GUILayout.Label(InLogistics ? "연동 교량실 완료" : "정비동 완료");
             if (InLogistics)
                 GUILayout.Label($"1스테이지  {FormatTime(maintenanceSeconds)}");
-            GUILayout.Label($"{(InLogistics ? 2 : 1)}스테이지  {FormatTime(seconds)}");
+            GUILayout.Label($"{(InLogistics ? 2 : 1)}스테이지 · {ZoneName}  {FormatTime(seconds)}");
             if (!InLogistics && GUILayout.Button("2스테이지 물류 구역 시작", GUILayout.Height(32)))
                 BeginLogistics();
             if (GUILayout.Button("제목 화면으로", GUILayout.Height(32)))

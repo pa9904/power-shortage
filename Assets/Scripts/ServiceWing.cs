@@ -52,17 +52,17 @@ public sealed class ServiceWing : MonoBehaviour
                 bridgeSelected = !bridgeSelected;
                 RefreshPower(cell);
                 if (!bridgeSelected)
-                    return (true, relayArmed ? "점검실 전원 복구. 화물 검사실 서쪽 문이 열렸습니다." : "점검실에 전력이 들어왔습니다. 옆방에서 릴레이를 찾으세요.");
+                    return (true, relayArmed ? "점검실 전원 복구. 배선 정비실 입구 서쪽 문이 열렸습니다." : "점검실에 전력이 들어왔습니다. 옆방에서 릴레이를 찾으세요.");
                 if (!relayArmed)
                     return (true, "교량 회로를 선택했습니다. 점검실의 릴레이가 아직 연결되지 않았습니다.");
                 return (true, swing.Connected ? "교량에 전력이 들어왔습니다. 셀을 빼기 전에 건너편에서 교량을 고정하세요."
-                    : "서쪽 회로가 끊겼습니다. 점검실로 전환하고 화물 검사실 서쪽의 회전교를 확인하세요.");
+                    : "서쪽 회로가 끊겼습니다. 점검실로 전환하고 배선 정비실 입구 서쪽의 회전교를 확인하세요.");
             case WorkshopDevice.Action.WingRelay:
                 if (serviceDoor.activeSelf || cell.transform.parent != socket)
                     return (false, "릴레이를 연결하려면 전력을 점검실로 돌리세요.");
                 relayArmed = true;
                 RefreshPower(cell);
-                return (true, "릴레이 연결 완료. 점검실 전력을 유지하고 화물 검사실 서쪽 문으로 가세요.");
+                return (true, "릴레이 연결 완료. 점검실 전력을 유지하고 배선 정비실 입구 서쪽 문으로 가세요.");
             case WorkshopDevice.Action.WingCatch:
                 if (extension != 1)
                     return (false, "교량이 완전히 펼쳐진 뒤 고정하세요.");

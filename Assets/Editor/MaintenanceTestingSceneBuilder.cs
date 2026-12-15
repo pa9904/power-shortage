@@ -21,7 +21,9 @@ internal static class MaintenanceTestingSceneBuilder
         Piece("Isolation Chamber", 1.45f, -.15f, 112, 7.1f, .3f, 4, floor);
         Piece("Isolation Pit", -3.55f, -3.6f, 112, 2.9f, .3f, 4, steel);
         Piece("Testing West Wall", -5, 1.9f, 102.75f, .25f, 3.8f, 27.5f, steel);
-        Piece("Testing East Wall", 5, 1.9f, 94.25f, .25f, 3.8f, 10.5f, steel);
+        Piece("Testing East Wall", 5, 1.9f, 91, .25f, 3.8f, 4, steel);
+        Piece("Testing East Pier", 5, 1.9f, 97.75f, .25f, 3.8f, 3.5f, steel);
+        Piece("Isolation South Wall", 0, 1.9f, 106.5f, 10, 3.8f, .16f, steel);
         Piece("Isolation East Wall", 5, 1.9f, 109.5f, .25f, 3.8f, 14, steel);
         foreach (int side in new[] { -1, 1 })
         {

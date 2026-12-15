@@ -70,6 +70,6 @@ public sealed class SwingBridge : MonoBehaviour
             return (false, "다리가 도착했습니다. 섬에서 다리 방향을 바꿀 수 있습니다.");
         target = angle == East ? South : East;
         UpdateGates();
-        return (true, target == South ? "회전교가 화물 검사실 쪽으로 돌아옵니다." : "동쪽으로 회전합니다. 섬에서 접점을 연결하면 다리가 고정됩니다.");
+        return (true, target == South ? "회전교가 남쪽 승강장 쪽으로 돌아옵니다." : "동쪽으로 회전합니다. 섬에서 접점을 연결하면 다리가 고정됩니다.");
     }
 }

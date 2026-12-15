@@ -24,7 +24,7 @@ internal static class WorkshopHubBuilder
             {
                 Part("West Hall Wall", -5, 1.9f, 20.5f, .25f, 3.8f, 17, steel);
                 Part("West Hall Corner", -5, 1.9f, 33.1f, .25f, 3.8f, 2.2f, steel);
-                Part("West Hall Header", -5, 3.2f, 30.5f, .25f, 1.2f, 3, steel);
+                Part("West Hall Wall", -5, 1.9f, 30.5f, .25f, 3.8f, 3, steel);
             }
             Part(wing + " Wing Floor", side * 10.5f, -.15f, 15, 11, .3f, 18, floor);
             Part(wing + " Wing Wall", side * 16, 3.5f, 15, .25f, 7, 18, steel);
