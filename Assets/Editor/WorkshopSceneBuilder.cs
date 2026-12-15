@@ -159,7 +159,7 @@ public static class WorkshopSceneBuilder
         Block(name + " Stand", x, baseY + standHeight / 2, z, .22f, standHeight, .22f, steel);
         var device = Block(name, x, height, z, .64f, .43f, .40f, material).AddComponent<WorkshopDevice>();
         var serialized = new SerializedObject(device);
-        serialized.FindProperty("action").enumValueIndex = (int)action;
+        serialized.FindProperty("action").intValue = (int)action;
         serialized.FindProperty("label").stringValue = label;
         serialized.ApplyModifiedPropertiesWithoutUndo();
         return device;

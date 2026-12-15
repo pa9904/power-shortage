@@ -10,8 +10,9 @@ public sealed class WorkshopDevice : MonoBehaviour
         TestFeed, TestSelect, TestWest, TestEast, TestExit,
         IsolationSocket, IsolationCycle, IsolationRelease, MaintenanceExit,
         LoadSocket, LoadAccess, LoadExhaust, LoadTransfer, LoadPurge, LoadClearance, LoadExit,
-        ReturnSocket, ReturnArm, ReturnVerify,
-        LogisticsLoad, LogisticsSend, LogisticsRecall, LogisticsInspect, LogisticsReceive, LogisticsExit,
+        ReturnSocket, ReturnArm,
+        // Preserve serialized action IDs after removing the old verification button.
+        LogisticsLoad = ReturnArm + 2, LogisticsSend, LogisticsRecall, LogisticsInspect, LogisticsReceive, LogisticsExit,
         SortWest, SortEast, SortRecall, SortLink, SortRelease, SortExit,
         CrossWest, CrossEast, CrossSwapWest, CrossSwapEast, CrossCheckWest, CrossCheckEast,
         CrossDispatch, CrossCollect, CrossExit,

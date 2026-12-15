@@ -15,14 +15,7 @@ internal static class LoadTestingSceneBuilder
         Piece("Load Testing Entrance Header", 0, 3.12f, 121.2f, 2.8f, 1.36f, .25f, steel);
         var entry = Gate("Load Testing Entry", 0, 121.2f, 2.8f, steel);
         Piece("Load Testing Floor", 0, -.15f, 134.6f, 10, .3f, 27, floor);
-        Piece("Load Testing West Wall South", -5, 1.9f, 127.60f, .25f, 3.8f, 13.0f, steel);
-        Piece("Load Testing West Wall North", -5, 1.9f, 142.30f, .25f, 3.8f, 11.6f, steel);
-        Piece("Return Alcove Floor", -5.88f, -.15f, 135.3f, 2.22f, .30f, 2.62f, floor);
-        Piece("Return Alcove West Wall", -7, 1.9f, 135.3f, .24f, 3.8f, 2.62f, steel);
-        Piece("Return Alcove South Wall", -6, 1.9f, 134.1f, 2.1f, 3.8f, .24f, steel);
-        Piece("Return Alcove North Wall", -6, 1.9f, 136.5f, 2.1f, 3.8f, .24f, steel);
-        Piece("Return Alcove Header", -5, 3.14f, 135.3f, .25f, 1.32f, 2.4f, steel);
-        var alcoveDoor = Piece("West Test Alcove Door", -5, 1.25f, 135.3f, .22f, 2.5f, 2.4f, amber);
+        Piece("Load Testing West Wall", -5, 1.9f, 134.6f, .25f, 3.8f, 27, steel);
         Piece("Load Testing East Wall", 5, 1.9f, 134.6f, .25f, 3.8f, 27, steel);
         Piece("Load Testing End Wall", 0, 1.9f, 148, 10, 3.8f, .25f, steel);
 
@@ -30,6 +23,7 @@ internal static class LoadTestingSceneBuilder
         Piece("Purge Bay Partition", -1.23f, 1.9f, 135.5f, .24f, 3.8f, 11.2f, steel);
         Piece("Transfer Bay Partition", 1.23f, 1.9f, 135.5f, .24f, 3.8f, 11.2f, steel);
         Piece("Purge Bay End", -2.28f, 1.9f, 141, 2.17f, 3.8f, .24f, steel);
+        Piece("Transfer Bay Divider", 3.12f, 1.9f, 135.5f, 3.76f, 3.8f, .24f, steel);
         Piece("Transfer Bay End West", 1.70f, 1.9f, 141, .74f, 3.8f, .24f, steel);
         Piece("Transfer Bay End East", 4.64f, 1.9f, 141, .74f, 3.8f, .24f, steel);
         Piece("Transfer Bay Rear Header", 3.17f, 3.12f, 141, 2.2f, 1.36f, .24f, steel);
@@ -48,18 +42,14 @@ internal static class LoadTestingSceneBuilder
         Control("Load Exhaust", .58f, 125.55f, amber, WorkshopDevice.Action.LoadExhaust, "배기 장치 전환");
         Control("Load Transfer", 2.72f, 125.55f, blue, WorkshopDevice.Action.LoadTransfer, "반출실 출입문 전환");
         Control("Load Purge Console", -2.29f, 138.9f, green, WorkshopDevice.Action.LoadPurge, "배기 확인");
-        Control("Load Clearance Console", 3.17f, 138.9f, green, WorkshopDevice.Action.LoadClearance, "반출 승인 요청");
+        Control("Load Clearance Console", 3.17f, 134.8f, green, WorkshopDevice.Action.LoadClearance, "반출 승인 요청");
         Control("Return Socket", -2.30f, 142.76f, blue, WorkshopDevice.Action.ReturnSocket, "북쪽 복귀 소켓");
-        Control("Return Arm Console", 4.10f, 139.85f, amber, WorkshopDevice.Action.ReturnArm, "복귀 회로 연결");
-        Control("Return Verify Console", -6.33f, 135.3f, green, WorkshopDevice.Action.ReturnVerify, "복귀 회로 점검");
+        Control("Return Arm Console", 3.17f, 136.2f, amber, WorkshopDevice.Action.ReturnArm, "복귀 회로 연결");
         Control("Load Exit Terminal", 0, 146.75f, green, WorkshopDevice.Action.LoadExit, "정비동 완료");
         var accessLamp = Lamp("Purge Access Active", -1.48f, 125.51f, 1.52f);
         var exhaustLamp = Lamp("Exhaust Active", .58f, 125.51f, 1.52f);
         var transferLamp = Lamp("Transfer Active", 2.72f, 125.51f, 1.52f);
         var returnLamp = Lamp("West Passage Released", -4.19f, 129.84f, 2.41f);
-        var alcoveLamp = Strip("Return Alcove Enabled", -4.82f, 2.43f, 135.3f, .09f, .14f, .45f, green);
-        alcoveLamp.transform.SetParent(root, true);
-        alcoveLamp.SetActive(false);
         Sign("최종 부하 검수실", 0, 3.01f, 121.02f, 2.7f);
         Sign($"셀 / {LoadTesting.Capacity} kW", -3.5f, 1.79f, 125.55f, 1.7f);
         Sign($"배기실 문 / {LoadTesting.AccessLoad}", -1.48f, 1.79f, 125.55f, 1.96f);
@@ -71,10 +61,9 @@ internal static class LoadTestingSceneBuilder
         Sign("정비동 출구", 0, 2.89f, 143.82f, 1.80f);
         Sign("복귀 소켓", -2.30f, 1.77f, 142.76f, 1.85f);
         Sign("반출실 뒷문", 3.17f, 2.80f, 141.20f, 1.94f, 180);
-        Sign("복귀 회로", 4.10f, 1.77f, 139.85f, 1.65f, 180);
-        Sign("복귀 점검", -4.82f, 2.72f, 135.3f, 1.73f, -90);
+        Sign("반출 승인", 3.17f, 1.77f, 134.8f, 1.65f);
+        Sign("복귀 회로", 3.17f, 1.77f, 136.2f, 1.65f, 180);
         Strip("West Passage Stripe", -4.19f, .012f, 135.2f, .24f, .02f, 14.3f, green);
-        Strip("Return Test Bay Stripe", -5.15f, .012f, 135.3f, 1.9f, .02f, .24f, green);
 
         var testing = root.gameObject.AddComponent<LoadTesting>();
         Set(testing, "socket", Marker("Load Socket Mount", -3.5f, 1.23f, 125.26f));
@@ -88,8 +77,6 @@ internal static class LoadTestingSceneBuilder
         Set(testing, "returnLamp", returnLamp);
         Set(testing, "returnSocket", Marker("North Return Mount", -2.30f, 1.23f, 142.47f));
         Set(testing, "rearTransferDoor", rearTransfer);
-        Set(testing, "returnAlcoveDoor", alcoveDoor);
-        Set(testing, "returnAlcoveLamp", alcoveLamp);
         Set(stage, "loadTesting", testing);
         Set(stage, "loadTestingGate", entry);
         Set(stage, "loadTestingStart", Marker("Load Testing Spawn", 0, .04f, 122.35f));

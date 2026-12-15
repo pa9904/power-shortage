@@ -22,15 +22,12 @@ public sealed class LoadTesting : MonoBehaviour
     [SerializeField] private GameObject returnLamp;
     [SerializeField] private Transform returnSocket;
     [SerializeField] private GameObject rearTransferDoor;
-    [SerializeField] private GameObject returnAlcoveDoor;
-    [SerializeField] private GameObject returnAlcoveLamp;
 
     private Feed feeds;
     private bool purged;
-    private bool returnArmed;
 
     internal bool TransferApproved { get; private set; }
-    internal bool ReturnVerified { get; private set; }
+    internal bool ReturnConnected { get; private set; }
 
     internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
     {
@@ -77,14 +74,14 @@ public sealed class LoadTesting : MonoBehaviour
                 if (cell.transform.parent == returnSocket)
                 {
                     cell.Attach(hand);
-                    message = ReturnVerified ? "셀을 회수했습니다. 최종 셔터가 열려 있습니다."
-                        : "셀을 회수했습니다. 복귀 회로를 점검하려면 다시 꽂으세요.";
+                    message = ReturnConnected ? "셀을 회수했습니다. 최종 셔터가 열려 있습니다."
+                        : "셀을 회수했습니다. 반출실 뒷문을 열려면 다시 꽂으세요.";
                 }
                 else if (cell.transform.parent == hand)
                 {
                     cell.Attach(returnSocket);
-                    message = returnArmed ? "복귀 회로에 전력이 들어왔습니다. 서쪽 통로의 점검실로 가세요."
-                        : "반출실 뒷문이 열렸습니다. 이쪽에서 반출실로 들어가세요.";
+                    message = ReturnConnected ? "복귀 회로가 연결되어 있습니다. 셀을 들고 출구로 가세요."
+                        : "반출실 뒷문이 열렸습니다. 안쪽 노란 버튼으로 복귀 회로를 연결하세요.";
                 }
                 else
                     return (false, "북쪽 소켓에 셀을 가져오세요.");
@@ -92,14 +89,8 @@ public sealed class LoadTesting : MonoBehaviour
             case WorkshopDevice.Action.ReturnArm:
                 if (cell.transform.parent != returnSocket)
                     return (false, "먼저 북쪽 소켓에 셀을 꽂으세요.");
-                returnArmed = true;
-                message = "복귀 회로를 연결했습니다. 서쪽 통로 중간의 점검실이 열렸습니다.";
-                break;
-            case WorkshopDevice.Action.ReturnVerify:
-                if (!returnArmed || cell.transform.parent != returnSocket)
-                    return (false, "전원을 켜고 복귀 회로를 연결한 뒤 점검하세요.");
-                ReturnVerified = true;
-                message = "복귀 회로 점검 완료. 북쪽 소켓에서 셀을 회수해 최종 셔터로 가세요.";
+                ReturnConnected = true;
+                message = "최종 셔터가 열렸습니다. 북쪽 소켓에서 셀을 회수해 최종 셔터로 가세요.";
                 break;
             default:
                 return (false, string.Empty);
@@ -113,7 +104,7 @@ public sealed class LoadTesting : MonoBehaviour
     {
         feeds = Feed.None;
         purged = TransferApproved = transferApproved;
-        returnArmed = ReturnVerified = completed;
+        ReturnConnected = completed;
         Apply(cell);
     }
 
@@ -150,8 +141,6 @@ public sealed class LoadTesting : MonoBehaviour
         returnLamp.SetActive(purged);
         bool returnPowered = cell.transform.parent == returnSocket;
         rearTransferDoor.SetActive(!returnPowered);
-        returnAlcoveDoor.SetActive(!returnPowered || !returnArmed);
-        returnAlcoveLamp.SetActive(returnPowered && returnArmed);
-        exitGate.SetActive(!ReturnVerified);
+        exitGate.SetActive(!ReturnConnected);
     }
 }

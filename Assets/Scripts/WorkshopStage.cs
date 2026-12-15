@@ -176,7 +176,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.CircuitTesting => "시험반을 켜고 양쪽 시험실을 확인하세요.",
             Checkpoint.Isolation => "셀을 들고 에어록에 들어가 전환 장치를 확인하세요.",
             Checkpoint.LoadTesting => "부하 시험반을 켜세요. 세 회로가 5 kW를 나눠 씁니다.",
-            Checkpoint.ReturnLoop => "북쪽 소켓에 셀을 꽂고 복귀 회로를 점검하세요.",
+            Checkpoint.ReturnLoop => "북쪽 소켓에 셀을 꽂고 복귀 회로를 연결하세요.",
             Checkpoint.Logistics => "셔틀에 셀을 실으세요. 인도대에서 꺼내려면 검사를 거쳐야 합니다.",
             Checkpoint.Sorting => "셀을 보낸 쪽의 다리에 전력이 들어옵니다. 서쪽 연결기와 동쪽 출고대를 확인하세요.",
             Checkpoint.CrossTransfer => CrossTransfer.Hint,
@@ -305,8 +305,8 @@ public sealed class WorkshopStage : MonoBehaviour
                 EnterZone(Checkpoint.LoadTesting);
                 return Report(true, "부하 검수실 진입 지점을 저장했습니다.");
             case WorkshopDevice.Action.LoadExit:
-                if (checkpoint != Checkpoint.ReturnLoop || !loadTesting.ReturnVerified || !HasCell)
-                    return Report(false, "복귀 회로를 점검하고 셀을 이 단말로 가져오세요.");
+                if (checkpoint != Checkpoint.ReturnLoop || !loadTesting.ReturnConnected || !HasCell)
+                    return Report(false, "복귀 회로를 연결하고 셀을 이 단말로 가져오세요.");
                 Save(Checkpoint.Complete);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -374,8 +374,7 @@ public sealed class WorkshopStage : MonoBehaviour
                 }
                 if ((checkpoint == Checkpoint.LoadTesting && action >= WorkshopDevice.Action.LoadSocket
                         && action < WorkshopDevice.Action.ReturnSocket)
-                    || (checkpoint == Checkpoint.ReturnLoop && action >= WorkshopDevice.Action.ReturnArm
-                        && action < WorkshopDevice.Action.LogisticsLoad))
+                    || (checkpoint == Checkpoint.ReturnLoop && action == WorkshopDevice.Action.ReturnArm))
                 {
                     var result = loadTesting.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
