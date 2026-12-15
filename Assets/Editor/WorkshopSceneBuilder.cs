@@ -32,28 +32,17 @@ public static class WorkshopSceneBuilder
         var mint = Material("Control", new Color(.28f, .82f, .59f));
         var clay = Material("Return", new Color(.56f, .23f, .13f));
 
-        Block("Workshop Floor", 0, -.15f, 5.9f, 10, .3f, 15.8f, concrete);
+        Block("Workshop Floor", 0, -.15f, 9.65f, 10, .3f, 8.3f, concrete);
         Block("Freight Loading Floor", 0, -.15f, 17.65f, 10, .3f, 7.7f, concrete);
         Block("Freight Inspection Floor", 0, -.15f, 30.1f, 10, .3f, 8.2f, concrete);
         Block("Pit Floor", 0, -3.55f, 23.75f, 10, .3f, 4.5f, steel);
-        Block("Entry Wall", 0, 1.9f, -2, 10, 3.8f, .25f, steel);
+        Block("Hub South Wall", 0, 1.9f, 5.5f, 10, 3.8f, .25f, steel);
         Block("Inspection End Wall", 0, 1.9f, 34.2f, 10, 3.8f, .25f, steel);
-        Block("Workshop Bulkhead West", -4.75f, 1.9f, 5.5f, .5f, 3.8f, .28f, steel);
-        Block("Workshop Bulkhead Middle", -1.9f, 1.9f, 5.5f, 1.2f, 3.8f, .28f, steel);
-        Block("Workshop Bulkhead East", 3.15f, 1.9f, 5.5f, 3.7f, 3.8f, .28f, steel);
-        Block("Workshop Header", -1.6f, 3.13f, 5.5f, 6.8f, 1.34f, .28f, steel);
-        var shutter = Block("Powered Shutter", 0, 1.25f, 5.5f, 2.6f, 2.5f, .24f, blue);
-        var serviceGate = Block("Workshop Service Gate", -3.5f, 1.25f, 5.5f, 2, 2.5f, .24f, concrete);
-        var power = Device("Shutter Socket", 1.82f, 1.28f, 2.7f, blue, WorkshopDevice.Action.Power, "셔터 소켓");
-        var socket = Marker("Shutter Mount", 1.82f, 1.28f, 2.45f);
-        socket.SetParent(power.transform, true);
-        Device("Service Release", -4.25f, 1.25f, 7.45f, mint, WorkshopDevice.Action.Release, "정비 통로 열기");
         Device("Workshop Terminal", 1.92f, 1.27f, 12.25f, mint, WorkshopDevice.Action.WorkshopExit, "화물 검사실 열기");
         Block("Freight Entrance West", -3.2f, 1.9f, 13.8f, 3.6f, 3.8f, .25f, steel);
         Block("Freight Entrance East", 3.2f, 1.9f, 13.8f, 3.6f, 3.8f, .25f, steel);
         Block("Inspection South Wall", 0, 1.9f, 14, 2.8f, 3.8f, .18f, steel);
         var freightGate = Block("Freight Hall Gate", 0, .46f, 13.55f, 2.8f, .92f, .16f, amber);
-        Strip("Service Lane", -3.5f, .02f, 6.3f, .50f, .03f, 6, mint);
         Strip("Freight Entrance Arrow", 0, .02f, 13, .40f, .03f, 1.3f, mint);
 
         Block("Personnel Catwalk", 3.45f, -.12f, 23.75f, 2.06f, .24f, 4.6f, concrete);
@@ -78,10 +67,7 @@ public static class WorkshopSceneBuilder
         farRail.transform.SetParent(routeFar.transform, true);
         routeFar.SetActive(false);
 
-        var pedestal = Marker("Cell Spawn", -1.55f, 1.16f, .35f);
-        Block("Cell Stand", -1.55f, .48f, .35f, .68f, .96f, .68f, steel);
-        var cell = Block("Cell", -1.55f, 1.16f, .35f, .4f, .4f, .4f, amber).AddComponent<WorkshopCell>();
-        var start = Marker("Workshop Spawn", 0, .04f, -1.15f);
+        var start = Marker("Workshop Spawn", 0, .04f, 6.6f);
         var cargo = Marker("Freight Spawn", 0, .04f, 14.9f);
         var finish = Marker("Inspection Finish", 0, .04f, 31.1f);
         var player = new GameObject("Player");
@@ -98,14 +84,16 @@ public static class WorkshopSceneBuilder
         var hand = new GameObject("Hand").transform;
         hand.SetParent(view.transform, false);
         hand.localPosition = new Vector3(.34f, -.29f, .67f);
+        var cell = Block("Cell", 0, 0, 0, .4f, .4f, .4f, amber).AddComponent<WorkshopCell>();
+        cell.Attach(hand);
         var walk = player.AddComponent<WorkshopPlayer>();
         var stage = player.AddComponent<WorkshopStage>();
         Set(walk, "view", view);
         Set(walk, "stage", stage);
         foreach (var (name, value) in new (string, Object)[]
         {
-            ("player", walk), ("cell", cell), ("hand", hand), ("pedestal", pedestal), ("socket", socket),
-            ("shutter", shutter), ("serviceGate", serviceGate), ("cargoGate", freightGate), ("launch", launch),
+            ("player", walk), ("cell", cell), ("hand", hand),
+            ("cargoGate", freightGate), ("launch", launch),
             ("carrier", carrier), ("returnReceiver", near), ("farReceiver", far), ("returnRouteIndicator", routeNear),
             ("farRouteIndicator", routeFar), ("workshopStart", start), ("cargoStart", cargo), ("finish", finish)
         })

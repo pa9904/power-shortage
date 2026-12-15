@@ -17,10 +17,6 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private WorkshopPlayer player;
     [SerializeField] private WorkshopCell cell;
     [SerializeField] private Transform hand;
-    [SerializeField] private Transform pedestal;
-    [SerializeField] private Transform socket;
-    [SerializeField] private GameObject shutter;
-    [SerializeField] private GameObject serviceGate;
     [SerializeField] private WorkshopHub hub;
     [SerializeField] private GameObject cargoGate;
     [SerializeField] private GameObject inspectionEntry;
@@ -122,10 +118,8 @@ public sealed class WorkshopStage : MonoBehaviour
         farRoute = false;
         delivered = false;
         UpdateRouteDisplay();
-        shutter.SetActive(true);
         bool workshopFinished = checkpoint >= Checkpoint.Cargo;
         hub.Restore(workshopFinished);
-        serviceGate.SetActive(!workshopFinished);
         cargoGate.SetActive(true);
         wiringGate.SetActive(true);
         annexGate.SetActive(true);
@@ -154,10 +148,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.LogisticsComplete => logisticsFinish,
             _ => workshopStart
         });
-        if (workshopFinished)
-            cell.Attach(hand);
-        else
-            cell.Place(pedestal);
+        cell.Attach(hand);
         serviceWing.Restore(cell, checkpoint >= Checkpoint.FreightMaintenance);
         freightMaintenance.Restore(checkpoint >= Checkpoint.CircuitTesting, PlayerPrefs.GetInt(BalanceKey, BalanceBay.Complete));
         maintenanceTesting.SetReference(freightMaintenance.WestMask);
@@ -182,7 +173,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.CrossTransfer => CrossTransfer.Hint,
             Checkpoint.Shipping => ShippingControl.Hint,
             Checkpoint.Linked => LinkedBridges.Hint,
-            _ => "받침대에서 셀을 집으세요."
+            _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
     }
@@ -212,27 +203,10 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.HubRoute:
             case WorkshopDevice.Action.HubReturn:
             case WorkshopDevice.Action.HubLock:
-                if (checkpoint != Checkpoint.Workshop || serviceGate.activeSelf)
-                    return Report(false, checkpoint == Checkpoint.Workshop ? "먼저 정비 통로를 여세요." : "정비동 점검을 마쳤습니다.");
+                if (checkpoint != Checkpoint.Workshop)
+                    return Report(false, "정비동 점검을 마쳤습니다.");
                 var (ok, hint) = hub.Use(action, cell, hand);
                 return Report(ok, hint);
-            case WorkshopDevice.Action.Power:
-                if (checkpoint != Checkpoint.Workshop)
-                    return Report(false, "정비 통로가 열려 있습니다.");
-                if (cell.transform.parent == socket)
-                {
-                    cell.Attach(hand);
-                    shutter.SetActive(true);
-                    return Report(true, "셀을 회수했습니다. 정비 통로를 지나 서쪽 전력실로 가져가세요.");
-                }
-                if (!HasCell)
-                    return Report(false, "소켓에 셀을 가져오세요.");
-                cell.Attach(socket);
-                shutter.SetActive(false);
-                return Report(true, "셔터가 열렸습니다. 건너편에서 수동 개방 장치를 찾으세요.");
-            case WorkshopDevice.Action.Release:
-                serviceGate.SetActive(false);
-                return Report(true, "정비 통로가 열렸습니다.");
             case WorkshopDevice.Action.WorkshopExit:
                 if (checkpoint != Checkpoint.Workshop)
                     return Report(false, "화물 검사실이 열려 있습니다.");
@@ -452,7 +426,7 @@ public sealed class WorkshopStage : MonoBehaviour
         Checkpoint.CrossTransfer => "교차 이송실",
         Checkpoint.Shipping => "출하 제어실",
         Checkpoint.Linked => "연동 교량실",
-        _ => "정비실"
+        _ => "중앙 정비동"
     };
 
     private void Save(Checkpoint next)
@@ -533,7 +507,7 @@ public sealed class WorkshopStage : MonoBehaviour
             GUILayout.Label("전력 부족");
             if (confirmRestart)
             {
-                GUILayout.Label("저장한 진행 상황을 지우고 정비실부터 다시 시작할까요?");
+                GUILayout.Label("저장한 진행 상황을 지우고 중앙 정비동부터 다시 시작할까요?");
                 if (GUILayout.Button("처음부터 시작", GUILayout.Height(32)))
                     Begin(false);
                 if (GUILayout.Button("돌아가기", GUILayout.Height(32)))

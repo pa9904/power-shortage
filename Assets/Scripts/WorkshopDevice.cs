@@ -4,7 +4,7 @@ public sealed class WorkshopDevice : MonoBehaviour
 {
     public enum Action
     {
-        Power, Release, WorkshopExit, Route, Send, CargoExit,
+        WorkshopExit = 2, Route, Send, CargoExit,
         WingSocket, WingRoute, WingRelay, WingCatch, WingExit,
         AnnexSocket, AnnexToMiddle, AnnexTrack, AnnexWalkway, AnnexToExit, AnnexRecall, AnnexExit,
         TestFeed, TestSelect, TestWest, TestEast, TestExit,

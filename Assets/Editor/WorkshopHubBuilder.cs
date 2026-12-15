@@ -19,7 +19,7 @@ internal static class WorkshopHubBuilder
         foreach (int side in new[] { -1, 1 })
         {
             string wing = side < 0 ? "West" : "East";
-            Part(wing + " Entry Wall", side * 5, 1.9f, 3, .25f, 3.8f, 10, steel);
+            Part(wing + " Entry Wall", side * 5, 1.9f, 6.75f, .25f, 3.8f, 2.5f, steel);
             if (side < 0)
             {
                 Part("West Hall Wall", -5, 1.9f, 20.5f, .25f, 3.8f, 17, steel);
