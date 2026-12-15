@@ -32,7 +32,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 - **배선 정비실**에서는 점검실에 전력을 보내면 화물 검사실의 서쪽 문을 열 수 있습니다. 문 너머의 회전교는 사람이 건너는 다리이자 배선실의 전선을 이어 주는 장치입니다.
 - **화물 정비장**의 화물대는 셀을 나르는 운반대이자 사람이 건너는 발판입니다. 셀을 실은 화물대가 중앙에 멈추면 배선 정비실 동쪽의 **균형 조정실**이 켜집니다. 양쪽에서 추를 옮겨 승강교를 건너고 화물 정비장으로 돌아갈 지름길을 엽니다.
 - **회로 시험실**에서 서쪽 시험기는 균형 조정실에 남긴 두 추의 무게를 읽습니다. 화물 정비장 출구 옆 **회로 중계실**에서 이웃한 두 회선의 상태를 교환해 기준에 맞추면 동쪽 시험실로 가는 다리가 놓입니다.
-- **격리 반출실**의 에어록은 셀을 빼면 입구 쪽으로 돌아갑니다. 출구 쪽에서 돌아올 길을 미리 열어야 합니다.
+- **격리 반출실**의 노란 발판은 위층에서 에어록을 가로지르는 다리입니다. 전력을 전환하면 같은 발판이 서쪽 우회로의 빈 바닥을 채웁니다. 셀을 뺀 뒤에도 길이 남을 방법을 찾아보세요.
 - **최종 부하 검수실**에서는 5 kW를 세 회로에 나눠 씁니다. 앞에서 열어 둔 서쪽 통로를 마지막 회로 검증에 다시 사용합니다.
 
 정비동의 목표는 처음 플레이할 때 10~15분입니다. 중앙 정비동을 확장하기 전 개발자 기록은 3분 30초입니다. 확장 후 시간은 아직 측정하지 않았습니다. [퍼즐 설계와 플레이테스트 기록](Docs/MAINTENANCE_EXPANSION.md)
@@ -61,6 +61,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 - [SwingBridge.cs](Assets/Scripts/SwingBridge.cs)는 다리의 방향과 접점 연결을 관리합니다. [ServiceWing.cs](Assets/Scripts/ServiceWing.cs)는 이 연결 상태와 전력 전환기 위치를 확인해 기존 교량에 전력을 보냅니다.
 - [BalanceBay.cs](Assets/Scripts/BalanceBay.cs)는 각 추가 어느 쪽에 있는지 기록하고 하중에 따라 승강교를 움직입니다. [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs)는 화물대의 위치와 셀 장착 여부에 따라 조정실에 전력을 공급합니다.
 - [CircuitRelay.cs](Assets/Scripts/CircuitRelay.cs)는 균형 조정실의 서쪽 추 조합을 기준으로 두 회선이 맞는지 확인합니다. [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs)는 기준 측정과 동쪽 전원 상태에 따라 중계실 입구를 엽니다.
+- [BypassDeck.cs](Assets/Scripts/BypassDeck.cs)는 격리 반출실 발판의 높이와 상층 잠금, 하층 고정을 관리합니다. [BypassDeckBuilder.cs](Assets/Editor/BypassDeckBuilder.cs)에서 경사로와 발판 위치를 조정할 수 있습니다.
 - 저장, 재개, 리셋은 [WorkshopStage.cs](Assets/Scripts/WorkshopStage.cs)에서 관리합니다. [WorkshopPlayer.cs](Assets/Scripts/WorkshopPlayer.cs)는 이동과 조준을, [WorkshopCell.cs](Assets/Scripts/WorkshopCell.cs)는 하나의 셀을 손과 장치 사이에서 옮기는 일을 맡습니다.
 - 구역별 장치 동작은 [ServiceWing.cs](Assets/Scripts/ServiceWing.cs), [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs), [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs), [LoadTesting.cs](Assets/Scripts/LoadTesting.cs), [LogisticsRail.cs](Assets/Scripts/LogisticsRail.cs)에서 볼 수 있습니다.
 

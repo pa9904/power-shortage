@@ -371,11 +371,12 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = freightMaintenance.Use(action, player, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if ((checkpoint == Checkpoint.CircuitTesting && ((action >= WorkshopDevice.Action.TestFeed
-                        && action < WorkshopDevice.Action.IsolationSocket)
-                        || (action >= WorkshopDevice.Action.Swap12 && action <= WorkshopDevice.Action.Swap34)))
-                    || (checkpoint == Checkpoint.Isolation && action >= WorkshopDevice.Action.IsolationSocket
-                        && action < WorkshopDevice.Action.LoadSocket))
+                bool circuitAction = (action >= WorkshopDevice.Action.TestFeed && action < WorkshopDevice.Action.IsolationSocket)
+                    || (action >= WorkshopDevice.Action.Swap12 && action <= WorkshopDevice.Action.Swap34);
+                bool isolationAction = (action >= WorkshopDevice.Action.IsolationSocket && action < WorkshopDevice.Action.LoadSocket)
+                    || action == WorkshopDevice.Action.UnlockBypassDeck;
+                if ((checkpoint == Checkpoint.CircuitTesting && circuitAction)
+                    || (checkpoint == Checkpoint.Isolation && isolationAction))
                 {
                     var result = maintenanceTesting.Use(action, cell, hand);
                     return Report(result.accepted, result.message);

@@ -16,10 +16,18 @@ internal static class MaintenanceTestingSceneBuilder
         var entry = Gate("Testing Entry Gate", 0, 89, 2.8f, steel);
 
         Piece("Circuit Testing Floor", 0, -.15f, 96.95f, 10, .3f, 16.1f, floor);
-        Piece("Isolation Floor", 0, -.15f, 113.1f, 10, .3f, 16.2f, floor);
-        Piece("Testing West Wall", -5, 1.9f, 105.1f, .25f, 3.8f, 32.2f, steel);
+        Piece("Isolation South", 0, -.15f, 107.5f, 10, .3f, 5, floor);
+        Piece("Isolation North", 0, -.15f, 117.6f, 10, .3f, 7.2f, floor);
+        Piece("Isolation Chamber", 1.45f, -.15f, 112, 7.1f, .3f, 4, floor);
+        Piece("Isolation Pit", -3.55f, -3.6f, 112, 2.9f, .3f, 4, steel);
+        Piece("Testing West Wall", -5, 1.9f, 102.75f, .25f, 3.8f, 27.5f, steel);
         Piece("Testing East Wall", 5, 1.9f, 94.25f, .25f, 3.8f, 10.5f, steel);
-        Piece("Isolation East Wall", 5, 1.9f, 111.85f, .25f, 3.8f, 18.7f, steel);
+        Piece("Isolation East Wall", 5, 1.9f, 109.5f, .25f, 3.8f, 14, steel);
+        foreach (int side in new[] { -1, 1 })
+        {
+            Piece("Ramp Corner", side * 5, 1.9f, 120.35f, .25f, 3.8f, 1.7f, steel);
+            Piece("Ramp Header", side * 5, 3.2f, 118, .25f, 1.2f, 3, steel);
+        }
         Piece("Relay Exit Header", 5, 3.2f, 101, .25f, 1.2f, 3, steel);
         Piece("Isolation End Wall", 0, 1.9f, 121.2f, 10, 3.8f, .25f, steel);
         Piece("West Reference Partition", -1.35f, 1.9f, 101.45f, .24f, 3.8f, 7.1f, steel);
@@ -52,15 +60,16 @@ internal static class MaintenanceTestingSceneBuilder
         var northBypass = Gate("Isolation Bypass North", -3.55f, 115, 2.9f, amber);
         Control("Airlock Cell Socket", -1.12f, 1.23f, 112.03f, blue, WorkshopDevice.Action.IsolationSocket, "에어록 소켓");
         Control("Airlock Cycle Control", 1.12f, 1.23f, 112.03f, amber, WorkshopDevice.Action.IsolationCycle, "에어록 전환");
-        Control("Isolation Bypass Release", -3.62f, 1.23f, 117.25f, amber,
-            WorkshopDevice.Action.IsolationRelease, "정비 우회로 열기");
+        Control("Isolation Bypass Release", -4.53f, 1.23f, 114.46f, amber,
+            WorkshopDevice.Action.IsolationRelease, "하층 발판 고정");
         Control("Maintenance Exit Terminal", 1.65f, 1.23f, 119.92f, green,
             WorkshopDevice.Action.MaintenanceExit, "부하 검수실 열기");
         Sign("격리 에어록", 0, 2.80f, 108.8f, 2.65f);
         Sign("정비 우회로", -3.55f, 2.80f, 108.8f, 2.35f);
-        Sign("우회로 개방", -3.62f, 1.75f, 117.25f, 1.7f);
+        Sign("발판 고정", -4.15f, 1.95f, 114.46f, 1.5f);
         Sign("부하 검수실", 1.65f, 1.77f, 119.92f, 1.45f);
-        Strip("Bypass Lane", -3.58f, .012f, 112.3f, .28f, .02f, 10.0f, amber);
+        Strip("Bypass Entry Line", -3.55f, .012f, 108.55f, .28f, .02f, 2.9f, amber);
+        Strip("Bypass Exit Line", -3.55f, .012f, 116, .28f, .02f, 4, amber);
 
         var testing = root.gameObject.AddComponent<MaintenanceTesting>();
         Set(testing, "testSocket", Marker("Test Feed Mount", -.95f, 1.23f, 92.72f));
@@ -72,8 +81,8 @@ internal static class MaintenanceTestingSceneBuilder
         Set(testing, "isolationSocket", Marker("Airlock Cell Mount", -1.12f, 1.23f, 111.75f));
         Set(testing, "innerDoor", inner);
         Set(testing, "outerDoor", outer);
-        Set(testing, "southBypassDoor", southBypass);
-        Set(testing, "northBypassDoor", northBypass);
+        BypassDeckBuilder.Add(testing, southBypass, northBypass, floor, steel, blue, green, amber);
+
         CircuitRelayBuilder.Add(testing, floor, steel, blue, green);
         Set(stage, "maintenanceTesting", testing);
         Set(stage, "testingGate", entry);

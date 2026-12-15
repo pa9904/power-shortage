@@ -11,8 +11,8 @@ public sealed class MaintenanceTesting : MonoBehaviour
     [SerializeField] private Transform isolationSocket;
     [SerializeField] private GameObject innerDoor;
     [SerializeField] private GameObject outerDoor;
-    [SerializeField] private GameObject southBypassDoor;
-    [SerializeField] private GameObject northBypassDoor;
+    [SerializeField] private BypassDeck bypass;
+
 
     [SerializeField] private CircuitRelay relay;
     internal void SetReference(int mask) => relay.SetReference(mask);
@@ -23,7 +23,7 @@ public sealed class MaintenanceTesting : MonoBehaviour
     private bool exitSide;
 
     internal bool Tested => westTested && eastTested;
-    internal bool BypassReleased { get; private set; }
+    internal bool BypassReleased => bypass.Locked;
 
     internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
     {
@@ -62,27 +62,36 @@ public sealed class MaintenanceTesting : MonoBehaviour
                 message = "두 시험을 마쳤습니다. 셀을 회수해 중앙 통로의 단말로 가세요.";
                 break;
             case WorkshopDevice.Action.IsolationSocket:
+                if (bypass.Moving)
+                    return (false, "발판이 멈춘 뒤 셀을 조작하세요.");
                 if (!Exchange(cell, hand, isolationSocket))
                     return (false, "에어록 안으로 셀을 가져오세요.");
                 if (cell.transform.parent == hand)
                 {
                     exitSide = false;
-                    message = BypassReleased ? "에어록 입구가 열렸습니다. 셀을 들고 옆 우회로로 가세요."
-                        : "에어록 입구가 열렸습니다. 셀을 꽂아 둬야 출구를 열 수 있습니다.";
+                    message = BypassReleased ? "발판이 고정되어 있습니다. 셀을 들고 서쪽 우회로를 건너세요."
+                        : bypass.Unlocked ? "전력이 끊겨 발판이 올라갑니다. 셀을 다시 꽂으면 내려옵니다."
+                        : "입구가 열렸습니다. 동쪽 상층으로 가려면 셀을 꽂고 출구를 여세요.";
                 }
                 else
-                    message = "에어록에 전력이 들어왔습니다. 안에서 출구 쪽으로 전환하세요.";
+                    message = bypass.Unlocked ? "입구 쪽에 전력이 들어왔습니다. 서쪽 우회로를 확인하세요."
+                        : "에어록에 전력이 들어왔습니다. 출구 쪽으로 전환하세요.";
                 break;
             case WorkshopDevice.Action.IsolationCycle:
                 if (cell.transform.parent != isolationSocket)
                     return (false, "에어록을 전환하려면 셀이 필요합니다.");
+                if (bypass.Moving)
+                    return (false, "발판 이동 중에는 전환할 수 없습니다.");
                 exitSide = !exitSide;
-                message = exitSide ? "출구가 열리고 입구가 닫혔습니다." : "입구가 열리고 출구가 닫혔습니다.";
+                message = bypass.Locked ? "발판은 아래층에 고정되어 있습니다. 셀을 회수하세요."
+                    : exitSide ? "출구가 열렸습니다. 동쪽 경사로로 올라가 서쪽 잠금 장치를 찾으세요."
+                    : bypass.Unlocked ? "발판이 내려갑니다. 셀을 꽂아 두고 입구 쪽 우회로에서 발판을 고정하세요."
+                    : "입구가 열렸습니다. 상층 잠금 장치는 아직 연결되어 있습니다.";
                 break;
+            case WorkshopDevice.Action.UnlockBypassDeck:
+                return bypass.Unlock(exitSide && cell.transform.parent == isolationSocket);
             case WorkshopDevice.Action.IsolationRelease:
-                BypassReleased = true;
-                message = "우회로가 열렸습니다. 에어록으로 돌아가 셀을 회수하세요.";
-                break;
+                return bypass.Lock();
             default:
                 return (false, string.Empty);
         }
@@ -96,7 +105,7 @@ public sealed class MaintenanceTesting : MonoBehaviour
         relay.Restore(testsCompleted);
         eastSelected = exitSide = false;
         westTested = eastTested = testsCompleted;
-        BypassReleased = completed;
+        bypass.Restore(completed);
         Apply(cell);
     }
 
@@ -119,8 +128,8 @@ public sealed class MaintenanceTesting : MonoBehaviour
             outerDoor.SetActive(true);
             innerDoor.SetActive(false);
         }
-        southBypassDoor.SetActive(!BypassReleased);
-        northBypassDoor.SetActive(!BypassReleased);
+        bypass.SetFeed(cell.transform.parent == isolationSocket, exitSide);
+
     }
 
     private string FeedMessage() => eastSelected ? "동쪽 부하 시험실에만 전력이 들어옵니다."
