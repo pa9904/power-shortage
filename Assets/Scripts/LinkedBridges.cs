@@ -6,7 +6,7 @@ public sealed class LinkedBridges : MonoBehaviour
     [SerializeField] private Transform socket;
     [SerializeField] private GameObject[] west;
     [SerializeField] private GameObject[] east;
-    [SerializeField] private BridgeStack stack;
+    [SerializeField] private BridgeCircuit circuit;
     [SerializeField] private GameObject exitGate;
     [SerializeField] private GameObject lockLamp;
 
@@ -23,11 +23,11 @@ public sealed class LinkedBridges : MonoBehaviour
         layout = completed ? AllEast : Second;
         powered = false;
         authorized = Locked = completed;
-        stack.Restore(completed);
+        circuit.Restore(completed);
         Apply();
     }
 
-    internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
+    internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand, int tile)
     {
         if (action == WorkshopDevice.Action.LinkSocket)
         {
@@ -49,12 +49,16 @@ public sealed class LinkedBridges : MonoBehaviour
             return (false, powered ? "교량을 고정했습니다. 입구 소켓에서 셀을 회수하세요." : "동쪽 출구로 셀을 가져가세요.");
         if (!powered)
             return (false, "입구 소켓에 셀을 꽂으세요.");
-        if (action >= WorkshopDevice.Action.StackWest)
+        if (action >= WorkshopDevice.Action.CircuitUndo)
         {
             if (!authorized)
                 return (false, "먼저 서쪽 끝에서 상층을 개방하세요.");
-            return stack.Use(action);
+            var result = circuit.Use(action, tile, ref layout);
+            Apply();
+            return result;
         }
+        if (authorized && !circuit.Built && action != WorkshopDevice.Action.LinkAuthorize)
+            return (false, "상층 배전판이 교량을 제어 중입니다.");
         switch (action)
         {
             case WorkshopDevice.Action.Link12: layout ^= First | Second; break;
@@ -65,10 +69,10 @@ public sealed class LinkedBridges : MonoBehaviour
                     return (false, "서쪽 경사로가 열려 있습니다. 위층으로 올라가세요.");
                 authorized = true;
                 Apply();
-                return (true, "왼쪽 경사로로 올라가 교량판 네 장을 C에 옮기세요.");
+                return (true, "왼쪽 경사로 위 배전판에서 모든 칸을 한 번씩 지나세요.");
             case WorkshopDevice.Action.LinkLock:
-                if (!stack.Built)
-                    return (false, "서쪽 끝에서 상층을 열고 교량판 네 장을 C에 옮기세요.");
+                if (!circuit.Built)
+                    return (false, "서쪽 끝에서 상층을 열고 배전판 두 개를 연결하세요.");
                 if (layout != AllEast)
                     return (false, "동쪽 교량 세 개를 모두 연결해야 고정할 수 있습니다.");
                 Locked = true;
@@ -89,7 +93,7 @@ public sealed class LinkedBridges : MonoBehaviour
             west[i].SetActive(powered && !onEast);
             east[i].SetActive((powered || Locked) && onEast);
         }
-        stack.UpdateRoute(authorized, layout == AllEast);
+        circuit.UpdateRoute(authorized, layout);
         lockLamp.SetActive(Locked);
         exitGate.SetActive(!Locked || powered);
     }

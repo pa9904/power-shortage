@@ -193,7 +193,7 @@ public sealed class WorkshopStage : MonoBehaviour
         return Report(true, "셀을 집었습니다.");
     }
 
-    internal bool Use(WorkshopDevice.Action action)
+    internal bool Use(WorkshopDevice.Action action, int tile = -1)
     {
         if (!IsPlaying)
             return false;
@@ -355,7 +355,7 @@ public sealed class WorkshopStage : MonoBehaviour
                 }
                 if (checkpoint == Checkpoint.Linked && action >= WorkshopDevice.Action.LinkSocket)
                 {
-                    var result = linked.Use(action, cell, hand);
+                    var result = linked.Use(action, cell, hand, tile);
                     return Report(result.accepted, result.message);
                 }
                 if (checkpoint == Checkpoint.Shipping && ((action >= WorkshopDevice.Action.ShipSocket

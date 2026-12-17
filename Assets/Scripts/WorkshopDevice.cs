@@ -24,12 +24,14 @@ public sealed class WorkshopDevice : MonoBehaviour
         CraneWest, CraneBuffer, CraneEast,
         DeckBlueStep, DeckBlueJump, DeckUndo, DeckGoldJump, DeckGoldStep,
         TankA, TankB, TankC, TankReset,
-        StackWest, StackMiddle, StackEast, StackUndo
+        CircuitUndo, CircuitReset, CircuitTile
     }
 
     [SerializeField] private Action action;
     [SerializeField] private string label;
 
+    [SerializeField] private int tile;
+    internal int Tile => tile;
     internal Action Command => action;
     internal string Label => label;
 }

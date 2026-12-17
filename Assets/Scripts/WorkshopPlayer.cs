@@ -45,7 +45,7 @@ public sealed class WorkshopPlayer : MonoBehaviour
             return false;
         var device = hit.collider.GetComponentInParent<WorkshopDevice>();
         if (device != null)
-            return stage.Use(device.Command);
+            return stage.Use(device.Command, device.Tile);
         var cell = hit.collider.GetComponentInParent<WorkshopCell>();
         return cell != null && stage.Take(cell);
     }

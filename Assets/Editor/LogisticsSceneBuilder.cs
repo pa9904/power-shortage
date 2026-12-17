@@ -206,7 +206,7 @@ internal static class LogisticsSceneBuilder
                     row.GetArrayElementAtIndex(i).objectReferenceValue = spans[i];
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
-            BridgeStackBuilder.Add(room, floor, steel, blue, amber, green);
+            BridgeCircuitBuilder.Add(room, floor, steel, blue, amber, green);
             Control("Link Authorize", -3, 307.75f, amber, WorkshopDevice.Action.LinkAuthorize, "상층 경사로 개방");
             Sign("서쪽 승인", -3, 2, 307.75f, 1.9f);
             Set(room, "exitGate", Piece("Linked Exit Gate", 3.25f, 1.2f, 304, 3.5f, 2.4f, .2f, blue));
