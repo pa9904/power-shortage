@@ -169,7 +169,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.LoadTesting => "부하 시험반을 켜세요. 세 회로가 5 kW를 나눠 씁니다.",
             Checkpoint.ReturnLoop => "북쪽 소켓에 셀을 꽂고 복귀 회로를 연결하세요.",
             Checkpoint.Logistics => "적재대에 셀을 싣고 오른쪽 경사로를 올라가세요.",
-            Checkpoint.Sorting => "셀을 보낸 쪽의 다리에 전력이 들어옵니다. 서쪽 연결기와 동쪽 출고대를 확인하세요.",
+            Checkpoint.Sorting => "서쪽 연결기로 상층 크레인을 켜고 동쪽 출고대까지 길을 만드세요.",
             Checkpoint.CrossTransfer => CrossTransfer.Hint,
             Checkpoint.Shipping => ShippingControl.Hint,
             Checkpoint.Linked => LinkedBridges.Hint,
@@ -300,7 +300,7 @@ public sealed class WorkshopStage : MonoBehaviour
                 if (checkpoint != Checkpoint.Logistics || !logisticsRail.Inspected || !HasCell)
                     return Report(false, "검사를 마친 셀을 이 단말로 가져오세요.");
                 EnterZone(Checkpoint.Sorting);
-                return Report(true, "화물 분류장 진입 지점을 저장했습니다. 셀을 보낸 쪽의 다리가 펼쳐집니다.");
+                return Report(true, "화물 분류장 진입 지점을 저장했습니다. 서쪽 연결기와 상층 크레인을 확인하세요.");
             case WorkshopDevice.Action.SortExit:
                 if (checkpoint != Checkpoint.Sorting || !sortingYard.Released || !HasCell)
                     return Report(false, "동쪽 출고대에서 셀을 회수해 가져오세요.");
@@ -370,8 +370,9 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = crossTransfer.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.Sorting && action >= WorkshopDevice.Action.SortWest
+                if (checkpoint == Checkpoint.Sorting && ((action >= WorkshopDevice.Action.SortWest
                     && action < WorkshopDevice.Action.CrossWest)
+                    || (action >= WorkshopDevice.Action.CraneWest && action <= WorkshopDevice.Action.CraneEast)))
                 {
                     var result = sortingYard.Use(action, cell, hand);
                     return Report(result.accepted, result.message);

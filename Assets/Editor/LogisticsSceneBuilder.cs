@@ -59,7 +59,7 @@ internal static class LogisticsSceneBuilder
         root = yard.transform;
         Piece("Sorting Entry Floor", 0, -.15f, 179, 10, .3f, 8, floor);
         Piece("Sorting Pit", 0, -3.6f, 190, 10, .3f, 14, steel);
-        Piece("Sorting West Wall", -5, 1.9f, 188, .25f, 3.8f, 26, steel);
+        SortingCraneBuilder.Add(yard, floor, steel, blue, green, amber);
         Piece("Sorting East Wall", 5, 1.9f, 188, .25f, 3.8f, 26, steel);
         Piece("Cross Entry West", -3.2f, 1.9f, 201, 3.6f, 3.8f, .25f, steel);
         Piece("Cross Entry East", 3.2f, 1.9f, 201, 3.6f, 3.8f, .25f, steel);
@@ -78,7 +78,7 @@ internal static class LogisticsSceneBuilder
         Control("Sort West", -2.1f, 180, blue, WorkshopDevice.Action.SortWest, "서쪽으로 셀 발송");
         Control("Sort East", 2.1f, 180, blue, WorkshopDevice.Action.SortEast, "동쪽으로 셀 발송");
         Control("Sort Recall", 0, 180, amber, WorkshopDevice.Action.SortRecall, "셀 반송");
-        Control("Sort Link", -3.85f, 195.58f, amber, WorkshopDevice.Action.SortLink, "연결교 고정");
+        Control("Sort Link", -3.85f, 195.58f, amber, WorkshopDevice.Action.SortLink, "서쪽 다리 고정 및 크레인 가동");
         Control("Sort Release", 3.85f, 195.58f, green, WorkshopDevice.Action.SortRelease, "출고 셀 회수");
         Control("Sort Terminal", 1, 199.9f, green, WorkshopDevice.Action.SortExit, "교차 이송실 열기");
         Sign("화물 분류장", 0, 3, 174.81f, 2.2f);

@@ -44,7 +44,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 
 **셔틀 검사실**에서는 아래층 셔틀이 멈춘 위치에 따라 위층에서 건널 수 있는 다리가 바뀝니다. 서쪽 검사대의 두 조절기는 A와 B를 함께 움직입니다. 노란 표식에 맞추고 셀을 검사하세요. 미리 발송했다면 같은 버튼으로 반송할 수 있습니다.
 
-**화물 분류장**에서는 셀이 도착한 쪽에 다리가 펼쳐집니다. 서쪽 연결기를 고정하면 다리 배치가 달라져 셀과 사람이 서로 다른 길로 가야 합니다. 잘못 보낸 셀은 입구의 반송 버튼으로 되찾을 수 있습니다.
+**화물 분류장**에서는 서쪽 연결기가 다리를 고정하고 위층 크레인에 전원을 보냅니다. 임시 적재대를 활용해 화물 세 개를 동쪽으로 옮기면 아래층 연결교가 열립니다. 그다음에는 셀과 사람이 서로 다른 경로로 출고대에 도착해야 합니다.
 
 **교차 이송실**에서는 입구와 양쪽 검수대 중 셀이 없는 두 곳에만 다리가 놓입니다. 각 검수대는 맞은편에 정차한 셀을 읽습니다. 셀을 옮길 때마다 다음에 어느 쪽으로 건너갈 수 있을지 살펴보세요.
 
@@ -68,7 +68,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 - 저장, 재개, 리셋은 [WorkshopStage.cs](Assets/Scripts/WorkshopStage.cs)에서 관리합니다. [WorkshopPlayer.cs](Assets/Scripts/WorkshopPlayer.cs)는 이동과 조준을, [WorkshopCell.cs](Assets/Scripts/WorkshopCell.cs)는 하나의 셀을 손과 장치 사이에서 옮기는 일을 맡습니다.
 - 구역별 장치 동작은 [ServiceWing.cs](Assets/Scripts/ServiceWing.cs), [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs), [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs), [LoadTesting.cs](Assets/Scripts/LoadTesting.cs), [LogisticsRail.cs](Assets/Scripts/LogisticsRail.cs)에서 볼 수 있습니다.
 
-[SortingYard.cs](Assets/Scripts/SortingYard.cs)는 운반대가 정차한 위치와 연결기 고정 여부를 바탕으로 다리 배치를 결정합니다.
+[SortingYard.cs](Assets/Scripts/SortingYard.cs)는 셀과 다리의 상태를 관리합니다. [SortingCrane.cs](Assets/Scripts/SortingCrane.cs)는 적재대마다 화물 순서를 기록하고 마지막 화물이 도착하면 분류장에 알립니다.
 
 [CrossTransfer.cs](Assets/Scripts/CrossTransfer.cs)에서는 셀이 이동하는 동안 다리를 걷고, 정차한 위치에 따라 통로를 다시 연결합니다. 양쪽 검수 기록은 셀을 옮겨도 남습니다.
 
