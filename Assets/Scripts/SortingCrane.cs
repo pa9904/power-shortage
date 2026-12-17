@@ -39,13 +39,13 @@ public sealed class SortingCrane : MonoBehaviour
     {
         selected = -1;
         foreach (var light in indicators) light.SetActive(false);
-        status.text = Ready ? "연결교 개방" : "동쪽에 화물 3개 쌓기";
+        status.text = Ready ? "동쪽 다리 고정" : "동쪽에 화물 3개 쌓기";
     }
 
     internal (bool, string) Select(int pad)
     {
         if (Moving) return (false, "화물을 옮기는 중입니다.");
-        if (Ready) return (false, "연결교가 내려왔습니다. 아래층에서 셀을 동쪽으로 보내세요.");
+        if (Ready) return (false, "동쪽 다리가 고정됐습니다. 아래층에서 셀을 동쪽으로 보내세요.");
         if (selected == pad)
         {
             CancelSelection();
@@ -64,7 +64,7 @@ public sealed class SortingCrane : MonoBehaviour
             return (false, "큰 화물은 작은 화물 위에 놓을 수 없습니다. 다른 곳을 고르세요.");
         StartCoroutine(Transfer(selected, pad, crate));
         return (true, pad == 2 && stacks[pad].Count == crates.Length - 1
-            ? "마지막 화물이 도착하면 연결교가 열립니다. 입구에서 셀을 동쪽으로 보내세요."
+            ? "마지막 화물이 도착하면 동쪽 다리가 고정됩니다. 입구에서 셀을 반송한 뒤 동쪽으로 보내세요."
             : "화물을 내려놓은 뒤 다음 출발지를 고르세요.");
     }
 

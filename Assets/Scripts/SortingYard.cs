@@ -8,7 +8,6 @@ public sealed class SortingYard : MonoBehaviour
     [SerializeField] private Transform east;
     [SerializeField] private GameObject westBridge;
     [SerializeField] private GameObject eastBridge;
-    [SerializeField] private GameObject crossing;
     [SerializeField] private GameObject exitGate;
 
     [SerializeField] private SortingCrane crane;
@@ -77,7 +76,7 @@ public sealed class SortingYard : MonoBehaviour
                 if (linked && crane.Ready && target == west)
                     return (true, "출고대는 동쪽입니다. 반송 후 동쪽으로 다시 보내세요.");
                 if (linked)
-                    return (true, crane.Ready ? "서쪽 고정교를 건너 연결교로 가세요."
+                    return (true, crane.Ready ? "입구 오른쪽 다리를 건너 동쪽 출고대에서 셀을 회수하세요."
                         : "서쪽 다리는 고정됐습니다. 크레인 전원은 서쪽 셀에서 옵니다.");
                 return (true, target == west ? "서쪽으로 발송합니다. 도착하면 서쪽 다리가 펼쳐집니다."
                     : "동쪽으로 발송합니다. 도착하면 동쪽 다리가 펼쳐집니다.");
@@ -95,7 +94,7 @@ public sealed class SortingYard : MonoBehaviour
                 return (true, "셀을 반송합니다. 도착하면 자동으로 회수합니다.");
             case WorkshopDevice.Action.SortLink:
                 if (linked)
-                    return (false, crane.Ready ? "입구에서 셀을 반송하고 동쪽으로 보내세요." : "서쪽 다리는 고정됐습니다. 위층에서 동쪽 적재대를 채우세요.");
+                    return (false, crane.Ready ? "서쪽 다리로 입구에 돌아가세요. 출고대는 동쪽 다리 끝에 있습니다." : "서쪽 다리는 고정됐습니다. 위층에서 동쪽 적재대를 채우세요.");
                 if (dock != west)
                     return (false, "서쪽에 셀이 있어야 다리를 고정할 수 있습니다.");
                 linked = true;
@@ -120,9 +119,8 @@ public sealed class SortingYard : MonoBehaviour
     private void Apply()
     {
         westBridge.SetActive(linked || dock == west);
-        eastBridge.SetActive(!linked && dock == east);
+        eastBridge.SetActive(crane.Ready || (!linked && dock == east));
         rampGate.SetActive(!linked);
-        crossing.SetActive(crane.Ready);
         exitGate.SetActive(!Released);
     }
 }

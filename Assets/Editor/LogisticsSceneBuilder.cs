@@ -73,7 +73,8 @@ internal static class LogisticsSceneBuilder
         Piece("Sorting Entry Guard", 0, .5f, 182.92f, 5.4f, 1, .15f, steel);
         Set(yard, "westBridge", Piece("Sorting West Bridge", -3.8f, -.14f, 186.5f, 2.2f, .28f, 7.04f, blue));
         Set(yard, "eastBridge", Piece("Sorting East Bridge", 3.8f, -.14f, 186.5f, 2.2f, .28f, 7.04f, blue));
-        Set(yard, "crossing", Piece("Sorting Crosswalk", 0, -.14f, 194, 2.84f, .28f, 2, green));
+        foreach (int side in new[] { -1, 1 })
+            Piece("Sorting Dock Inner Rail", side * 1.46f, .47f, 193.5f, .12f, .94f, 7, steel);
         Set(yard, "exitGate", Piece("Sorting Exit Gate", 3.2f, 1.25f, 197, 3.6f, 2.5f, .24f, amber));
         Control("Sort West", -2.1f, 180, blue, WorkshopDevice.Action.SortWest, "서쪽으로 셀 발송");
         Control("Sort East", 2.1f, 180, blue, WorkshopDevice.Action.SortEast, "동쪽으로 셀 발송");
