@@ -221,19 +221,14 @@ internal static class LogisticsSceneBuilder
             Piece("Shipping Floor", 0, -.15f, 238, 10, .3f, 10, floor);
             Piece("Shipping Pit", 0, -3.6f, 252, 10, .3f, 18, steel);
             Piece("Shipping West Wall", -5, 1.9f, 250, .25f, 3.8f, 34, steel);
-            Piece("Shipping East Wall", 5, 1.9f, 250, .25f, 3.8f, 34, steel);
 
             Piece("Shipping Landing", 0, -.15f, 264, 10, .3f, 6, floor);
             Piece("Shipping West Island", -3.2f, -.15f, 252, 3.6f, .3f, 6, floor);
             Piece("Shipping East Island", 3.2f, -.15f, 252, 3.6f, .3f, 6, floor);
-            Piece("Shipping East Path", 3.75f, -.15f, 258, 2.5f, .3f, 6.04f, floor);
-            Piece("Shipping Path Rail", 2.55f, .5f, 258, .1f, 1, 6, steel);
             Piece("Shipping West Stop", -3.2f, .5f, 254.95f, 3.6f, 1, .1f, steel);
             Piece("Shipping East Stop", 3.2f, .5f, 249.05f, 3.6f, 1, .1f, steel);
             Set(shipping, "bridge", Piece("Shipping Bridge", -3.75f, -.14f, 246, 2.5f, .28f, 6.04f, blue));
-            Set(shipping, "gate", Piece("Shipping Personnel Gate", 3.75f, 1.2f, 255.5f, 2.5f, 2.4f, .2f, blue));
-            Strip("Shipping Route", 3.72f, .014f, 258, .18f, .02f, 7.8f, green);
-            Strip("Shipping Rail", 0, -.48f, 251.5f, .58f, .22f, 21, steel);
+            Strip("Shipping Rail", 0, -.48f, 246.5f, .58f, .22f, 11, steel);
             var deck = Marker("Shipping Deck", 0, 0, 241);
             deck.SetParent(root, true);
             Piece("Shipping Carrier", 0, -.14f, 241, 2.86f, .28f, 2.8f, blue).transform.SetParent(deck, true);
@@ -256,7 +251,6 @@ internal static class LogisticsSceneBuilder
             Control("Ship Recall", 4.36f, 242, blue, WorkshopDevice.Action.ShipRecall, "입구로 반송");
             Control("Ship Latch", -4.28f, 253.74f, amber, WorkshopDevice.Action.ShipLock, "교량 고정");
             Control("Ship Inspect", 4.36f, 250.32f, amber, WorkshopDevice.Action.ShipInspect, "출하 검사");
-            Control("Ship Forward", 4.36f, 253.53f, green, WorkshopDevice.Action.ShipForward, "북쪽으로 출하");
             Control("Ship Collect", -2.2f, 263.35f, blue, WorkshopDevice.Action.ShipCollect, "출하 셀 회수");
             Control("Ship Terminal", 1.95f, 265.78f, green, WorkshopDevice.Action.ShipExit, "연동 교량실 열기");
             Sign("출하 제어실", 0, 3, 232.82f, 2);
@@ -268,12 +262,12 @@ internal static class LogisticsSceneBuilder
             Sign("반송", 4.36f, 1.77f, 242, .92f, 55);
             Sign("교량 고정", -4.28f, 1.87f, 253.74f, 1.45f, -45);
             Sign("검사", 4.36f, 1.77f, 250.32f, 1, 70);
-            Sign("출하", 4.36f, 1.77f, 253.53f, 1, 55);
             Sign("셀 회수", -2.2f, 1.77f, 263.35f, 1.35f);
             Set(shipping, "bridgeLight", Lamp("Shipping Bridge Lamp", -3.6f, 237.6f));
             Set(shipping, "lockLight", Lamp("Shipping Lock Lamp", -1.45f, 237.6f));
             Set(shipping, "railLight", Lamp("Shipping Rail Lamp", 1.45f, 237.6f));
             Set(shipping, "latchLight", Lamp("Shipping Latch Lamp", -4.28f, 253.74f));
+            ShippingTowerBuilder.Add(shipping, floor, steel, blue, green, amber);
             Set(stage, "shipping", shipping);
             Set(stage, "shippingStart", Marker("Shipping Spawn", 0, .04f, 234.35f));
 

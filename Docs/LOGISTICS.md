@@ -51,3 +51,23 @@
 - 첫 플레이에서는 서쪽 상행로를 찾는 시간, 두 칸 이동에서 헷갈린 규칙, 되돌리기 사용 횟수를 기록한다. 출하 제어실 진입 시점을 따로 적는다.
 
 [CrossTransfer.cs](../Assets/Scripts/CrossTransfer.cs)가 셀 위치와 검수 상태로 경사로를 제어한다. [ExchangeDeck.cs](../Assets/Scripts/ExchangeDeck.cs)는 일곱 칸의 배치와 이동 기록을 관리한다. [ExchangeDeckBuilder.cs](../Assets/Editor/ExchangeDeckBuilder.cs)에서 조작대와 다리 위치를 조정한다.
+
+## 출하 제어실
+
+아래층에서는 전력을, 위층에서는 물을 나눠 쓴다. 두 층 모두 가진 양은 그대로이고 분배만 바뀐다. 중앙 셔틀에 실린 전력 셀 하나가 두 층의 장치를 움직인다.
+
+1. 교량 3 kW와 고정 장치 2 kW를 켠다. 서쪽 다리를 건너 고정한 뒤 돌아와 두 회로를 끈다. 선로에 4 kW를 공급하고 셔틀을 중앙으로 보낸다.
+2. 서쪽 다리를 다시 건너 셔틀 위를 지나 동쪽에서 검사한다. 경사로를 오르면 남은 1 kW로 펌프를 쓸 수 있다.
+3. 수조 A, B, C의 용량은 각각 8, 5, 3 L다. 시작할 때 A만 가득 차 있다. 보낼 수조와 받을 수조를 차례로 선택하면 한쪽이 비거나 다른 쪽이 가득 찰 때까지 물이 흐른다. A와 B에 각각 4 L가 남으면 선로가 고정된다.
+4. 서쪽 난간의 출하 버튼을 누른다. 셔틀이 올라와 고가 선로를 건너고 반대쪽에서 내려가면 수조 뒤 하행로 끝의 문이 열린다. 셀을 회수해 연동 교량실로 간다.
+
+<details>
+<summary>검증용 이송 순서</summary>
+
+A→B, B→C, C→A, B→C, A→B, B→C, C→A. 마지막 두 번은 (1, 5, 2)에서 (1, 4, 3)을 거쳐 (4, 4, 0)이 된다.
+
+</details>
+
+같은 수조를 다시 누르면 선택을 취소한다. 노란 초기화 버튼은 수조만 되돌린다. R은 출하 제어실 입구에서 셀 하나를 들고 다시 시작한다. 이어하기도 구역 입구 기준이다. 첫 플레이에서는 검사 완료부터 선로 고정까지 걸린 시간과 수조 초기화 횟수를 기록한다.
+
+[ShippingControl.cs](../Assets/Scripts/ShippingControl.cs)는 전력과 셔틀 이동, [ShippingHydraulics.cs](../Assets/Scripts/ShippingHydraulics.cs)는 물의 양과 선로 높이를 관리한다. 경사로와 상층 조작대의 배치는 [ShippingTowerBuilder.cs](../Assets/Editor/ShippingTowerBuilder.cs)에서 바꾼다.

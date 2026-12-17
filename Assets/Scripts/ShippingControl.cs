@@ -15,6 +15,9 @@ public sealed class ShippingControl : MonoBehaviour
     [SerializeField] private GameObject railLight;
     [SerializeField] private GameObject latchLight;
 
+    [SerializeField] private ShippingHydraulics hydraulics;
+    [SerializeField] private GameObject descentGate;
+    private int phase;
     private Transform dock;
     private Transform target;
     private bool bridgeOn;
@@ -27,6 +30,7 @@ public sealed class ShippingControl : MonoBehaviour
     internal void Restore(bool completed)
     {
         target = null;
+        hydraulics.Restore(completed);
         dock = completed ? delivery : loading;
         tray.position = dock.position;
         bridgeOn = lockOn = railOn = false;
@@ -38,11 +42,20 @@ public sealed class ShippingControl : MonoBehaviour
     {
         if (target == null)
             return;
-        tray.position = Vector3.MoveTowards(tray.position, target.position, 5.5f * Time.deltaTime);
-        if (tray.position != target.position)
+        Vector3 stop = target.position;
+        if (target == delivery && phase < 2)
+            stop = (phase == 0 ? middle : delivery).position + Vector3.up * ShippingHydraulics.TrackHeight;
+        tray.position = Vector3.MoveTowards(tray.position, stop, 5.5f * Time.deltaTime);
+        if (tray.position != stop)
             return;
+        if (target == delivery && phase < 2)
+        {
+            phase++;
+            return;
+        }
         dock = target;
         target = null;
+        Apply();
     }
 
     internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
@@ -69,6 +82,15 @@ public sealed class ShippingControl : MonoBehaviour
         }
         if (cell.transform.parent != mount)
             return (false, "입구 셔틀에 셀을 먼저 꽂으세요.");
+
+        if (hydraulics.Moving)
+            return (false, "물 이송이 끝날 때까지 기다리세요.");
+        if (ShippingHydraulics.Handles(action))
+        {
+            if (!inspected || dock != middle || !railOn)
+                return (false, "셔틀을 중앙에 보내 출하 검사를 마치세요.");
+            return hydraulics.Use(action);
+        }
 
         switch (action)
         {
@@ -111,12 +133,15 @@ public sealed class ShippingControl : MonoBehaviour
                     return (false, "교량을 고정하고 중앙에 셔틀을 정차시키세요.");
                 inspected = true;
                 Apply();
-                return (true, "출하 검사 완료. 동쪽 통로가 열렸습니다.");
+                return (true, "검사 완료. 동쪽 경사로로 올라가 남은 1 kW로 수조를 조절하세요.");
             case WorkshopDevice.Action.ShipForward:
                 if (!inspected || dock != middle)
                     return (false, "중앙 셔틀의 출하 검사를 먼저 마치세요.");
+                if (!hydraulics.Aligned)
+                    return (false, "A와 B에 각각 4 L를 채워 고가 선로를 맞추세요.");
+                phase = 0;
                 target = delivery;
-                return (true, "출하 중입니다. 동쪽 통로를 따라가 셀을 회수하세요.");
+                return (true, "셔틀이 도착하면 수조 뒤 하행로를 따라가 셀을 회수하세요.");
             case WorkshopDevice.Action.ShipCollect:
                 if (dock != delivery || !inspected)
                     return (false, "검사대에서 셔틀을 출하한 뒤 회수하세요.");
@@ -138,5 +163,6 @@ public sealed class ShippingControl : MonoBehaviour
         railLight.SetActive(railOn);
         latchLight.SetActive(latched);
         gate.SetActive(!inspected);
+        descentGate.SetActive(dock != delivery);
     }
 }

@@ -358,8 +358,8 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = linked.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.Shipping && action >= WorkshopDevice.Action.ShipSocket
-                    && action < WorkshopDevice.Action.LinkSocket)
+                if (checkpoint == Checkpoint.Shipping && ((action >= WorkshopDevice.Action.ShipSocket
+                    && action < WorkshopDevice.Action.LinkSocket) || ShippingHydraulics.Handles(action)))
                 {
                     var result = shipping.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
