@@ -41,7 +41,7 @@ public sealed class BridgeCircuit : MonoBehaviour
     }
 
     private static string GateName(int bit) =>
-        (Mathf.Abs(bit) == 4 ? "3" : Mathf.Abs(bit) == 2 ? "2" : "1") + (bit > 0 ? "동" : "서");
+        (bit > 0 ? "B" : "A") + (Mathf.Abs(bit) == 4 ? "3" : Mathf.Abs(bit) == 2 ? "2" : "1");
 
     private void Undo(ref int layout)
     {
@@ -74,7 +74,7 @@ public sealed class BridgeCircuit : MonoBehaviour
             return (false, "끝 칸은 다른 칸을 모두 연결한 뒤에 들어갈 수 있습니다.");
         int requirement = Gates[board][tile];
         if (requirement != 0 && ((layout & Mathf.Abs(requirement)) != 0) != (requirement > 0))
-            return (false, $"{GateName(requirement)} 조건이 맞지 않습니다. 전환 칸을 지나는 순서를 바꿔 보세요.");
+            return (false, $"{GateName(requirement)} 미접속. 전환 칸을 먼저 지나 상단에 {GateName(requirement)}를 표시하세요.");
         layout ^= Switches[board][tile];
         path.Add(tile);
         if (tile != Exit)
@@ -86,7 +86,7 @@ public sealed class BridgeCircuit : MonoBehaviour
             return (true, "다리 절반이 펼쳐졌습니다. 이어진 하층 배치로 두 번째 회로를 연결하세요.");
         }
         Built = true;
-        return (true, "동쪽 복귀로 연결 완료. 오른쪽 다리를 건너 입구에서 교량을 고정하세요.");
+        return (true, "B 출하선 연결 완료. 오른쪽 다리를 건너 입구에서 교량을 고정하세요.");
     }
 
     internal void UpdateRoute(bool authorized, int layout)
@@ -96,9 +96,8 @@ public sealed class BridgeCircuit : MonoBehaviour
         downGate.SetActive(!Built);
         firstHalf.SetActive(board == 1);
         secondHalf.SetActive(Built);
-        string Side(int bit) => (layout & bit) == 0 ? "서" : "동";
         status.text = Built ? "연결 완료  ·  오른쪽 다리로 이동" :
-            $"회로 {board + 1}/2    하층  1{Side(1)}   2{Side(2)}   3{Side(4)}    연결 {path.Count}/{Size * Size}";
+            $"회로 {board + 1}/2    접속  {LinkedBridges.Contacts(layout)}    연결 {path.Count}/{Size * Size}";
         for (int i = 0; i < tiles.Length; i++)
         {
             bool active = i < Size * Size;

@@ -63,7 +63,8 @@ internal static class BridgeCircuitBuilder
         Label(root, floor, "노랑에서 상하좌우로", -12.28f, h + 2.4f, 300, 0, 2);
         Label(root, floor, "모든 칸 한 번씩", -12.28f, h + 2, 300, 0, 2);
         Label(root, floor, "1+2  두 다리 전환", -7.72f, h + 2.4f, 300, 0, 2);
-        Label(root, floor, "1서  1번 서쪽 필요", -7.72f, h + 2, 300, 0, 2);
+        Label(root, floor, "A1  상단 접속 필요", -7.72f, h + 2, 300, 0, 2);
+        Label(root, floor, "A 정비선   B 출하선", -10, h + .25f, 300, 0, 2.4f);
         Label(root, floor, "배전판은 반대편", -10, h + 2, 300.32f, 180, 2.6f);
         Set(circuit, "status", Label(root, floor, "하층", -10, h + 2.96f, 300, 0, 5.3f));
         Strip("Panel Mark", -10, h + .01f, 298.48f, 1.1f, .02f, .18f, amber).transform.SetParent(root);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed class LinkedBridges : MonoBehaviour
 {
-    internal const string Hint = "연동 교량실입니다. 서쪽 끝에서 상층을 개방하고 동쪽 출구로 셀을 가져가세요.";
+    internal const string Hint = "연동 교량실입니다. A 정비선 끝에서 상층을 열고 B 출하선으로 셀을 운반하세요.";
     [SerializeField] private Transform socket;
     [SerializeField] private GameObject[] west;
     [SerializeField] private GameObject[] east;
@@ -36,23 +36,23 @@ public sealed class LinkedBridges : MonoBehaviour
                 cell.Attach(hand);
                 powered = false;
                 Apply();
-                return (true, Locked ? "셀을 회수했습니다. 동쪽 교량을 건너세요." : "전원이 끊겨 교량이 접혔습니다. 셀을 다시 꽂으면 이전 배치로 돌아옵니다.");
+                return (true, Locked ? "셀을 회수했습니다. B 출하선을 따라 출구로 가세요." : "전원이 끊겨 교량이 접혔습니다. 셀을 다시 꽂으면 이전 배치로 돌아옵니다.");
             }
             if (Locked || cell.transform.parent != hand)
-                return (false, "교량을 고정한 뒤에는 셀을 들고 동쪽 출구로 가세요.");
+                return (false, "교량을 고정한 뒤에는 셀을 들고 B3 출구로 가세요.");
             cell.Attach(socket);
             powered = true;
             Apply();
-            return (true, "표지판의 두 번호가 함께 바뀝니다. 3번 교량 너머 서쪽 승인대를 찾으세요.");
+            return (true, "표지판의 두 번호가 함께 바뀝니다. A3 너머 정비 승인대를 찾으세요.");
         }
         if (Locked)
-            return (false, powered ? "교량을 고정했습니다. 입구 소켓에서 셀을 회수하세요." : "동쪽 출구로 셀을 가져가세요.");
+            return (false, powered ? "교량을 고정했습니다. 입구 소켓에서 셀을 회수하세요." : "B3 출구로 셀을 가져가세요.");
         if (!powered)
             return (false, "입구 소켓에 셀을 꽂으세요.");
         if (action >= WorkshopDevice.Action.CircuitUndo)
         {
             if (!authorized)
-                return (false, "먼저 서쪽 끝에서 상층을 개방하세요.");
+                return (false, "먼저 A3 승인대에서 상층을 개방하세요.");
             var result = circuit.Use(action, tile, ref layout);
             Apply();
             return result;
@@ -66,23 +66,28 @@ public sealed class LinkedBridges : MonoBehaviour
             case WorkshopDevice.Action.Link13: layout ^= First | Third; break;
             case WorkshopDevice.Action.LinkAuthorize:
                 if (authorized)
-                    return (false, "서쪽 경사로가 열려 있습니다. 위층으로 올라가세요.");
+                    return (false, "정비선 경사로가 열려 있습니다. 위층으로 올라가세요.");
                 authorized = true;
                 Apply();
                 return (true, "왼쪽 경사로 위 배전판에서 모든 칸을 한 번씩 지나세요.");
             case WorkshopDevice.Action.LinkLock:
                 if (!circuit.Built)
-                    return (false, "서쪽 끝에서 상층을 열고 배전판 두 개를 연결하세요.");
+                    return (false, "A3 승인대에서 상층을 열고 배전판 두 개를 연결하세요.");
                 if (layout != AllEast)
-                    return (false, "동쪽 교량 세 개를 모두 연결해야 고정할 수 있습니다.");
+                    return (false, "B1, B2, B3가 모두 연결돼야 출하선을 고정할 수 있습니다.");
                 Locked = true;
                 Apply();
-                return (true, "동쪽 교량을 고정했습니다. 입구 소켓에서 셀을 빼세요.");
+                return (true, "B 출하선을 고정했습니다. 입구 소켓에서 셀을 빼세요.");
             default: return (false, string.Empty);
         }
         Apply();
-        string Side(int bit) => (layout & bit) == 0 ? "서" : "동";
-        return (true, $"교량 위치    1번 {Side(First)}    2번 {Side(Second)}    3번 {Side(Third)}");
+        return (true, $"교량 접속    {Contacts(layout)}");
+    }
+
+    internal static string Contacts(int state)
+    {
+        string Line(int bit) => (state & bit) == 0 ? "A" : "B";
+        return $"{Line(First)}1   {Line(Second)}2   {Line(Third)}3";
     }
 
     private void Apply()

@@ -318,7 +318,7 @@ public sealed class WorkshopStage : MonoBehaviour
                 return Report(true, LinkedBridges.Hint);
             case WorkshopDevice.Action.LinkExit:
                 if (checkpoint != Checkpoint.Linked || !linked.Locked || !HasCell)
-                    return Report(false, "동쪽 교량을 고정하고 셀을 회수하세요.");
+                    return Report(false, "B 출하선을 고정하고 셀을 회수하세요.");
                 Save(Checkpoint.LogisticsComplete);
                 WorkshopPlayer.SetCursor(false);
                 return true;

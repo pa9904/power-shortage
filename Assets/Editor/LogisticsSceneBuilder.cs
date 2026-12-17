@@ -173,11 +173,13 @@ internal static class LogisticsSceneBuilder
             Piece("Linked Gap Guard", 0, .49f, 272.95f, 2.85f, .98f, .1f, steel);
             Control("Link Socket", 0, 271.55f, blue, WorkshopDevice.Action.LinkSocket, "교량 전원 소켓");
             Set(room, "socket", Marker("Link Mount", 0, 1.23f, 271.26f));
+            Sign("A 정비선", -3, 2.65f, 273, 1.8f);
+            Sign("B 출하선", 3, 2.65f, 273, 1.8f);
             Sign("교량 전원", 0, 1.84f, 271.55f, 1.65f);
             Control("Link Entry", -4.25f, 271, blue, WorkshopDevice.Action.Link23, "2번과 3번 전환");
             Sign("2 + 3", -4.25f, 1.83f, 271, 1.1f, -48);
-            Control("Link Lock", 4.25f, 271, amber, WorkshopDevice.Action.LinkLock, "동쪽 교량 일괄 고정");
-            Sign("동쪽 고정", 4.25f, 1.83f, 271, 1.65f, 48);
+            Control("Link Lock", 4.25f, 271, amber, WorkshopDevice.Action.LinkLock, "B 출하선 일괄 고정");
+            Sign("출하선 고정", 4.25f, 1.83f, 271, 1.65f, 48);
             Set(room, "lockLamp", Strip("Linked Lock Lamp", 4.25f, 1.55f, 271, .5f, .14f, .15f, green));
             foreach (int side in new[] { -1, 1 })
             {
@@ -190,7 +192,7 @@ internal static class LogisticsSceneBuilder
                     string id = key + " " + (i + 1);
                     Piece("Linked Island " + id, side * 3.25f, -.15f, z + 6, 3.5f, .3f, 6, floor);
                     spans[i] = Piece("Linked Span " + id, side * 3, -.14f, z, 2.9f, .28f, 6.04f, blue);
-                    Sign((i + 1) + (side < 0 ? " 서" : " 동"), side * 4.62f, 1.64f, z, 1.15f, side * 68);
+                    Sign((side < 0 ? "A" : "B") + (i + 1), side * 4.62f, 1.64f, z, 1.15f, side * 68);
                     if (i == 2) continue;
                     bool pair12 = i == 0;
                     var action = pair12 ? WorkshopDevice.Action.Link12 :
@@ -208,10 +210,10 @@ internal static class LogisticsSceneBuilder
             }
             BridgeCircuitBuilder.Add(room, floor, steel, blue, amber, green);
             Control("Link Authorize", -3, 307.75f, amber, WorkshopDevice.Action.LinkAuthorize, "상층 경사로 개방");
-            Sign("서쪽 승인", -3, 2, 307.75f, 1.9f);
+            Sign("A3 정비 승인", -3, 2, 307.75f, 1.9f);
             Set(room, "exitGate", Piece("Linked Exit Gate", 3.25f, 1.2f, 304, 3.5f, 2.4f, .2f, blue));
             Control("Link Terminal", 3, 307.75f, green, WorkshopDevice.Action.LinkExit, "연동 교량실 완료");
-            Sign("동쪽 출구", 3, 2.87f, 304, 1.9f);
+            Sign("B3 출구", 3, 2.87f, 304, 1.9f);
         }
         void AddShipping()
         {
