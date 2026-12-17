@@ -23,7 +23,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         WeightOne, WeightTwo, WeightThree, WeightFour, Swap12, Swap23, Swap34, UnlockBypassDeck, ScanTogether, ScanOpposite,
         CraneWest, CraneBuffer, CraneEast,
         DeckBlueStep, DeckBlueJump, DeckUndo, DeckGoldJump, DeckGoldStep,
-        TankA, TankB, TankC, TankReset
+        TankA, TankB, TankC, TankReset,
+        StackWest, StackMiddle, StackEast, StackUndo
     }
 
     [SerializeField] private Action action;

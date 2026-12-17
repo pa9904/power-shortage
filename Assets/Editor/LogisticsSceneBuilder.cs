@@ -183,7 +183,6 @@ internal static class LogisticsSceneBuilder
             {
                 string key = side < 0 ? "West" : "East";
                 Piece("Linked Entry " + key, side * 3.2f, 1.9f, 267, 3.6f, 3.8f, .25f, steel);
-                Piece("Linked Wall " + key, side * 5, 1.9f, 288, .25f, 3.8f, 42, steel);
                 var spans = new GameObject[3];
                 for (int i = 0; i < spans.Length; i++)
                 {
@@ -197,8 +196,8 @@ internal static class LogisticsSceneBuilder
                     var action = pair12 ? WorkshopDevice.Action.Link12 :
                         side < 0 ? WorkshopDevice.Action.Link23 : WorkshopDevice.Action.Link13;
                     string pair = pair12 ? "1 + 2" : side < 0 ? "2 + 3" : "1 + 3";
-                    Control("Link " + id, side * 4.28f, z + 6, blue, action, pair + " 교량 전환");
-                    Sign(pair, side * 4.28f, 1.83f, z + 6, 1.1f, side * 60);
+                    Control("Link " + id, side * 4.28f, z + (side > 0 && !pair12 ? 4.1f : 6), blue, action, pair + " 교량 전환");
+                    Sign(pair, side * 4.28f, 1.83f, z + (side > 0 && !pair12 ? 4.1f : 6), 1.1f, side * 60);
                 }
                 var serialized = new UnityEditor.SerializedObject(room);
                 var row = serialized.FindProperty(side < 0 ? "west" : "east");
@@ -207,8 +206,8 @@ internal static class LogisticsSceneBuilder
                     row.GetArrayElementAtIndex(i).objectReferenceValue = spans[i];
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
-            Set(room, "crosswalk", Piece("Linked Walk", 0, -.14f, 294, 3.04f, .28f, 2.7f, green));
-            Control("Link Authorize", -3, 307.75f, amber, WorkshopDevice.Action.LinkAuthorize, "정비 통로 개방 승인");
+            BridgeStackBuilder.Add(room, floor, steel, blue, amber, green);
+            Control("Link Authorize", -3, 307.75f, amber, WorkshopDevice.Action.LinkAuthorize, "상층 경사로 개방");
             Sign("서쪽 승인", -3, 2, 307.75f, 1.9f);
             Set(room, "exitGate", Piece("Linked Exit Gate", 3.25f, 1.2f, 304, 3.5f, 2.4f, .2f, blue));
             Control("Link Terminal", 3, 307.75f, green, WorkshopDevice.Action.LinkExit, "연동 교량실 완료");

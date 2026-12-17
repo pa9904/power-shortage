@@ -2,11 +2,11 @@ using UnityEngine;
 
 public sealed class LinkedBridges : MonoBehaviour
 {
-    internal const string Hint = "연동 교량실입니다. 서쪽 끝에서 정비 통로를 열고 동쪽 출구로 셀을 가져가세요.";
+    internal const string Hint = "연동 교량실입니다. 서쪽 끝에서 상층을 개방하고 동쪽 출구로 셀을 가져가세요.";
     [SerializeField] private Transform socket;
     [SerializeField] private GameObject[] west;
     [SerializeField] private GameObject[] east;
-    [SerializeField] private GameObject crosswalk;
+    [SerializeField] private BridgeStack stack;
     [SerializeField] private GameObject exitGate;
     [SerializeField] private GameObject lockLamp;
 
@@ -23,6 +23,7 @@ public sealed class LinkedBridges : MonoBehaviour
         layout = completed ? AllEast : Second;
         powered = false;
         authorized = Locked = completed;
+        stack.Restore(completed);
         Apply();
     }
 
@@ -48,6 +49,12 @@ public sealed class LinkedBridges : MonoBehaviour
             return (false, powered ? "교량을 고정했습니다. 입구 소켓에서 셀을 회수하세요." : "동쪽 출구로 셀을 가져가세요.");
         if (!powered)
             return (false, "입구 소켓에 셀을 꽂으세요.");
+        if (action >= WorkshopDevice.Action.StackWest)
+        {
+            if (!authorized)
+                return (false, "먼저 서쪽 끝에서 상층을 개방하세요.");
+            return stack.Use(action);
+        }
         switch (action)
         {
             case WorkshopDevice.Action.Link12: layout ^= First | Second; break;
@@ -55,13 +62,13 @@ public sealed class LinkedBridges : MonoBehaviour
             case WorkshopDevice.Action.Link13: layout ^= First | Third; break;
             case WorkshopDevice.Action.LinkAuthorize:
                 if (authorized)
-                    return (false, "정비 통로가 이미 열렸습니다.");
+                    return (false, "서쪽 경사로가 열려 있습니다. 위층으로 올라가세요.");
                 authorized = true;
                 Apply();
-                return (true, "2번과 3번 사이에 정비 통로가 열렸습니다. 입구에서 동쪽 교량 세 개를 고정하세요.");
+                return (true, "왼쪽 경사로로 올라가 교량판 네 장을 C에 옮기세요.");
             case WorkshopDevice.Action.LinkLock:
-                if (!authorized)
-                    return (false, "서쪽 끝 승인대에서 정비 통로를 먼저 여세요.");
+                if (!stack.Built)
+                    return (false, "서쪽 끝에서 상층을 열고 교량판 네 장을 C에 옮기세요.");
                 if (layout != AllEast)
                     return (false, "동쪽 교량 세 개를 모두 연결해야 고정할 수 있습니다.");
                 Locked = true;
@@ -82,7 +89,7 @@ public sealed class LinkedBridges : MonoBehaviour
             west[i].SetActive(powered && !onEast);
             east[i].SetActive((powered || Locked) && onEast);
         }
-        crosswalk.SetActive(authorized);
+        stack.UpdateRoute(authorized, layout == AllEast);
         lockLamp.SetActive(Locked);
         exitGate.SetActive(!Locked || powered);
     }
