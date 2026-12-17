@@ -16,6 +16,11 @@ public sealed class CrossTransfer : MonoBehaviour
     [SerializeField] private GameObject westLamp;
     [SerializeField] private GameObject eastLamp;
 
+    [SerializeField] private ExchangeDeck deck;
+    [SerializeField] private GameObject upperGate;
+    [SerializeField] private GameObject descentGate;
+
+    private bool UpperPowered => westChecked && eastChecked && dock == hub && target == null;
     private Transform dock;
     private Transform target;
     private bool westChecked;
@@ -25,6 +30,7 @@ public sealed class CrossTransfer : MonoBehaviour
     internal void Restore(bool complete)
     {
         target = null;
+        deck.Restore(complete);
         westChecked = eastChecked = Collected = complete;
         dock = complete ? receiver : null;
         tray.position = complete ? receiver.position : hub.position;
@@ -56,6 +62,12 @@ public sealed class CrossTransfer : MonoBehaviour
             return (true, "셀을 회수했습니다. 출구 단말로 이동하세요.");
         }
 
+        if (ExchangeDeck.Handles(action))
+        {
+            if (!UpperPowered) return (false, "양쪽 검수를 마치고 셀을 입구로 돌려보내세요.");
+            return deck.Use(action);
+        }
+
         switch (action)
         {
             case WorkshopDevice.Action.CrossWest:
@@ -83,6 +95,7 @@ public sealed class CrossTransfer : MonoBehaviour
                     return (false, "양쪽 검수대의 녹색 등이 모두 켜져야 출고할 수 있습니다.");
                 if (dock != hub)
                     return (false, "출고 선로는 입구에서 시작합니다. 셀을 입구로 돌려보내세요.");
+                if (!deck.Locked) return (false, "위층 발판을 먼저 연결하세요.");
                 return Move(receiver);
             default:
                 return (false, "출고를 먼저 마치세요.");
@@ -90,7 +103,7 @@ public sealed class CrossTransfer : MonoBehaviour
 
         Apply();
         if (westChecked && eastChecked)
-            return (true, "양쪽 검수 완료. 셀을 입구로 보내고 동쪽 출고 버튼을 누르세요.");
+            return (true, "양쪽 검수 완료. 셀을 입구로 돌려보내면 서쪽 경사로가 열립니다.");
         return (true, "검수 완료. 셀을 입구로 보내면 두 검수대가 연결됩니다.");
     }
 
@@ -99,7 +112,9 @@ public sealed class CrossTransfer : MonoBehaviour
         target = next;
         Apply();
         if (next == receiver)
-            return (true, "출고 중입니다. 도착하면 동쪽에서 출고대로 건너가세요.");
+            return (true, "출고 중입니다. 셀이 도착하면 옆 경사로를 내려가 출고대로 건너가세요.");
+        if (next == hub && westChecked && eastChecked)
+            return (true, "입구로 이송 중입니다. 정차하면 서쪽 경사로를 올라가 두 색의 발판을 맞바꾸세요.");
         if (next == hub)
             return (true, "입구로 이송합니다. 서쪽과 동쪽 검수대가 연결됩니다.");
         return (true, next == west ? "서쪽으로 이송합니다. 동쪽 다리가 연결됩니다."
@@ -109,6 +124,8 @@ public sealed class CrossTransfer : MonoBehaviour
     private void Apply()
     {
         bool stopped = target == null;
+        upperGate.SetActive(!UpperPowered && dock != receiver && target != receiver);
+        descentGate.SetActive(dock != receiver);
         westBridge.SetActive(stopped && dock == east);
         eastBridge.SetActive(stopped && dock == west);
         link.SetActive(stopped && (dock == hub || dock == receiver));

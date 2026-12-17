@@ -21,7 +21,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         LinkSocket, Link12, Link23, Link13, LinkAuthorize, LinkLock, LinkExit,
         HubFeed, HubRoute, HubReturn, HubLock, CargoShortcut, SwingCall, SwingTurn, SwingConnect,
         WeightOne, WeightTwo, WeightThree, WeightFour, Swap12, Swap23, Swap34, UnlockBypassDeck, ScanTogether, ScanOpposite,
-        CraneWest, CraneBuffer, CraneEast
+        CraneWest, CraneBuffer, CraneEast,
+        DeckBlueStep, DeckBlueJump, DeckUndo, DeckGoldJump, DeckGoldStep
     }
 
     [SerializeField] private Action action;

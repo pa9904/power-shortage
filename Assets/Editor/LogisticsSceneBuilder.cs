@@ -108,8 +108,6 @@ internal static class LogisticsSceneBuilder
         root = transfer.transform;
         Piece("Cross Entry Floor", 0, -.15f, 205, 10, .3f, 8, floor);
         Piece("Cross Pit", 0, -3.55f, 218, 10, .3f, 18, steel);
-        Piece("Cross West Wall", -5, 1.9f, 217, .25f, 3.8f, 32, steel);
-        Piece("Cross East Wall", 5, 1.9f, 217, .25f, 3.8f, 32, steel);
         Piece("Shipping Entry West", -3.2f, 1.9f, 233, 3.6f, 3.8f, .25f, steel);
         Piece("Shipping Entry East", 3.2f, 1.9f, 233, 3.6f, 3.8f, .25f, steel);
         Piece("Shipping Header", 0, 3.1f, 233, 2.8f, 1.4f, .25f, steel);
@@ -151,10 +149,9 @@ internal static class LogisticsSceneBuilder
         }
         Sign("교차 이송실", 0, 3, 200.82f, 2.1f);
         Sign("셀이 없는 두 곳만 연결", 0, 2.42f, 208.8f, 3.4f);
-        Control("Cross Out", 2.22f, 220.37f, green, WorkshopDevice.Action.CrossDispatch, "출고대로 이송");
-        Sign("출고", 2.22f, 1.76f, 220.37f, .96f);
         Control("Cross Collect", 0, 229.37f, blue, WorkshopDevice.Action.CrossCollect, "출고 셀 회수");
         Control("Cross Terminal", 2.3f, 231.87f, green, WorkshopDevice.Action.CrossExit, "출하 제어실 열기");
+        ExchangeDeckBuilder.Add(transfer, floor, steel, blue, green, amber);
         Set(stage, "crossTransfer", transfer);
         Set(stage, "crossStart", Marker("Cross Spawn", 0, .04f, 202.55f));
         AddShipping();

@@ -364,8 +364,8 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = shipping.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.CrossTransfer && action >= WorkshopDevice.Action.CrossWest
-                    && action < WorkshopDevice.Action.ShipSocket)
+                if (checkpoint == Checkpoint.CrossTransfer && ((action >= WorkshopDevice.Action.CrossWest
+                    && action < WorkshopDevice.Action.ShipSocket) || ExchangeDeck.Handles(action)))
                 {
                     var result = crossTransfer.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
