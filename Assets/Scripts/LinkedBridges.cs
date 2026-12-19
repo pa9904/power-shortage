@@ -43,7 +43,7 @@ public sealed class LinkedBridges : MonoBehaviour
             cell.Attach(socket);
             powered = true;
             Apply();
-            return (true, "표지판의 두 번호가 함께 바뀝니다. A3 너머 정비 승인대를 찾으세요.");
+            return (true, "↔ 표시가 붙은 두 다리가 A선과 B선 사이를 전환합니다. A3 너머 정비 승인대를 찾으세요.");
         }
         if (Locked)
             return (false, powered ? "교량을 고정했습니다. 입구 소켓에서 셀을 회수하세요." : "B3 출구로 셀을 가져가세요.");
@@ -61,9 +61,11 @@ public sealed class LinkedBridges : MonoBehaviour
             return (false, "상층 배전판이 교량을 제어 중입니다.");
         switch (action)
         {
-            case WorkshopDevice.Action.Link12: layout ^= First | Second; break;
-            case WorkshopDevice.Action.Link23: layout ^= Second | Third; break;
-            case WorkshopDevice.Action.Link13: layout ^= First | Third; break;
+            case WorkshopDevice.Action.Link12:
+            case WorkshopDevice.Action.Link23:
+            case WorkshopDevice.Action.Link13:
+                layout ^= SwitchMask(action);
+                break;
             case WorkshopDevice.Action.LinkAuthorize:
                 if (authorized)
                     return (false, "정비선 경사로가 열려 있습니다. 위층으로 올라가세요.");
@@ -82,6 +84,40 @@ public sealed class LinkedBridges : MonoBehaviour
         }
         Apply();
         return (true, $"교량 접속    {Contacts(layout)}");
+    }
+
+    private static int SwitchMask(WorkshopDevice.Action action) => action switch
+    {
+        WorkshopDevice.Action.Link12 => First | Second,
+        WorkshopDevice.Action.Link23 => Second | Third,
+        WorkshopDevice.Action.Link13 => First | Third,
+        _ => 0
+    };
+
+    public static string SwitchLabel(WorkshopDevice.Action action) => Arrows(SwitchMask(action));
+
+    internal static string Arrows(int mask) => mask switch
+    {
+        3 => "1↔ 2↔",
+        5 => "1↔ 3↔",
+        6 => "2↔ 3↔",
+        _ => ""
+    };
+
+    internal string Preview(WorkshopDevice device)
+    {
+        if (!powered || Locked) return device.Label;
+        int mask = SwitchMask(device.Command);
+        bool undo = false;
+        if (authorized && !circuit.Built)
+        {
+            if (mask != 0) return "상층 배전판 제어 중";
+            mask = circuit.PreviewMask(device.Command, device.Tile, out undo);
+        }
+        if (mask == 0) return undo ? "한 칸 취소" : device.Label;
+        string Change(int n) => (layout & (1 << (n - 1))) == 0 ? $"A{n} → B{n}" : $"B{n} → A{n}";
+        string verb = undo ? "취소" : "전환";
+        return $"{verb}   {Change(mask == 6 ? 2 : 1)}   ·   {Change(mask == 3 ? 2 : 3)}";
     }
 
     internal static string Contacts(int state)

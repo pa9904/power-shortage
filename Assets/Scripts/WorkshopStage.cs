@@ -193,6 +193,9 @@ public sealed class WorkshopStage : MonoBehaviour
         return Report(true, "셀을 집었습니다.");
     }
 
+    internal string TargetLabel(WorkshopDevice device) =>
+        checkpoint == Checkpoint.Linked ? linked.Preview(device) : device.Label;
+
     internal bool Use(WorkshopDevice.Action action, int tile = -1)
     {
         if (!IsPlaying)

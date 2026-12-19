@@ -177,7 +177,7 @@ internal static class LogisticsSceneBuilder
             Sign("B 출하선", 3, 2.65f, 273, 1.8f);
             Sign("교량 전원", 0, 1.84f, 271.55f, 1.65f);
             Control("Link Entry", -4.25f, 271, blue, WorkshopDevice.Action.Link23, "2번과 3번 전환");
-            Sign("2 + 3", -4.25f, 1.83f, 271, 1.1f, -48);
+            Sign(LinkedBridges.SwitchLabel(WorkshopDevice.Action.Link23), -4.25f, 1.83f, 271, 1.35f, -48);
             Control("Link Lock", 4.25f, 271, amber, WorkshopDevice.Action.LinkLock, "B 출하선 일괄 고정");
             Sign("출하선 고정", 4.25f, 1.83f, 271, 1.65f, 48);
             Set(room, "lockLamp", Strip("Linked Lock Lamp", 4.25f, 1.55f, 271, .5f, .14f, .15f, green));
@@ -197,9 +197,9 @@ internal static class LogisticsSceneBuilder
                     bool pair12 = i == 0;
                     var action = pair12 ? WorkshopDevice.Action.Link12 :
                         side < 0 ? WorkshopDevice.Action.Link23 : WorkshopDevice.Action.Link13;
-                    string pair = pair12 ? "1 + 2" : side < 0 ? "2 + 3" : "1 + 3";
+                    string pair = LinkedBridges.SwitchLabel(action);
                     Control("Link " + id, side * 4.28f, z + (side > 0 && !pair12 ? 4.1f : 6), blue, action, pair + " 교량 전환");
-                    Sign(pair, side * 4.28f, 1.83f, z + (side > 0 && !pair12 ? 4.1f : 6), 1.1f, side * 60);
+                    Sign(pair, side * 4.28f, 1.83f, z + (side > 0 && !pair12 ? 4.1f : 6), 1.35f, side * 60);
                 }
                 var serialized = new UnityEditor.SerializedObject(room);
                 var row = serialized.FindProperty(side < 0 ? "west" : "east");

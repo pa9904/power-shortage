@@ -43,6 +43,18 @@ public sealed class BridgeCircuit : MonoBehaviour
     private static string GateName(int bit) =>
         (bit > 0 ? "B" : "A") + (Mathf.Abs(bit) == 4 ? "3" : Mathf.Abs(bit) == 2 ? "2" : "1");
 
+    private bool Adjacent(int tile) => tile >= 0 && tile < Size * Size &&
+        Mathf.Abs(Current / Size - tile / Size) + Mathf.Abs(Current % Size - tile % Size) == 1;
+
+    internal int PreviewMask(Action action, int tile, out bool undo)
+    {
+        undo = path.Count > 1 && (action == Action.CircuitUndo ||
+            (action == Action.CircuitTile && tile == path[path.Count - 2]));
+        if (undo) return Switches[board][Current];
+        return action == Action.CircuitTile && Adjacent(tile) && !path.Contains(tile)
+            ? Switches[board][tile] : 0;
+    }
+
     private void Undo(ref int layout)
     {
         layout ^= Switches[board][Current];
@@ -65,8 +77,7 @@ public sealed class BridgeCircuit : MonoBehaviour
             Undo(ref layout);
             return (true, "한 칸 되돌렸습니다.");
         }
-        if (tile < 0 || tile >= Size * Size ||
-            Mathf.Abs(Current / Size - tile / Size) + Mathf.Abs(Current % Size - tile % Size) != 1)
+        if (!Adjacent(tile))
             return (false, "노란 칸에서 상하좌우로 한 칸씩 연결하세요.");
         if (path.Contains(tile))
             return (false, "이미 연결된 칸입니다. 바로 전 칸을 선택하면 되돌립니다.");
@@ -106,8 +117,7 @@ public sealed class BridgeCircuit : MonoBehaviour
             int mask = Switches[board][i], check = Gates[board][i];
             tiles[i].sharedMaterial = Built ? live : i == Current ? head : path.Contains(i) ? live :
                 check != 0 ? gate : idle;
-            labels[i].text = Built ? "" : i == Exit ? "끝" : mask == 3 ? "1+2" :
-                mask == 5 ? "1+3" : mask == 6 ? "2+3" : check != 0 ? GateName(check) :
+            labels[i].text = Built ? "" : i == Exit ? "끝" : mask != 0 ? LinkedBridges.Arrows(mask) : check != 0 ? GateName(check) :
                 i == Current ? "현" : "·";
             tiles[i].transform.position = new Vector3(-10 + (i % Size - (Size - 1) * .5f) * .48f,
                 Height + 1.55f + ((Size - 1) * .5f - i / Size) * .43f, 300);

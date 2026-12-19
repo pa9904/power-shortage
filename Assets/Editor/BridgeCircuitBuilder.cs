@@ -62,7 +62,7 @@ internal static class BridgeCircuitBuilder
         Label(root, floor, "현재 판 초기화", -8.1f, h + 1.42f, 300, 0, 1.48f);
         Label(root, floor, "노랑에서 상하좌우로", -12.28f, h + 2.4f, 300, 0, 2);
         Label(root, floor, "모든 칸 한 번씩", -12.28f, h + 2, 300, 0, 2);
-        Label(root, floor, "1+2  두 다리 전환", -7.72f, h + 2.4f, 300, 0, 2);
+        Label(root, floor, "↔  두 다리 전환", -7.72f, h + 2.4f, 300, 0, 2);
         Label(root, floor, "A1  상단 접속 필요", -7.72f, h + 2, 300, 0, 2);
         Label(root, floor, "A 정비선   B 출하선", -10, h + .25f, 300, 0, 2.4f);
         Label(root, floor, "배전판은 반대편", -10, h + 2, 300.32f, 180, 2.6f);

@@ -56,7 +56,7 @@ public sealed class WorkshopPlayer : MonoBehaviour
             return null;
         var device = hit.collider.GetComponentInParent<WorkshopDevice>();
         if (device != null)
-            return device.Label;
+            return stage.TargetLabel(device);
         return hit.collider.GetComponentInParent<WorkshopCell>() != null ? "셀 집기" : null;
     }
 
