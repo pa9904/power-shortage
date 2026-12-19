@@ -38,6 +38,7 @@ public sealed class WorkshopPlayer : MonoBehaviour
         transform.Rotate(0, Input.GetAxisRaw("Mouse X") * 2, 0);
         pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2, -80, 80);
         view.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+        if (stage.Riding) return;
         Vector3 walk = transform.right * Input.GetAxisRaw("Horizontal") + transform.forward * Input.GetAxisRaw("Vertical");
         fallSpeed = controller.isGrounded ? -2 : fallSpeed - 22 * Time.deltaTime;
         controller.Move((Vector3.ClampMagnitude(walk, 1) * 3.2f + Vector3.up * fallSpeed) * Time.deltaTime);
@@ -68,6 +69,15 @@ public sealed class WorkshopPlayer : MonoBehaviour
 
     private bool TryTarget(out RaycastHit hit) =>
         Physics.Raycast(view.ViewportPointToRay(new Vector3(.5f, .5f, 0)), out hit, 2.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+    internal void RideTo(float height)
+    {
+        controller.enabled = false;
+        var p = transform.position;
+        transform.position = new Vector3(p.x, height + .04f, p.z);
+        fallSpeed = 0;
+        controller.enabled = true;
+    }
 
     internal void MoveTo(Transform marker)
     {

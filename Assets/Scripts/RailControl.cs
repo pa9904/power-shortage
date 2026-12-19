@@ -70,7 +70,7 @@ public sealed class RailControl : MonoBehaviour
     internal (bool accepted, string message) Use(Action action, WorkshopCell cell, Transform hand)
     {
         if (Driving || moving) return (false, "관제 중입니다.");
-        if (Collected) return (false, "물류 출구 단말을 사용하세요.");
+        if (Collected) return (false, "균형 승강실 단말을 사용하세요.");
         if (action == Action.RailFeed)
         {
             if (loaded || cell.transform.parent != hand) return (false, "셀은 화차에 실려 있습니다.");
@@ -83,7 +83,7 @@ public sealed class RailControl : MonoBehaviour
         {
             cell.Attach(hand);
             Collected = true;
-            return (true, "셀을 회수했습니다. 물류 출구 단말을 사용하세요.");
+            return (true, "셀을 회수했습니다. 균형 승강실 단말을 사용하세요.");
         }
         if (delivered || (track == 0 ? action != Action.RailFirst : action != Action.RailSecond))
             return (false, ReturnHint);

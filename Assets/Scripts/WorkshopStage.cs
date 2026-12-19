@@ -7,7 +7,7 @@ public sealed class WorkshopStage : MonoBehaviour
     {
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
-        Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, LogisticsComplete
+        Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, LogisticsComplete
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -57,6 +57,8 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private Transform canalStart;
     [SerializeField] private RailControl rail;
     [SerializeField] private Transform railStart;
+    [SerializeField] private CounterweightHall lifts;
+    [SerializeField] private Transform liftStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
     [SerializeField] private Transform sortingStart;
@@ -121,7 +123,8 @@ public sealed class WorkshopStage : MonoBehaviour
     internal void ResetPuzzle()
     {
         wasDriving = false;
-        rail.Restore(checkpoint == Checkpoint.LogisticsComplete);
+        rail.Restore(checkpoint >= Checkpoint.BalanceLift);
+        lifts.Restore(checkpoint == Checkpoint.LogisticsComplete);
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -158,6 +161,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.TransferYard => yardStart,
             Checkpoint.Canal => canalStart,
             Checkpoint.RailControl => railStart,
+            Checkpoint.BalanceLift => liftStart,
             Checkpoint.LogisticsComplete => logisticsFinish,
             _ => workshopStart
         });
@@ -191,6 +195,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.TransferYard => TransferYard.Hint,
             Checkpoint.Canal => FreightCanal.Hint,
             Checkpoint.RailControl => RailControl.Hint,
+            Checkpoint.BalanceLift => CounterweightHall.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -355,6 +360,11 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.RailExit:
                 if (checkpoint != Checkpoint.RailControl || !rail.Collected || !HasCell)
                     return Report(false, "화차에서 셀을 먼저 회수하세요.");
+                EnterZone(Checkpoint.BalanceLift);
+                return Report(true, CounterweightHall.Hint);
+            case WorkshopDevice.Action.BalanceExit:
+                if (checkpoint != Checkpoint.BalanceLift || !lifts.Delivered || !HasCell)
+                    return Report(false, "B 리프트에서 전력 셀을 회수하세요.");
                 Save(Checkpoint.LogisticsComplete);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -389,7 +399,12 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = loadTesting.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.RailControl && action >= WorkshopDevice.Action.RailFeed)
+                if (checkpoint == Checkpoint.BalanceLift && action >= WorkshopDevice.Action.BalanceLiftA)
+                {
+                    var result = lifts.Use(action, player, cell, hand);
+                    return Report(result.accepted, result.message);
+                }
+                if (checkpoint == Checkpoint.RailControl && action >= WorkshopDevice.Action.RailFeed && action <= WorkshopDevice.Action.RailExit)
                 {
                     var result = rail.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
@@ -481,7 +496,8 @@ public sealed class WorkshopStage : MonoBehaviour
         Checkpoint.Linked => "연동 교량실",
         Checkpoint.TransferYard => "화물 재배치장",
         Checkpoint.Canal => "화물 갑문실",
-        Checkpoint.RailControl or Checkpoint.LogisticsComplete => "화차 관제실",
+        Checkpoint.RailControl => "화차 관제실",
+        Checkpoint.BalanceLift or Checkpoint.LogisticsComplete => "균형 승강실",
         _ => "중앙 정비동"
     };
 
@@ -535,6 +551,7 @@ public sealed class WorkshopStage : MonoBehaviour
         WorkshopPlayer.SetCursor(IsPlaying);
     }
 
+    internal bool Riding => checkpoint == Checkpoint.BalanceLift && lifts.Moving;
     private bool wasDriving;
     internal bool Driving => checkpoint == Checkpoint.RailControl && rail.Driving;
 

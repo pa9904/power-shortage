@@ -12,7 +12,7 @@ internal static class RailControlBuilder
         var root = rail.transform;
         Set(stage, "rail", rail);
         Set(stage, "railStart", Marker("Rail Entry", 0, deck + .04f, 386.5f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 0, deck + .04f, 433));
+        CounterweightHallBuilder.Add(stage, floor, steel, blue, green, amber);
 
         GameObject Part(string name, float x, float y, float z, float w, float h, float d, Material mat)
         {
@@ -53,7 +53,7 @@ internal static class RailControlBuilder
         Switch("Rail Console 2", 0, 411, Action.RailSecond, "2번 관제대", green);
         Switch("Rail Collect", 0, 429, Action.RailCollect, "화차 셀 회수", blue);
         Label(root, floor, "셀 회수", 0, deck + 1.94f, 429.15f, 180);
-        Switch("Rail Terminal", 0, 434.1f, Action.RailExit, "물류 출구", green);
+        Switch("Rail Terminal", 0, 434.1f, Action.RailExit, "균형 승강실", green);
 
         for (int t = 0; t < 2; t++)
         {
