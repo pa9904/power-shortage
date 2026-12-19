@@ -7,7 +7,7 @@ public sealed class WorkshopStage : MonoBehaviour
     {
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
-        Logistics, Sorting, CrossTransfer, Shipping, Linked, LogisticsComplete
+        Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, LogisticsComplete
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -51,6 +51,8 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private LogisticsRail logisticsRail;
     [SerializeField] private GameObject logisticsGate;
     [SerializeField] private Transform logisticsStart;
+    [SerializeField] private TransferYard yard;
+    [SerializeField] private Transform yardStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
     [SerializeField] private Transform sortingStart;
@@ -145,6 +147,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.CrossTransfer => crossStart,
             Checkpoint.Shipping => shippingStart,
             Checkpoint.Linked => linkedStart,
+            Checkpoint.TransferYard => yardStart,
             Checkpoint.LogisticsComplete => logisticsFinish,
             _ => workshopStart
         });
@@ -158,7 +161,8 @@ public sealed class WorkshopStage : MonoBehaviour
         sortingYard.Restore(checkpoint >= Checkpoint.CrossTransfer);
         crossTransfer.Restore(checkpoint >= Checkpoint.Shipping);
         shipping.Restore(checkpoint >= Checkpoint.Linked);
-        linked.Restore(checkpoint == Checkpoint.LogisticsComplete);
+        linked.Restore(checkpoint >= Checkpoint.TransferYard);
+        yard.Restore(checkpoint == Checkpoint.LogisticsComplete);
         feedback = checkpoint switch
         {
             Checkpoint.Cargo => "반송대로 셀을 보내 동쪽 관제동에 전원을 공급하세요.",
@@ -173,6 +177,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.CrossTransfer => CrossTransfer.Hint,
             Checkpoint.Shipping => ShippingControl.Hint,
             Checkpoint.Linked => LinkedBridges.Hint,
+            Checkpoint.TransferYard => TransferYard.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -322,6 +327,11 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.LinkExit:
                 if (checkpoint != Checkpoint.Linked || !linked.Locked || !HasCell)
                     return Report(false, "B 출하선을 고정하고 셀을 회수하세요.");
+                EnterZone(Checkpoint.TransferYard);
+                return Report(true, TransferYard.Hint);
+            case WorkshopDevice.Action.YardExit:
+                if (checkpoint != Checkpoint.TransferYard || !yard.Collected || !HasCell)
+                    return Report(false, "B 출하선에서 전력 셀을 회수하세요.");
                 Save(Checkpoint.LogisticsComplete);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -356,7 +366,12 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = loadTesting.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.Linked && action >= WorkshopDevice.Action.LinkSocket)
+                if (checkpoint == Checkpoint.TransferYard && action >= WorkshopDevice.Action.YardFeed)
+                {
+                    var result = yard.Use(action, tile, cell, hand);
+                    return Report(result.accepted, result.message);
+                }
+                if (checkpoint == Checkpoint.Linked && action >= WorkshopDevice.Action.LinkSocket && action < WorkshopDevice.Action.YardFeed)
                 {
                     var result = linked.Use(action, cell, hand, tile);
                     return Report(result.accepted, result.message);
@@ -431,6 +446,7 @@ public sealed class WorkshopStage : MonoBehaviour
         Checkpoint.CrossTransfer => "교차 이송실",
         Checkpoint.Shipping => "출하 제어실",
         Checkpoint.Linked => "연동 교량실",
+        Checkpoint.TransferYard or Checkpoint.LogisticsComplete => "화물 재배치장",
         _ => "중앙 정비동"
     };
 
@@ -535,7 +551,7 @@ public sealed class WorkshopStage : MonoBehaviour
         }
         else
         {
-            GUILayout.Label(InLogistics ? "연동 교량실 완료" : "정비동 완료");
+            GUILayout.Label(InLogistics ? "물류 구역 완료" : "정비동 완료");
             if (InLogistics)
                 GUILayout.Label($"1스테이지  {FormatTime(maintenanceSeconds)}");
             GUILayout.Label($"{(InLogistics ? 2 : 1)}스테이지 · {ZoneName}  {FormatTime(seconds)}");

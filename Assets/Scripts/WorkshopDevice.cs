@@ -24,7 +24,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         CraneWest, CraneBuffer, CraneEast,
         DeckBlueStep, DeckBlueJump, DeckUndo, DeckGoldJump, DeckGoldStep,
         TankA, TankB, TankC, TankReset,
-        CircuitUndo, CircuitReset, CircuitTile
+        CircuitUndo, CircuitReset, CircuitTile,
+        YardFeed, YardSlide, YardUndo, YardReset, YardApprove, YardRelease, YardCollect, YardExit
     }
 
     [SerializeField] private Action action;

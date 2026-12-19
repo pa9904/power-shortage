@@ -163,7 +163,7 @@ internal static class LogisticsSceneBuilder
             room.transform.SetParent(root, true);
             Set(stage, "linked", room);
             Set(stage, "linkedStart", Marker("Linked Spawn", 0, .04f, 268.25f));
-            Set(stage, "logisticsFinish", Marker("Logistics Finish", 3, .04f, 306.6f));
+            TransferYardBuilder.Add(stage, floor, steel, blue, green, amber);
             Piece("Linked Header", 0, 3.1f, 267, 2.8f, 1.4f, .25f, steel);
             Set(stage, "linkedGate", Piece("Linked Gate", 0, 1.25f, 267, 2.8f, 2.5f, .25f, steel));
             Sign("연동 교량실", 0, 3, 266.82f, 2);
@@ -212,7 +212,7 @@ internal static class LogisticsSceneBuilder
             Control("Link Authorize", -3, 307.75f, amber, WorkshopDevice.Action.LinkAuthorize, "상층 경사로 개방");
             Sign("A3 정비 승인", -3, 2, 307.75f, 1.9f);
             Set(room, "exitGate", Piece("Linked Exit Gate", 3.25f, 1.2f, 304, 3.5f, 2.4f, .2f, blue));
-            Control("Link Terminal", 3, 307.75f, green, WorkshopDevice.Action.LinkExit, "연동 교량실 완료");
+            Control("Link Terminal", 3, 307.75f, green, WorkshopDevice.Action.LinkExit, "화물 재배치장 진입");
             Sign("B3 출구", 3, 2.87f, 304, 1.9f);
         }
         void AddShipping()
