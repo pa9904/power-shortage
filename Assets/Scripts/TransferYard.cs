@@ -52,7 +52,7 @@ public sealed class TransferYard : MonoBehaviour
     internal (bool accepted, string message) Use(Action action, int tile, WorkshopCell cell, Transform hand)
     {
         if (moving) return (false, "화물대가 멈춘 뒤 조작하세요.");
-        if (Collected) return (false, "셀을 들고 물류 출구로 가세요.");
+        if (Collected) return (false, "셀을 들고 갑문실 입구로 가세요.");
         switch (action)
         {
             case Action.YardFeed:
@@ -79,7 +79,7 @@ public sealed class TransferYard : MonoBehaviour
                 cell.Attach(hand);
                 phase = Phase.Finished;
                 Refresh();
-                return (true, "셀 회수 완료. 물류 출구 단말을 사용하세요.");
+                return (true, "셀 회수 완료. 갑문실 입구 단말을 사용하세요.");
         }
         if (phase != Phase.AlignA && phase != Phase.AlignB)
             return (false, status.text);
@@ -149,7 +149,7 @@ public sealed class TransferYard : MonoBehaviour
             Phase.Approved => "입구 조작대 왼쪽에서 B 전환",
             Phase.AlignB => "B 오른쪽 열   위 1 · 2 · 3 아래",
             Phase.CrossB => "B 출하선을 건너 셀 회수",
-            _ => "물류 출구 개방"
+            _ => "갑문실 입구 개방"
         };
         for (int i = 0; i < slots.Length; i++)
         {

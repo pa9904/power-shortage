@@ -13,7 +13,7 @@ internal static class TransferYardBuilder
         var root = yard.transform;
         Set(stage, "yard", yard);
         Set(stage, "yardStart", Marker("Yard Spawn", 0, .04f, 310.45f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 0, h + .04f, 341));
+        FreightCanalBuilder.Add(stage, floor, steel, blue, green, amber);
 
         GameObject Part(string name, float x, float y, float z, float w, float height, float d, Material mat)
         {
@@ -55,7 +55,7 @@ internal static class TransferYardBuilder
         Button("Yard Approve", -3, 338.5f, amber, Action.YardApprove, "출하 승인");
         Set(yard, "approvalLight", Part("Approval Lamp", -3, h + 1.39f, 338.5f, .55f, .1f, .25f, green));
         Button("Yard Collect", 3, 338.5f, blue, Action.YardCollect, "셀 회수");
-        Button("Yard Terminal", 0, 342.7f, green, Action.YardExit, "물류 출구");
+        Button("Yard Terminal", 0, 342.7f, green, Action.YardExit, "화물 갑문실");
 
         Part("Yard Panel", 0, h + 1.37f, 324.24f, 2.9f, 2.74f, .24f, steel);
         Set(yard, "status", Label(root, floor, "목표", 0, h + 2.51f, 324, 0, 3.6f));
