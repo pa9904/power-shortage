@@ -12,7 +12,7 @@ internal static class CounterweightHallBuilder
         var root = hall.transform;
         Set(stage, "lifts", hall);
         Set(stage, "liftStart", Marker("Lift Entry", -4, low + .04f, 436.5f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 4, high + .04f, 437.5f));
+        MagneticDockBuilder.Add(stage, floor, steel, blue, green, amber);
 
         GameObject Part(string name, float x, float y, float z, float w, float h, float d, Material mat)
         {
@@ -88,6 +88,6 @@ internal static class CounterweightHallBuilder
         Device(root, "Lift Release", 3.5f, mid, 456.8f, 0, Action.BalanceBypass, "복귀로 개방", green);
         Set(hall, "returnLamp", Part("Bypass Lamp", 3.5f, mid + 1.47f, 456.8f, .6f, .08f, .35f, amber));
         Strip("Bypass Line", 0, mid + .01f, 455.55f, 7.1f, .02f, .14f, green).transform.SetParent(root);
-        Device(root, "Lift Terminal", 4, high, 436.1f, 180, Action.BalanceExit, "물류 출구", green);
+        Device(root, "Lift Terminal", 4, high, 436.1f, 180, Action.BalanceExit, "자력 하역실", green);
     }
 }

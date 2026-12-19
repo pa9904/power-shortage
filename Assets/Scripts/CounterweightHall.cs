@@ -80,7 +80,7 @@ public sealed class CounterweightHall : MonoBehaviour
                 if (Delivered && holder == mountB)
                 {
                     cell.Attach(hand);
-                    return (true, "셀 회수 완료. 상층 물류 출구로 가세요.");
+                    return (true, "셀 회수 완료. 상층 자력 하역실 입구로 가세요.");
                 }
                 if (!latched || !bypassOpen || holder != hand)
                     return (false, "복귀로를 열고 셔터의 셀을 가져오세요.");
