@@ -15,6 +15,12 @@ public sealed class WorkshopPlayer : MonoBehaviour
     {
         if (!stage.IsPlaying)
             return;
+        if (stage.Driving)
+        {
+            if (Input.GetKeyDown(KeyCode.R)) stage.ResetPuzzle();
+            else stage.DriveInput();
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.Escape))
             SetCursor(false);
         if (Cursor.lockState != CursorLockMode.Locked)

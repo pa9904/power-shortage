@@ -47,7 +47,7 @@ public sealed class FreightCanal : MonoBehaviour
     internal (bool accepted, string message) Use(Action action, int station, WorkshopCell cell, Transform hand)
     {
         if (busy) return (false, "펌프나 바지선이 멈춘 뒤 조작하세요.");
-        if (Collected) return (false, "물류 출구로 가세요.");
+        if (Collected) return (false, "화차 관제실 입구로 가세요.");
         if (action == Action.CanalFeed)
         {
             if (powered || cell.transform.parent != hand)
@@ -66,7 +66,7 @@ public sealed class FreightCanal : MonoBehaviour
             powered = false;
             Collected = true;
             Refresh();
-            return (true, "회수 완료. 물류 출구 단말을 사용하세요.");
+            return (true, "회수 완료. 화차 관제실 입구 단말을 사용하세요.");
         }
         if (moored) return (false, "고정된 바지선을 건너 셀을 회수하세요.");
         if (station != dock) return (false, $"{(char)('A' + dock)} 조작대로 이동하세요.");
@@ -180,7 +180,7 @@ public sealed class FreightCanal : MonoBehaviour
             lamps[i].SetActive(i == dock && powered && !moored);
             gauges[i].text = $"A  {levels[0]}     B  {levels[1]}     C  {levels[2]}     D  {levels[3]}";
             targets[i].text = i < dock ? "통과 완료" : i > dock ? "바지선 대기" :
-                Collected ? "물류 출구 개방" : moored ? "접안 완료 · 셀 회수" :
+                Collected ? "화차 관제실 입구 개방" : moored ? "접안 완료 · 셀 회수" :
                 !powered ? "입구 소켓에 셀 장착" : $"목표  {Goal}   {(Ready ? "· 준비 완료" : "")}";
         }
     }

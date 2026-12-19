@@ -26,7 +26,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         TankA, TankB, TankC, TankReset,
         CircuitUndo, CircuitReset, CircuitTile,
         YardFeed, YardSlide, YardUndo, YardReset, YardApprove, YardRelease, YardCollect, YardExit,
-        CanalFeed, PumpAB, PumpBC, PumpCD, PumpDA, CanalUndo, CanalReset, CanalOpen, CanalCollect, CanalExit
+        CanalFeed, PumpAB, PumpBC, PumpCD, PumpDA, CanalUndo, CanalReset, CanalOpen, CanalCollect, CanalExit,
+        RailFeed, RailFirst, RailSecond, RailCollect, RailExit
     }
 
     [SerializeField] private Action action;

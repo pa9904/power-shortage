@@ -13,7 +13,7 @@ internal static class FreightCanalBuilder
         Transform root = canal.transform;
         Set(stage, "canal", canal);
         Set(stage, "canalStart", Marker("Canal Entry", -5.4f, h + .04f, 345.55f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 5.7f, h + .04f, 382.6f));
+        RailControlBuilder.Add(stage, floor, steel, blue, green, amber);
 
         GameObject Part(string name, float x, float y, float z, float w, float height, float depth, Material mat)
         {
@@ -50,8 +50,8 @@ internal static class FreightCanalBuilder
         Label(root, floor, "화물 갑문실", -5.4f, h + 3, 350, 0, 2.6f);
         CreateDevice("Canal Socket", -3.75f, h + 1.2f, 346.3f, blue, steel, Action.CanalFeed, "바지선에 셀 장착", h);
         Label(root, floor, "셀 장착", -3.75f, h + 1.8f, 346.3f, 60, 1.2f);
-        CreateDevice("Canal Terminal", 5.7f, h + 1.2f, 383.9f, green, steel, Action.CanalExit, "물류 구역 완료", h);
-        Label(root, floor, "물류 출구", 5.7f, h + 1.94f, 383.9f, 0, 2);
+        CreateDevice("Canal Terminal", 5.7f, h + 1.2f, 383.9f, green, steel, Action.CanalExit, "화차 관제실 진입", h);
+        Label(root, floor, "화차 관제실", 5.7f, h + 1.94f, 383.9f, 0, 2);
 
         Transform boat = Marker("Canal Barge", 0, h, 380);
         boat.SetParent(root);
