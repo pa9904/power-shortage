@@ -34,7 +34,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         DrainPump, DrainPinA, DrainPinB, DrainFloat, DrainReturn, DrainExit,
         FerryEngine, FerryEntryBridge, FerryWinch, FerryCatch, FerrySend, FerryForward, FerryExit,
         CoreLift, CoreBrake, CorePump, CorePin, CoreValve, CoreEngine, CoreLaunch, CoreRelay, CoreExit,
-        CoolingFan, CoolingPump, CoolingValve, IntakeExit, ReservoirExit
+        CoolingFan, CoolingPump, CoolingValve, IntakeExit, ReservoirExit,
+        ExchangeFan, ExchangeDrive, ExchangeInlet, ExchangeOutlet, ExchangeSend, ExchangeRecall, ExchangeBypass, ExchangeExit
     }
 
     [SerializeField] private Action action;

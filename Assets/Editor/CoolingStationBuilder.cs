@@ -8,7 +8,7 @@ internal static class CoolingStationBuilder
     {
         Set(stage, "intakeStart", Marker("Intake Start", 0, 4.04f, 711.5f));
         Set(stage, "reservoirStart", Marker("Reservoir Start", 0, 4.04f, 741.5f));
-        Set(stage, "coolingFinish", Marker("Cooling Finish", 15, 4.04f, 744.5f));
+        HeatExchangeBuilder.Add(stage, floor, steel, blue, green, amber, hot);
         Build(false);
         Build(true);
 
@@ -38,24 +38,7 @@ internal static class CoolingStationBuilder
             void Fan(float x, float y, float z)
             {
                 Device("Fan", "냉각 팬", Action.CoolingFan, x, y, z, "fanMount");
-                var rotor = Marker(id + " Rotor", x, y + 3.4f, z + 1);
-                rotor.SetParent(root);
-                Set(station, "rotor", rotor);
-                Box("Housing", x, y + 3.4f, z + 1.26f, 3.1f, 3.1f, .26f, steel);
-                for (int i = 0; i < 16; i++)
-                {
-                    var rot = Quaternion.Euler(0, 0, i * 22.5f);
-                    Vector3 rim = rotor.position + rot * Vector3.up * 1.38f;
-                    var band = Strip("Fan Rim", rim.x, rim.y, rim.z, .56f, .12f, .12f, floor).transform;
-                    band.SetParent(root);
-                    band.rotation = rot;
-                    if (i % 2 != 0) continue;
-                    var center = rotor.position + rot * Vector3.up * .78f;
-                    var blade = Strip("Blade", center.x, center.y, center.z, .38f, .98f, .08f, blue).transform;
-                    blade.SetParent(rotor);
-                    blade.rotation = rot * Quaternion.Euler(0, 0, -19);
-                }
-                Box("Hub", x, y + 3.4f, z + .9f, .57f, .57f, .2f, amber).transform.SetParent(rotor);
+                Set(station, "rotor", Rotor(root, x, y, z, floor, steel, blue, amber));
                 Set(station, "gauge", Label(root, floor, "과열", x, y + 5.26f, z + 1, 0, 3.6f));
             }
 
@@ -93,7 +76,7 @@ internal static class CoolingStationBuilder
             Box("Exit Wing", 11, 6, 747, .24f, 4, 2, steel);
             Set(station, "pressureDoor", Box("Pressure Door", 11, 5.5f, 744, .25f, 3, 4, blue));
             Label(root, floor, "압력 방벽", 10.85f, 7.5f, 744, 90);
-            Device("Terminal", "회수조 운전 확인", Action.ReservoirExit, 15, 4, 746);
+            Device("Terminal", "냉각수 열교환실", Action.ReservoirExit, 15, 4, 746);
             Device("Pump", "배수 · 순환 펌프", Action.CoolingPump, 5, 4, 744.5f, "pumpMount");
             foreach (int side in new[]{-1,1})
             {
@@ -117,5 +100,27 @@ internal static class CoolingStationBuilder
             Set(station, "pipe", Box("Header", 0, 3.64f, 765, 8, .45f, .52f, hot).GetComponent<MeshRenderer>());
             Label(root, floor, "순환 밸브 · 냉각 후 개방", -8, 3, 764, 0, 4);
         }
+    }
+
+    internal static Transform Rotor(Transform root, float x, float y, float z, Material floor, Material steel, Material blue, Material amber)
+    {
+        var rotor = Marker(root.name + " Rotor", x, y + 3.4f, z + 1);
+        rotor.SetParent(root);
+        Strip("Housing", x, y + 3.4f, z + 1.26f, 3.1f, 3.1f, .26f, steel).transform.SetParent(root);
+        for (int i = 0; i < 16; i++)
+        {
+            var rot = Quaternion.Euler(0, 0, i * 22.5f);
+            Vector3 rim = rotor.position + rot * Vector3.up * 1.38f;
+            var band = Strip("Fan Rim", rim.x, rim.y, rim.z, .56f, .12f, .12f, floor).transform;
+            band.SetParent(root);
+            band.rotation = rot;
+            if (i % 2 != 0) continue;
+            var center = rotor.position + rot * Vector3.up * .78f;
+            var blade = Strip("Blade", center.x, center.y, center.z, .38f, .98f, .08f, blue).transform;
+            blade.SetParent(rotor);
+            blade.rotation = rot * Quaternion.Euler(0, 0, -19);
+        }
+        Block("Hub", x, y + 3.4f, z + .9f, .57f, .57f, .2f, amber).transform.SetParent(rotor);
+        return rotor;
     }
 }
