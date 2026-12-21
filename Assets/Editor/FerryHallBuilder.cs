@@ -11,7 +11,7 @@ internal static class FerryHallBuilder
         var root = room.transform;
         Set(stage, "ferry", room);
         Set(stage, "ferryStart", Marker("Ferry Entry", -6, h + .04f, 601.5f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", -7, h + .04f, 646));
+        LogisticsCoreBuilder.Add(stage, floor, steel, blue, green, amber);
 
         GameObject Part(string name, float x, float y, float z, float w, float height, float d, Material mat, Transform group = null)
         {
@@ -111,6 +111,6 @@ internal static class FerryHallBuilder
         Set(room, "winch", Marker("Winch Mount", -18, h + 4.75f, 622.44f));
         Set(room, "shutter", Part("Ferry Shutter", -7, 1.5f, 643, 6, 3, .25f, blue));
         Label(root, floor, "화물선에서 셀 회수", -7, h + 3.34f, 643, 0, 3.4f);
-        Device("Ferry Terminal", -7, 647, Action.FerryExit, "물류 출구", green);
+        Device("Ferry Terminal", -7, 647, Action.FerryExit, "중앙 물류 통제실", green);
     }
 }

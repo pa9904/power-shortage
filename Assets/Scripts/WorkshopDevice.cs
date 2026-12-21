@@ -32,7 +32,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         MagnetEntry, MagnetService, MagnetExit, MagnetSend, MagnetReceive, HatchFeed, HatchTake, DockExit,
         PressEntry, PressMiddle, PressEnd, PressAdvance, PressBrake, PressExit,
         DrainPump, DrainPinA, DrainPinB, DrainFloat, DrainReturn, DrainExit,
-        FerryEngine, FerryEntryBridge, FerryWinch, FerryCatch, FerrySend, FerryForward, FerryExit
+        FerryEngine, FerryEntryBridge, FerryWinch, FerryCatch, FerrySend, FerryForward, FerryExit,
+        CoreLift, CoreBrake, CorePump, CorePin, CoreValve, CoreEngine, CoreLaunch, CoreRelay, CoreExit
     }
 
     [SerializeField] private Action action;

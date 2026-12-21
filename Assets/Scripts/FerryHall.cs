@@ -56,10 +56,10 @@ public sealed class FerryHall : MonoBehaviour
                     cell.Attach(hand);
                     Delivered = berth == 2;
                     Refresh();
-                    return (true, Delivered ? "셀 회수 완료. 물류 출구가 열렸습니다." :
+                    return (true, Delivered ? "셀 회수 완료. 중앙 물류 통제실이 열렸습니다." :
                         berth == 1 ? "갑판 건너편 경사로 위에 권양기가 있습니다." : "화물선에서 셀을 회수했습니다.");
                 }
-                if (Delivered) return (false, "물류 출구로 이동하세요.");
+                if (Delivered) return (false, "중앙 물류 통제실로 이동하세요.");
                 if (holder != hand) return (false, "권양기에서 셀을 회수하세요.");
                 cell.Attach(engine);
                 return (true, "동력 연결 완료. 부두의 출항 레버를 사용하세요.");
