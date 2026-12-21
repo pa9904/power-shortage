@@ -33,7 +33,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         PressEntry, PressMiddle, PressEnd, PressAdvance, PressBrake, PressExit,
         DrainPump, DrainPinA, DrainPinB, DrainFloat, DrainReturn, DrainExit,
         FerryEngine, FerryEntryBridge, FerryWinch, FerryCatch, FerrySend, FerryForward, FerryExit,
-        CoreLift, CoreBrake, CorePump, CorePin, CoreValve, CoreEngine, CoreLaunch, CoreRelay, CoreExit
+        CoreLift, CoreBrake, CorePump, CorePin, CoreValve, CoreEngine, CoreLaunch, CoreRelay, CoreExit,
+        CoolingFan, CoolingPump, CoolingValve, IntakeExit, ReservoirExit
     }
 
     [SerializeField] private Action action;
