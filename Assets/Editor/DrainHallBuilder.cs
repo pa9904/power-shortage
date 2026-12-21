@@ -11,7 +11,7 @@ internal static class DrainHallBuilder
         var root = hall.transform;
         Set(stage, "drain", hall);
         Set(stage, "drainStart", Marker("Drain Entry", 0, h + .04f, 541.5f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 0, h + .04f, 592));
+        FerryHallBuilder.Add(stage, floor, steel, blue, green, amber);
 
         GameObject Part(string name, float x, float y, float z, float w, float height, float d, Material mat, Transform parent = null)
         {
@@ -94,6 +94,6 @@ internal static class DrainHallBuilder
         Set(hall, "shutter", Part("Drain Shutter", 0, 1.5f, 588, 4, 3, .32f, blue));
         Part("Shipping Header", 0, 3.5f, 588, 4, 1, .36f, steel);
         Label(root, floor, "부표 전원 · 상단 접속", 0, h + 3.55f, 587.76f, 0, 4);
-        Device("Drain Terminal", 0, 593, Action.DrainExit, "물류 출구", green);
+        Device("Drain Terminal", 0, 593, Action.DrainExit, "화물 환승실", green);
     }
 }
