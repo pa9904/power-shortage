@@ -7,7 +7,7 @@ public sealed class WorkshopStage : MonoBehaviour
     {
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
-        Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, MagneticDock, LogisticsComplete
+        Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, MagneticDock, CargoPress, LogisticsComplete
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -61,6 +61,8 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private Transform liftStart;
     [SerializeField] private MagneticDock dock;
     [SerializeField] private Transform dockStart;
+    [SerializeField] private CargoPress press;
+    [SerializeField] private Transform pressStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
     [SerializeField] private Transform sortingStart;
@@ -127,7 +129,8 @@ public sealed class WorkshopStage : MonoBehaviour
         wasDriving = false;
         rail.Restore(checkpoint >= Checkpoint.BalanceLift);
         lifts.Restore(checkpoint >= Checkpoint.MagneticDock);
-        dock.Restore(checkpoint == Checkpoint.LogisticsComplete);
+        dock.Restore(checkpoint >= Checkpoint.CargoPress);
+        press.Restore(checkpoint == Checkpoint.LogisticsComplete);
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -166,6 +169,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.RailControl => railStart,
             Checkpoint.BalanceLift => liftStart,
             Checkpoint.MagneticDock => dockStart,
+            Checkpoint.CargoPress => pressStart,
             Checkpoint.LogisticsComplete => logisticsFinish,
             _ => workshopStart
         });
@@ -201,6 +205,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.RailControl => RailControl.Hint,
             Checkpoint.BalanceLift => CounterweightHall.Hint,
             Checkpoint.MagneticDock => MagneticDock.Hint,
+            Checkpoint.CargoPress => CargoPress.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -375,6 +380,11 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.DockExit:
                 if (checkpoint != Checkpoint.MagneticDock || !dock.Recovered || !HasCell)
                     return Report(false, "셔터 안쪽에서 셀을 회수하세요.");
+                EnterZone(Checkpoint.CargoPress);
+                return Report(true, CargoPress.Hint);
+            case WorkshopDevice.Action.PressExit:
+                if (checkpoint != Checkpoint.CargoPress || !press.Clear || !HasCell)
+                    return Report(false, "화물대로 셔터를 열고 셀을 회수하세요.");
                 Save(Checkpoint.LogisticsComplete);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -409,7 +419,12 @@ public sealed class WorkshopStage : MonoBehaviour
                     var result = loadTesting.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
-                if (checkpoint == Checkpoint.MagneticDock && action >= WorkshopDevice.Action.MagnetEntry)
+                if (checkpoint == Checkpoint.CargoPress && action >= WorkshopDevice.Action.PressEntry && action <= WorkshopDevice.Action.PressBrake)
+                {
+                    var result = press.Use(action, cell, hand);
+                    return Report(result.accepted, result.message);
+                }
+                if (checkpoint == Checkpoint.MagneticDock && action >= WorkshopDevice.Action.MagnetEntry && action < WorkshopDevice.Action.DockExit)
                 {
                     var result = dock.Use(action, player, cell, hand);
                     return Report(result.accepted, result.message);
@@ -513,7 +528,8 @@ public sealed class WorkshopStage : MonoBehaviour
         Checkpoint.Canal => "화물 갑문실",
         Checkpoint.RailControl => "화차 관제실",
         Checkpoint.BalanceLift => "균형 승강실",
-        Checkpoint.MagneticDock or Checkpoint.LogisticsComplete => "자력 하역실",
+        Checkpoint.MagneticDock => "자력 하역실",
+        Checkpoint.CargoPress or Checkpoint.LogisticsComplete => "화물 압축실",
         _ => "중앙 정비동"
     };
 

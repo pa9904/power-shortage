@@ -13,7 +13,7 @@ internal static class MagneticDockBuilder
         var root = dock.transform;
         Set(stage, "dock", dock);
         Set(stage, "dockStart", Marker("Dock Entry", 0, h + .04f, 459.55f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 0, h + .04f, 496.5f));
+        CargoPressBuilder.Add(stage, floor, steel, blue, green, amber);
 
         GameObject Part(string name, float x, float y, float z, float w, float height, float d, Material mat)
         {
@@ -96,7 +96,7 @@ internal static class MagneticDockBuilder
         Set(dock, "hatchFront", Marker("Hatch In", -2.5f, h + 1.15f, 491.78f));
         Set(dock, "hatchBack", Marker("Hatch Out", -2.5f, h + 1.15f, 493.22f));
         Label(root, floor, "통과 후 뒤쪽에서 셀 회수", 0, h + 3.2f, 492.26f, 0, 3.6f);
-        Device("Dock Terminal", 0, h, 497.8f, 0, Action.DockExit, "물류 출구", green);
+        Device("Dock Terminal", 0, h, 497.8f, 0, Action.DockExit, "화물 압축실", green);
 
         var data = new SerializedObject(dock);
         var sockets = data.FindProperty("sockets");

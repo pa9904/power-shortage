@@ -29,7 +29,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         CanalFeed, PumpAB, PumpBC, PumpCD, PumpDA, CanalUndo, CanalReset, CanalOpen, CanalCollect, CanalExit,
         RailFeed, RailFirst, RailSecond, RailCollect, RailExit,
         BalanceLiftA, BalanceBrake, BalanceShutter, BalanceBypass, BalanceLiftB, BalanceExit,
-        MagnetEntry, MagnetService, MagnetExit, MagnetSend, MagnetReceive, HatchFeed, HatchTake, DockExit
+        MagnetEntry, MagnetService, MagnetExit, MagnetSend, MagnetReceive, HatchFeed, HatchTake, DockExit,
+        PressEntry, PressMiddle, PressEnd, PressAdvance, PressBrake, PressExit
     }
 
     [SerializeField] private Action action;

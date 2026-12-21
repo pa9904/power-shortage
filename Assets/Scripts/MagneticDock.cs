@@ -40,7 +40,7 @@ public sealed class MagneticDock : MonoBehaviour
     internal (bool accepted, string message) Use(Action action, WorkshopPlayer player, WorkshopCell cell, Transform hand)
     {
         if (busy) return (false, "이송이 끝나면 조작하세요.");
-        if (Recovered) return (false, "셀을 들고 물류 출구로 가세요.");
+        if (Recovered) return (false, "셀을 들고 화물 압축실로 가세요.");
         Transform holder = cell.transform.parent;
         if (action >= Action.MagnetEntry && action <= Action.MagnetExit)
         {
@@ -92,7 +92,7 @@ public sealed class MagneticDock : MonoBehaviour
                 hatchPowered = false;
                 Recovered = true;
                 Refresh();
-                return (true, "셀 회수 완료. 물류 출구가 준비됐습니다.");
+                return (true, "셀 회수 완료. 화물 압축실로 이동하세요.");
             default:
                 return (false, "");
         }
