@@ -11,7 +11,7 @@ internal static class CargoPressBuilder
         var root = room.transform;
         Set(stage, "press", room);
         Set(stage, "pressStart", Marker("Press Start", 0, h + .04f, 501.5f));
-        Set(stage, "logisticsFinish", Marker("Logistics Finish", 0, h + .04f, 534));
+        DrainHallBuilder.Add(stage, floor, steel, blue, green, amber);
         GameObject Part(string name, float x, float y, float z, float w, float height, float d, Material mat, Transform group = null)
         {
             var obj = Block(name, x, h + y, z, w, height, d, mat);
@@ -73,6 +73,6 @@ internal static class CargoPressBuilder
         Part("Exit Header", 0, 3.6f, 531, 8, 1.2f, .3f, steel);
         Label(root, floor, "출구 · 하중 감지", 0, h + 3.55f, 530.8f, 0, 3);
         Set(room, "shutter", Part("Press Shutter", 0, 1.5f, 531, 8, 3, .24f, blue));
-        Device("Press Terminal", 0, 535, Action.PressExit, "물류 출구", green);
+        Device("Press Terminal", 0, 535, Action.PressExit, "물류동 배수실", green);
     }
 }

@@ -30,7 +30,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         RailFeed, RailFirst, RailSecond, RailCollect, RailExit,
         BalanceLiftA, BalanceBrake, BalanceShutter, BalanceBypass, BalanceLiftB, BalanceExit,
         MagnetEntry, MagnetService, MagnetExit, MagnetSend, MagnetReceive, HatchFeed, HatchTake, DockExit,
-        PressEntry, PressMiddle, PressEnd, PressAdvance, PressBrake, PressExit
+        PressEntry, PressMiddle, PressEnd, PressAdvance, PressBrake, PressExit,
+        DrainPump, DrainPinA, DrainPinB, DrainFloat, DrainReturn, DrainExit
     }
 
     [SerializeField] private Action action;
