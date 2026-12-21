@@ -8,7 +8,7 @@ public sealed class WorkshopStage : MonoBehaviour
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
         Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, MagneticDock, CargoPress, DrainHall, FerryHall, LogisticsCore, LogisticsComplete,
-        Intake, Reservoir, HeatExchange, PressureHall, CoolingDemoEnd
+        Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, CoolingDemoEnd
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -76,6 +76,8 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private Transform exchangeStart;
     [SerializeField] private PressureHall pressure;
     [SerializeField] private Transform pressureStart;
+    [SerializeField] private TurbineHall turbine;
+    [SerializeField] private Transform turbineStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
     [SerializeField] private Transform sortingStart;
@@ -116,7 +118,8 @@ public sealed class WorkshopStage : MonoBehaviour
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
             seconds += Time.unscaledDeltaTime;
-            if (checkpoint == Checkpoint.PressureHall) pressure.Tick(Time.unscaledDeltaTime);
+            if (checkpoint == Checkpoint.TurbineHall) turbine.Tick(Time.unscaledDeltaTime);
+            else if (checkpoint == Checkpoint.PressureHall) pressure.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.HeatExchange) exchange.Tick(Time.unscaledDeltaTime);
             else if (StageNumber == 3) Cooling.Tick(Time.unscaledDeltaTime, player.transform.position.z);
         }
@@ -157,7 +160,8 @@ public sealed class WorkshopStage : MonoBehaviour
         intake.Restore(checkpoint >= Checkpoint.Reservoir);
         reservoir.Restore(checkpoint >= Checkpoint.HeatExchange);
         exchange.Restore(checkpoint >= Checkpoint.PressureHall);
-        pressure.Restore(checkpoint == Checkpoint.CoolingDemoEnd);
+        pressure.Restore(checkpoint >= Checkpoint.TurbineHall);
+        turbine.Restore(checkpoint == Checkpoint.CoolingDemoEnd);
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -205,6 +209,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.Reservoir => reservoirStart,
             Checkpoint.HeatExchange => exchangeStart,
             Checkpoint.PressureHall => pressureStart,
+            Checkpoint.TurbineHall => turbineStart,
             Checkpoint.CoolingDemoEnd => coolingFinish,
             _ => workshopStart
         });
@@ -248,6 +253,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.Reservoir => "회수조 침수 · 순환 압력 없음",
             Checkpoint.HeatExchange => HeatExchange.Hint,
             Checkpoint.PressureHall => PressureHall.Hint,
+            Checkpoint.TurbineHall => TurbineHall.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -465,6 +471,11 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.PressureExit:
                 if (checkpoint != Checkpoint.PressureHall || !pressure.Ready || !HasCell)
                     return Report(false, "출구 대기 · 순환 안정 및 방벽 압력 필요");
+                EnterZone(Checkpoint.TurbineHall);
+                return Report(true, TurbineHall.Hint);
+            case WorkshopDevice.Action.TurbineExit:
+                if (checkpoint != Checkpoint.TurbineHall || !turbine.Ready || !HasCell)
+                    return Report(false, "응축기 운전 및 셀 회수 대기");
                 Save(Checkpoint.CoolingDemoEnd);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -503,6 +514,11 @@ public sealed class WorkshopStage : MonoBehaviour
                     || (checkpoint == Checkpoint.ReturnLoop && action == WorkshopDevice.Action.ReturnArm))
                 {
                     var result = loadTesting.Use(action, cell, hand);
+                    return Report(result.accepted, result.message);
+                }
+                if (checkpoint == Checkpoint.TurbineHall && action >= WorkshopDevice.Action.TurbineDrive && action <= WorkshopDevice.Action.TurbineCondenser)
+                {
+                    var result = turbine.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
                 if (checkpoint == Checkpoint.PressureHall && action >= WorkshopDevice.Action.PressureCompressor && action <= WorkshopDevice.Action.PressureReturn)
@@ -647,7 +663,8 @@ public sealed class WorkshopStage : MonoBehaviour
         Checkpoint.Intake => "냉각동 흡기실",
         Checkpoint.Reservoir => "냉각수 회수조",
         Checkpoint.HeatExchange => "냉각수 열교환실",
-        Checkpoint.PressureHall or Checkpoint.CoolingDemoEnd => "냉각동 압력 조절실",
+        Checkpoint.PressureHall => "냉각동 압력 조절실",
+        Checkpoint.TurbineHall or Checkpoint.CoolingDemoEnd => "냉각동 터빈실",
         _ => "중앙 정비동"
     };
 
@@ -737,10 +754,11 @@ public sealed class WorkshopStage : MonoBehaviour
             GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
             GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), Screen.width - 32, 96), feedback);
             GUI.Box(new Rect(Screen.width - 306, 10, 290, 30), $"{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
-            if (checkpoint == Checkpoint.PressureHall)
+            if (checkpoint == Checkpoint.PressureHall || checkpoint == Checkpoint.TurbineHall)
             {
-                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), pressure.Allocation);
-                GUI.Box(new Rect(Screen.width - 306, 78, 290, 30), pressure.Status);
+                bool onTurbine = checkpoint == Checkpoint.TurbineHall;
+                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), onTurbine ? turbine.Allocation : pressure.Allocation);
+                GUI.Box(new Rect(Screen.width - 306, 78, 290, 30), onTurbine ? turbine.Status : pressure.Status);
             }
             else if (StageNumber == 3)
                 GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), checkpoint == Checkpoint.HeatExchange ? exchange.Status : Cooling.Status);
@@ -784,7 +802,7 @@ public sealed class WorkshopStage : MonoBehaviour
         }
         else
         {
-            GUILayout.Label(StageNumber == 3 ? "압력 조절실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
+            GUILayout.Label(StageNumber == 3 ? "터빈실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
             if (StageNumber >= 2)
                 GUILayout.Label($"1스테이지  {FormatTime(maintenanceSeconds)}");
             if (StageNumber == 3)

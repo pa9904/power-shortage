@@ -11,7 +11,7 @@ internal static class PressureHallBuilder
         const float low = PressureHall.Low, top = low + PressureHall.Rise;
         Set(stage, "pressure", hall);
         Set(stage, "pressureStart", Marker("Pressure Start", -12, low + .04f, 827.5f));
-        Set(stage, "coolingFinish", Marker("Cooling Finish", 14, low + .04f, 849));
+        TurbineHallBuilder.Add(stage, floor, steel, blue, green, amber);
 
         Transform Group(string name, float x, float y, float z)
         {
@@ -67,7 +67,7 @@ internal static class PressureHallBuilder
         Set(hall, "exitDoor", Part("Exit Door", 9, low + 1.8f, 850, .32f, 3.6f, 6, blue));
         Set(hall, "thermalLock", Part("Hot Lock", 6, low + 1.8f, 850, .28f, 3.6f, 6, hot));
         Label(root, floor, "출구 · 순환 냉각 + 방벽 압력", 5.8f, low + 4.05f, 850, 90, 5.4f);
-        Device("Terminal", "압력 안정 확인", Action.PressureExit, 14, low, 851, green);
+        Device("Terminal", "냉각동 터빈실", Action.PressureExit, 14, low, 851, green);
 
         var car = Group("Car", 0, low, 850);
         Set(hall, "cabin", car);
