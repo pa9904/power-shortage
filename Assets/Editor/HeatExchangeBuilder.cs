@@ -10,7 +10,7 @@ internal static class HeatExchangeBuilder
         var root = room.transform;
         Set(stage, "exchange", room);
         Set(stage, "exchangeStart", Marker("Exchange Start", -6, 4.04f, 781.5f));
-        Set(stage, "coolingFinish", Marker("Cooling Finish", 6, 4.04f, 818));
+        PressureHallBuilder.Add(stage, floor, steel, blue, green, amber, hot);
         Set(room, "stable", green);
         Set(room, "cold", blue);
         Set(room, "hot", hot);
@@ -110,6 +110,6 @@ internal static class HeatExchangeBuilder
         Label(root, floor, "점검문 고정", 8.7f, 5.92f, 800.78f, 180, 2.2f);
         Set(room, "shutter", Box("Exit", 6.5f, 1.5f, 814, 7, 3, .3f, blue));
         Label(root, floor, "순환 압력 방벽", 6.5f, 7.3f, 814, 0, 3.2f);
-        Device("Terminal", "열교환 운전 확인", 6, 819, Action.ExchangeExit, green);
+        Device("Terminal", "압력 조절실", 6, 819, Action.ExchangeExit, green);
     }
 }
