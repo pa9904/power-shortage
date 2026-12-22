@@ -8,7 +8,7 @@ public sealed class WorkshopStage : MonoBehaviour
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
         Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, MagneticDock, CargoPress, DrainHall, FerryHall, LogisticsCore, LogisticsComplete,
-        Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, CoolingDemoEnd
+        Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, Steam, CoolingDemoEnd
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -82,6 +82,8 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private PurificationHall purification;
     [SerializeField] private Transform pureStart, blowerStart;
     [SerializeField] private BlowerHall blower;
+    [SerializeField] private SteamHall steam;
+    [SerializeField] private Transform steamStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
     [SerializeField] private Transform sortingStart;
@@ -122,7 +124,8 @@ public sealed class WorkshopStage : MonoBehaviour
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
             seconds += Time.unscaledDeltaTime;
-            if (checkpoint == Checkpoint.Blower) blower.Tick(Time.unscaledDeltaTime);
+            if (checkpoint == Checkpoint.Steam) steam.Tick(Time.unscaledDeltaTime, player.transform.position.z);
+            else if (checkpoint == Checkpoint.Blower) blower.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Purification) purification.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.BranchHall) branch.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.TurbineHall) turbine.Tick(Time.unscaledDeltaTime);
@@ -171,7 +174,8 @@ public sealed class WorkshopStage : MonoBehaviour
         turbine.Restore(checkpoint >= Checkpoint.BranchHall);
         branch.Restore(checkpoint >= Checkpoint.Purification);
         purification.Restore(checkpoint >= Checkpoint.Blower);
-        blower.Restore(checkpoint == Checkpoint.CoolingDemoEnd);
+        blower.Restore(checkpoint >= Checkpoint.Steam);
+        steam.Restore(checkpoint == Checkpoint.CoolingDemoEnd);
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -223,6 +227,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.BranchHall => branchStart,
             Checkpoint.Purification => pureStart,
             Checkpoint.Blower => blowerStart,
+            Checkpoint.Steam => steamStart,
             Checkpoint.CoolingDemoEnd => coolingFinish,
             _ => workshopStart
         });
@@ -270,6 +275,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.BranchHall => BranchHall.Hint,
             Checkpoint.Purification => PurificationHall.Hint,
             Checkpoint.Blower => BlowerHall.Hint,
+            Checkpoint.Steam => SteamHall.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -507,6 +513,11 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.BlowerExit:
                 if (checkpoint != Checkpoint.Blower || !blower.Ready || !HasCell)
                     return Report(false, "수신기에서 전력 셀을 회수하세요.");
+                EnterZone(Checkpoint.Steam);
+                return Report(true, SteamHall.Hint);
+            case WorkshopDevice.Action.SteamExit:
+                if (checkpoint != Checkpoint.Steam || !steam.Ready || !HasCell)
+                    return Report(false, "반출 레일에서 셀을 회수하세요.");
                 Save(Checkpoint.CoolingDemoEnd);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -545,6 +556,11 @@ public sealed class WorkshopStage : MonoBehaviour
                     || (checkpoint == Checkpoint.ReturnLoop && action == WorkshopDevice.Action.ReturnArm))
                 {
                     var result = loadTesting.Use(action, cell, hand);
+                    return Report(result.accepted, result.message);
+                }
+                if (checkpoint == Checkpoint.Steam && action >= WorkshopDevice.Action.SteamInlet && action <= WorkshopDevice.Action.SteamPickup)
+                {
+                    var result = steam.Use(action, cell, hand);
                     return Report(result.accepted, result.message);
                 }
                 if (checkpoint == Checkpoint.Blower && action >= WorkshopDevice.Action.BlowerFeed && action <= WorkshopDevice.Action.BlowerReceive)
@@ -713,7 +729,8 @@ public sealed class WorkshopStage : MonoBehaviour
         Checkpoint.TurbineHall => "냉각동 터빈실",
         Checkpoint.BranchHall => "냉각수 분기실",
         Checkpoint.Purification => "냉각수 정화실",
-        Checkpoint.Blower or Checkpoint.CoolingDemoEnd => "냉각탑 송풍실",
+        Checkpoint.Blower => "냉각탑 송풍실",
+        Checkpoint.Steam or Checkpoint.CoolingDemoEnd => "증기 차단실",
         _ => "중앙 정비동"
     };
 
@@ -804,7 +821,9 @@ public sealed class WorkshopStage : MonoBehaviour
             GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
             GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), Screen.width - 32, 96), feedback);
             GUI.Box(new Rect(Screen.width - 306, 10, 290, 30), $"{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
-            if (checkpoint == Checkpoint.Blower)
+            if (checkpoint == Checkpoint.Steam)
+                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), steam.Status);
+            else if (checkpoint == Checkpoint.Blower)
                 GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), blower.Status);
             else if (checkpoint == Checkpoint.Purification)
             {
@@ -861,7 +880,7 @@ public sealed class WorkshopStage : MonoBehaviour
         }
         else
         {
-            GUILayout.Label(StageNumber == 3 ? "냉각탑 송풍실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
+            GUILayout.Label(StageNumber == 3 ? "증기 차단실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
             if (StageNumber >= 2)
                 GUILayout.Label($"1스테이지  {FormatTime(maintenanceSeconds)}");
             if (StageNumber == 3)

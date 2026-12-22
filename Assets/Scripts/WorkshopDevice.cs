@@ -40,7 +40,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         TurbineDrive, TurbineBrake, TurbineFeed, TurbineReturn, TurbineFan, TurbineCondenser, TurbineExit,
         BranchPump, BranchValve, BranchPinFilter, BranchPinReturn, BranchFilter, BranchReturn, BranchExit,
         PurePump, PureFill, PureFilter, PureDrain, PureRoute, PureProcess, PureExit,
-        BlowerFeed, BlowerFirst, BlowerSecond, BlowerDuct, BlowerLink, BlowerSend, BlowerReceive, BlowerExit
+        BlowerFeed, BlowerFirst, BlowerSecond, BlowerDuct, BlowerLink, BlowerSend, BlowerReceive, BlowerExit,
+        SteamInlet, SteamBridge, SteamExhaust, SteamSelect, SteamSend, SteamPickup, SteamExit
     }
 
     [SerializeField] private Action action;

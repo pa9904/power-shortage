@@ -10,7 +10,7 @@ internal static class BlowerHallBuilder
         var root = room.transform;
         Set(stage,"blower",room);
         Set(stage,"blowerStart",Marker("Blower Start",-10,4.04f,1032));
-        Set(stage,"coolingFinish",Marker("Cooling Finish",-20,16.04f,1065));
+
         Transform Group(string key,float x,float y,float z)
         {
             var t=Marker("Blower "+key,x,y,z);
@@ -103,7 +103,7 @@ internal static class BlowerHallBuilder
         Device("Link","1호기 ↔ 2호기",Action.BlowerLink,-6,10,1053,blue);
         Device("Send","회송 ↔ 2호기",Action.BlowerSend,11,16,1067,green);
         Device("Receive","셀 수신 · 회수",Action.BlowerReceive,-12,16,1067,blue);
-        Device("Terminal","송풍실 운전 확인",Action.BlowerExit,-20,16,1067,green);
+        Device("Terminal","증기 차단실",Action.BlowerExit,-20,16,1067,green);
         Set(room,"inlet",Group("Inlet",-13.6f,5.15f,1036.65f));
         Set(room,"booster",Group("Booster",12,11.15f,1052.65f));
         Set(room,"outlet",Group("Outlet",-12,17.15f,1066.65f));
