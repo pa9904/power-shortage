@@ -37,7 +37,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         CoolingFan, CoolingPump, CoolingValve, IntakeExit, ReservoirExit,
         ExchangeFan, ExchangeDrive, ExchangeInlet, ExchangeOutlet, ExchangeSend, ExchangeRecall, ExchangeBypass, ExchangeExit,
         PressureCompressor, PressureLift, PressureWall, PressurePipe, PressureFan, PressureCooler, PressureReturn, PressureExit,
-        TurbineDrive, TurbineBrake, TurbineFeed, TurbineReturn, TurbineFan, TurbineCondenser, TurbineExit
+        TurbineDrive, TurbineBrake, TurbineFeed, TurbineReturn, TurbineFan, TurbineCondenser, TurbineExit,
+        BranchPump, BranchValve, BranchPinFilter, BranchPinReturn, BranchFilter, BranchReturn, BranchExit
     }
 
     [SerializeField] private Action action;

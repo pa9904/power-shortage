@@ -12,7 +12,7 @@ internal static class TurbineHallBuilder
         var root = hall.transform;
         Set(stage, "turbine", hall);
         Set(stage, "turbineStart", Marker("Turbine Start", 0, 4.04f, 881.5f));
-        Set(stage, "coolingFinish", Marker("Cooling Finish", 0, 4.04f, 923));
+        BranchHallBuilder.Add(stage, floor, steel, blue, green, amber);
         Set(hall, "idle", steel);
         Set(hall, "cold", blue);
         Set(hall, "running", green);
@@ -113,6 +113,6 @@ internal static class TurbineHallBuilder
         Label(root, floor, "응축기 · 환수 압력", 20, 7, 902, 0, 3.5f);
         Set(hall, "shutter", Part("Shutter", 0, 5.55f, 919, 10, 3.1f, .2f, blue));
         Label(root, floor, "터빈실 출구", 0, 7.6f, 918.85f, 0, 3.4f);
-        Device("Terminal", "터빈 운전 확인", Action.TurbineExit, 0, 924, green);
+        Device("Terminal", "냉각수 분기실", Action.TurbineExit, 0, 924, green);
     }
 }
