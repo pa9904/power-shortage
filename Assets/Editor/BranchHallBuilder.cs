@@ -11,7 +11,7 @@ internal static class BranchHallBuilder
         var root = hall.transform;
         Set(stage, "branch", hall);
         Set(stage, "branchStart", Marker("Branch Start", 0, 4.04f, 932));
-        Set(stage, "coolingFinish", Marker("Cooling Finish", 0, 4.04f, 976));
+
         GameObject Box(string key,float x,float y,float z,float w,float h,float d,Material mat,Transform parent=null)
         {
             var obj = Block("Branch " + key,x,y,z,w,h,d,mat);
@@ -90,7 +90,7 @@ internal static class BranchHallBuilder
         Device("Return Pin","환수 부교 고정",Action.BranchPinReturn,4,956,amber);
         Device("Filter","여과 ↔ 환수 펌프",Action.BranchFilter,-21,956,blue);
         Device("Return","환수 ↔ 출구 펌프",Action.BranchReturn,21,956,blue);
-        Device("Terminal","냉각수 공급 확인",Action.BranchExit,0,977,green);
+        Device("Terminal","냉각수 정화실",Action.BranchExit,0,977,green);
         Set(hall,"display",Label(root,floor,"수조",0,7.6f,956,0,6));
         Label(root,floor,"공용 고정쇠 1개 · 부교 1개만 고정",0,7.05f,956,0,6.5f);
         Label(root,floor,"출구 수조",0,7.2f,971,0,4);

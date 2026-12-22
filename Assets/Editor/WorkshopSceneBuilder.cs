@@ -108,6 +108,7 @@ public static class WorkshopSceneBuilder
         LogisticsSceneBuilder.AddRoom(stage, concrete, steel, blue, mint, amber);
         CoolingStationBuilder.Add(stage, concrete, steel, blue, mint, amber, clay);
 
+        PurificationHallBuilder.Add(stage, concrete, steel, blue, mint, amber, clay);
         var sun = new GameObject("Directional Light").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(49, -32, 0);
