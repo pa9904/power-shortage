@@ -10,7 +10,7 @@ internal static class PurificationHallBuilder
         var root = room.transform;
         Set(stage,"purification",room);
         Set(stage,"pureStart",Marker("Purification Start",0,4.04f,986));
-        Set(stage,"coolingFinish",Marker("Cooling Finish",15,4.04f,998));
+
         Transform Group(string key,float x,float y,float z)
         {
             var part = Marker("Pure "+key,x,y,z);
@@ -81,7 +81,7 @@ internal static class PurificationHallBuilder
         Device("Drain","정화수 전량 배수",Action.PureDrain,4.8f,991,amber);
         Device("Route","배관 전환",Action.PureRoute,-2,1019,amber);
         Device("Process","필터 전원",Action.PureProcess,2,1019,blue,"manifold");
-        Device("Terminal","정화실 운전 확인",Action.PureExit,15,999,green);
+        Device("Terminal","냉각탑 송풍실",Action.PureExit,15,999,green);
         Set(room,"goal",Label(root,floor,"목표",0,7.88f,992,0,6));
         Set(room,"front",Label(root,floor,"수량",0,7.22f,992,0,6));
         Set(room,"rear",Label(root,floor,"수량",0,7.78f,1020,0,6));
