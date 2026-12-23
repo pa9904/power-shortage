@@ -38,6 +38,11 @@ public sealed class WorkshopPlayer : MonoBehaviour
         transform.Rotate(0, Input.GetAxisRaw("Mouse X") * 2, 0);
         pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2, -80, 80);
         view.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+        if (stage.Sailing)
+        {
+            stage.SailInput();
+            return;
+        }
         if (stage.Riding) return;
         Vector3 walk = transform.right * Input.GetAxisRaw("Horizontal") + transform.forward * Input.GetAxisRaw("Vertical");
         fallSpeed = controller.isGrounded ? -2 : fallSpeed - 22 * Time.deltaTime;
@@ -75,6 +80,14 @@ public sealed class WorkshopPlayer : MonoBehaviour
         controller.enabled = false;
         var p = transform.position;
         transform.position = new Vector3(p.x, height + .04f, p.z);
+        fallSpeed = 0;
+        controller.enabled = true;
+    }
+
+    internal void RideTo(Vector3 position)
+    {
+        controller.enabled = false;
+        transform.position = position;
         fallSpeed = 0;
         controller.enabled = true;
     }

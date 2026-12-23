@@ -10,7 +10,7 @@ internal static class SteamHallBuilder
         var root = hall.transform;
         Set(stage,"steam",hall);
         Set(stage,"steamStart",Marker("Steam Start",0,4.04f,1080));
-        Set(stage,"coolingFinish",Marker("Cooling Finish",0,4.04f,1147));
+
         Transform Group(string key,float x,float y,float z)
         {
             var t=Marker("Steam "+key,x,y,z);
@@ -107,7 +107,7 @@ internal static class SteamHallBuilder
         Device("Valve","분배 밸브 전환",Action.SteamSelect,-12,8,1106,amber);
         Device("Send","셀 반출",Action.SteamSend,-8,8,1106,green);
         Device("Pickup","반출 셀 회수",Action.SteamPickup,-2,4,1142,blue);
-        Device("Terminal","증기 차단실 출구",Action.SteamExit,0,4,1148.5f,green);
+        Device("Terminal","빙축열실",Action.SteamExit,0,4,1148.5f,green);
         Set(hall,"inlet",Group("Inlet",-6,5.15f,1085.65f));
         Set(hall,"drive",Group("Drive Mount",12,9.15f,1105.65f));
         Set(hall,"origin",Group("Loading",-2,5.15f,1125.65f));
