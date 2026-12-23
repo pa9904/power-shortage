@@ -42,7 +42,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         PurePump, PureFill, PureFilter, PureDrain, PureRoute, PureProcess, PureExit,
         BlowerFeed, BlowerFirst, BlowerSecond, BlowerDuct, BlowerLink, BlowerSend, BlowerReceive, BlowerExit,
         SteamInlet, SteamBridge, SteamExhaust, SteamSelect, SteamSend, SteamPickup, SteamExit,
-        FrostMotor, FrostFirst, FrostSecond, FrostExit
+        FrostMotor, FrostFirst, FrostSecond, FrostExit,
+        ThawPump, ThawExit
     }
 
     [SerializeField] private Action action;

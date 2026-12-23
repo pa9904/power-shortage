@@ -62,6 +62,9 @@ public sealed class WorkshopPlayer : MonoBehaviour
         return cell != null && stage.Take(cell);
     }
 
+    internal WorkshopDevice TargetDevice() =>
+        TryTarget(out var hit) ? hit.collider.GetComponentInParent<WorkshopDevice>() : null;
+
     internal string TargetLabel()
     {
         if (!TryTarget(out var hit))

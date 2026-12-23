@@ -11,7 +11,6 @@ internal static class FrostHallBuilder
         var root = hall.transform;
         Set(stage, "frost", hall);
         Set(stage, "frostStart", Marker("Frost Start", 0, 4.04f, 1155));
-        Set(stage, "coolingFinish", Marker("Cooling Finish", 0, 4.04f, 1215));
 
         Transform Group(string key, Vector3 at)
         {
@@ -106,8 +105,8 @@ internal static class FrostHallBuilder
         Label(root,ice,"운반대 · 탑승 후 셀 연결",0,7.38f,1164,0,5.8f);
         Label(root,ice,"출구 부두",0,8,1206,0,5.8f);
         Set(hall,"shutter",Box("Shutter",0,5.6f,1212,6,3.2f,.24f,blue));
-        Device("Terminal","빙축열실 출구",Action.FrostExit,0,1216,green);
-        Label(root,floor,"빙축열실 출구",0,5.98f,1216,0,3.4f);
+        Device("Terminal","해빙 제어실",Action.FrostExit,0,1216,green);
+        Label(root,floor,"해빙 제어실",0,5.98f,1216,0,3.4f);
         hall.Restore(false);
     }
 }

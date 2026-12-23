@@ -8,7 +8,7 @@ public sealed class WorkshopStage : MonoBehaviour
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
         Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, MagneticDock, CargoPress, DrainHall, FerryHall, LogisticsCore, LogisticsComplete,
-        Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, Steam, Frost, CoolingDemoEnd
+        Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, Steam, Frost, Thaw, CoolingDemoEnd
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -85,6 +85,8 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private SteamHall steam;
     [SerializeField] private Transform steamStart, frostStart;
     [SerializeField] private FrostHall frost;
+    [SerializeField] private ThawHall thaw;
+    [SerializeField] private Transform thawStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
     [SerializeField] private Transform sortingStart;
@@ -125,7 +127,8 @@ public sealed class WorkshopStage : MonoBehaviour
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
             seconds += Time.unscaledDeltaTime;
-            if (checkpoint == Checkpoint.Frost) frost.Tick(Time.unscaledDeltaTime);
+            if (checkpoint == Checkpoint.Thaw) thaw.Tick(Time.unscaledDeltaTime);
+            else if (checkpoint == Checkpoint.Frost) frost.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Steam) steam.Tick(Time.unscaledDeltaTime, player.transform.position.z);
             else if (checkpoint == Checkpoint.Blower) blower.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Purification) purification.Tick(Time.unscaledDeltaTime);
@@ -178,7 +181,8 @@ public sealed class WorkshopStage : MonoBehaviour
         purification.Restore(checkpoint >= Checkpoint.Blower);
         blower.Restore(checkpoint >= Checkpoint.Steam);
         steam.Restore(checkpoint >= Checkpoint.Frost);
-        frost.Restore(checkpoint == Checkpoint.CoolingDemoEnd);
+        frost.Restore(checkpoint >= Checkpoint.Thaw);
+        thaw.Restore(checkpoint == Checkpoint.CoolingDemoEnd);
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -232,6 +236,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.Blower => blowerStart,
             Checkpoint.Steam => steamStart,
             Checkpoint.Frost => frostStart,
+            Checkpoint.Thaw => thawStart,
             Checkpoint.CoolingDemoEnd => coolingFinish,
             _ => workshopStart
         });
@@ -281,6 +286,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.Blower => BlowerHall.Hint,
             Checkpoint.Steam => SteamHall.Hint,
             Checkpoint.Frost => FrostHall.Hint,
+            Checkpoint.Thaw => ThawHall.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -302,6 +308,7 @@ public sealed class WorkshopStage : MonoBehaviour
     }
 
     internal string TargetLabel(WorkshopDevice device) =>
+        checkpoint == Checkpoint.Thaw && device.Command == WorkshopDevice.Action.ThawPump ? thaw.Prompt(device.Tile) :
         checkpoint == Checkpoint.Linked ? linked.Preview(device) : device.Label;
 
     internal bool Use(WorkshopDevice.Action action, int tile = -1)
@@ -528,6 +535,15 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.FrostExit:
                 if (checkpoint != Checkpoint.Frost || !frost.Ready || !HasCell)
                     return Report(false, "냉각기 두 대를 가동하고 셀을 회수하세요.");
+                EnterZone(Checkpoint.Thaw);
+                return Report(true, ThawHall.Hint);
+            case WorkshopDevice.Action.ThawPump:
+                if (checkpoint != Checkpoint.Thaw) return false;
+                var pumpResult = thaw.Use(tile, player, cell, hand);
+                return Report(pumpResult.accepted,pumpResult.message);
+            case WorkshopDevice.Action.ThawExit:
+                if (checkpoint != Checkpoint.Thaw || !thaw.Ready || !HasCell)
+                    return Report(false, "C 회로를 가열하고 셀을 회수하세요.");
                 Save(Checkpoint.CoolingDemoEnd);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -746,7 +762,8 @@ public sealed class WorkshopStage : MonoBehaviour
         Checkpoint.Purification => "냉각수 정화실",
         Checkpoint.Blower => "냉각탑 송풍실",
         Checkpoint.Steam => "증기 차단실",
-        Checkpoint.Frost or Checkpoint.CoolingDemoEnd => "빙축열실",
+        Checkpoint.Frost => "빙축열실",
+        Checkpoint.Thaw or Checkpoint.CoolingDemoEnd => "해빙 제어실",
         _ => "중앙 정비동"
     };
 
@@ -814,7 +831,8 @@ public sealed class WorkshopStage : MonoBehaviour
     internal bool Riding => checkpoint == Checkpoint.BalanceLift && lifts.Moving ||
         checkpoint == Checkpoint.LogisticsCore && core.Riding ||
         checkpoint == Checkpoint.PressureHall && pressure.Riding ||
-        checkpoint == Checkpoint.Blower && blower.Riding;
+        checkpoint == Checkpoint.Blower && blower.Riding ||
+        checkpoint == Checkpoint.Thaw && thaw.Changing;
     internal bool Sailing => checkpoint == Checkpoint.Frost && frost.Sailing;
 
     internal void SailInput()
@@ -850,13 +868,25 @@ public sealed class WorkshopStage : MonoBehaviour
                 return;
             }
 
-            float controlsWidth = Mathf.Max(120, Screen.width - 224);
+            float controlsWidth = Mathf.Max(120, Screen.width - (checkpoint == Checkpoint.Thaw ? 336 : 224));
             var controls = new GUIContent(Sailing ? "WASD 지도 방향으로 출발    E 정차 후 셀 회수    R 초기화    Esc 마우스 잠금 해제" : "WASD 이동    E 상호작용    R 퍼즐 초기화    Esc 마우스 잠금 해제");
             float height = GUI.skin.label.CalcHeight(controls, controlsWidth);
+            if (checkpoint == Checkpoint.Thaw)
+            {
+                var oldColor = GUI.color;
+                GUI.color = new Color(.04f, .1f, .15f, .82f);
+                var message = new GUIContent(feedback);
+                float panelWidth = Mathf.Min(controlsWidth, Mathf.Max(GUI.skin.label.CalcSize(controls).x, GUI.skin.label.CalcSize(message).x));
+                float panelHeight = 10 + Mathf.Max(28, height) + GUI.skin.label.CalcHeight(message, controlsWidth);
+                GUI.DrawTexture(new Rect(10, 10, panelWidth + 12, panelHeight), Texture2D.whiteTexture);
+                GUI.color = oldColor;
+            }
             GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
-            GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), Screen.width - 32, 96), feedback);
+            GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), checkpoint == Checkpoint.Thaw ? controlsWidth : Screen.width - 32, 96), feedback);
             GUI.Box(new Rect(Screen.width - 306, 10, 290, 30), $"{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
-            if (checkpoint == Checkpoint.Frost)
+            if (checkpoint == Checkpoint.Thaw)
+                thaw.DrawHud(player);
+            else if (checkpoint == Checkpoint.Frost)
                 frost.DrawHud();
             else if (checkpoint == Checkpoint.Steam)
                 GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), steam.Status);
@@ -917,7 +947,7 @@ public sealed class WorkshopStage : MonoBehaviour
         }
         else
         {
-            GUILayout.Label(StageNumber == 3 ? "빙축열실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
+            GUILayout.Label(StageNumber == 3 ? "해빙 제어실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
             if (StageNumber >= 2)
                 GUILayout.Label($"1스테이지  {FormatTime(maintenanceSeconds)}");
             if (StageNumber == 3)
