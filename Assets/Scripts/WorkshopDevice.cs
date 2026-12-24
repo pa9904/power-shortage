@@ -43,7 +43,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         BlowerFeed, BlowerFirst, BlowerSecond, BlowerDuct, BlowerLink, BlowerSend, BlowerReceive, BlowerExit,
         SteamInlet, SteamBridge, SteamExhaust, SteamSelect, SteamSend, SteamPickup, SteamExit,
         FrostMotor, FrostFirst, FrostSecond, FrostExit,
-        ThawPump, ThawExit
+        ThawPump, ThawExit,
+        ManifoldSocket, ManifoldLeft, ManifoldRight, ManifoldValve, ManifoldExit
     }
 
     [SerializeField] private Action action;

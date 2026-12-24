@@ -12,7 +12,6 @@ internal static class ThawHallBuilder
         var root = hall.transform;
         Set(stage,"thaw",hall);
         Set(stage,"thawStart",Marker("Thaw Start",-16,4.04f,1222));
-        Set(stage,"coolingFinish",Marker("Cooling Finish",16,8.84f,1270));
         Set(hall,"cold",blue);
         Set(hall,"warm",amber);
         var sockets = new Transform[9];
@@ -158,7 +157,7 @@ internal static class ThawHallBuilder
         }
         Set(hall,"shutter",Box("Shutter",new Vector3(16,10.4f,1266),4,3.2f,.24f,blue));
         Label(root,ice,"9번 출구 · C 가열",16,12.4f,1265.8f,0,4).characterSize=.045f;
-        CreateDevice("Thaw Terminal",16,9.95f,1271,green,steel,Action.ThawExit,"해빙 제어실 출구",8.8f).transform.SetParent(root);
+        CreateDevice("Thaw Terminal",16,9.95f,1271,green,steel,Action.ThawExit,"냉매 순환실",8.8f).transform.SetParent(root);
         GameObject.Find("Thaw Terminal Stand").transform.SetParent(root);
         hall.Restore(false);
     }
