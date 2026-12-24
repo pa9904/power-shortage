@@ -8,7 +8,7 @@ public sealed class WorkshopStage : MonoBehaviour
         Workshop, Cargo, LegacyInspection, Wiring, LegacyWiring, FreightMaintenance,
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
         Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, MagneticDock, CargoPress, DrainHall, FerryHall, LogisticsCore, LogisticsComplete,
-        Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, Steam, Frost, Thaw, Manifold, CoolingDemoEnd
+        Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, Steam, Frost, Thaw, Manifold, Cascade, CoolingDemoEnd
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -88,6 +88,8 @@ public sealed class WorkshopStage : MonoBehaviour
     [SerializeField] private ThawHall thaw;
     [SerializeField] private Transform thawStart, manifoldStart;
     [SerializeField] private ManifoldHall manifold;
+    [SerializeField] private CascadeHall cascade;
+    [SerializeField] private Transform cascadeStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
     [SerializeField] private Transform sortingStart;
@@ -128,7 +130,8 @@ public sealed class WorkshopStage : MonoBehaviour
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
             seconds += Time.unscaledDeltaTime;
-            if (checkpoint == Checkpoint.Manifold) manifold.Tick(Time.unscaledDeltaTime, player);
+            if (checkpoint == Checkpoint.Cascade) cascade.Tick(Time.unscaledDeltaTime);
+            else if (checkpoint == Checkpoint.Manifold) manifold.Tick(Time.unscaledDeltaTime, player);
             else if (checkpoint == Checkpoint.Thaw) thaw.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Frost) frost.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Steam) steam.Tick(Time.unscaledDeltaTime, player.transform.position.z);
@@ -185,7 +188,8 @@ public sealed class WorkshopStage : MonoBehaviour
         steam.Restore(checkpoint >= Checkpoint.Frost);
         frost.Restore(checkpoint >= Checkpoint.Thaw);
         thaw.Restore(checkpoint >= Checkpoint.Manifold);
-        manifold.Restore(checkpoint == Checkpoint.CoolingDemoEnd);
+        manifold.Restore(checkpoint >= Checkpoint.Cascade);
+        cascade.Restore(checkpoint == Checkpoint.CoolingDemoEnd);
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -241,6 +245,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.Frost => frostStart,
             Checkpoint.Thaw => thawStart,
             Checkpoint.Manifold => manifoldStart,
+            Checkpoint.Cascade => cascadeStart,
             Checkpoint.CoolingDemoEnd => coolingFinish,
             _ => workshopStart
         });
@@ -292,6 +297,7 @@ public sealed class WorkshopStage : MonoBehaviour
             Checkpoint.Frost => FrostHall.Hint,
             Checkpoint.Thaw => ThawHall.Hint,
             Checkpoint.Manifold => ManifoldHall.Hint,
+            Checkpoint.Cascade => CascadeHall.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -313,6 +319,7 @@ public sealed class WorkshopStage : MonoBehaviour
     }
 
     internal string TargetLabel(WorkshopDevice device) =>
+        checkpoint == Checkpoint.Cascade ? cascade.Prompt(device) :
         checkpoint == Checkpoint.Manifold ? manifold.Prompt(device) :
         checkpoint == Checkpoint.Thaw && device.Command == WorkshopDevice.Action.ThawPump ? thaw.Prompt(device.Tile) :
         checkpoint == Checkpoint.Linked ? linked.Preview(device) : device.Label;
@@ -562,6 +569,17 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.ManifoldExit:
                 if (checkpoint != Checkpoint.Manifold || !manifold.Ready || !HasCell)
                     return Report(false, "냉매를 순환시키고 셀을 회수하세요.");
+                EnterZone(Checkpoint.Cascade);
+                return Report(true, CascadeHall.Hint);
+            case WorkshopDevice.Action.CascadePump:
+            case WorkshopDevice.Action.CascadeValve:
+            case WorkshopDevice.Action.CascadeReceive:
+                if (checkpoint != Checkpoint.Cascade) return false;
+                var flowResult = cascade.Use(action, tile, player, cell, hand);
+                return Report(flowResult.accepted, flowResult.message);
+            case WorkshopDevice.Action.CascadeExit:
+                if (checkpoint != Checkpoint.Cascade || !cascade.Ready || !HasCell)
+                    return Report(false, "두 냉각기를 가동하고 16번에서 셀을 회수하세요.");
                 Save(Checkpoint.CoolingDemoEnd);
                 WorkshopPlayer.SetCursor(false);
                 return true;
@@ -782,7 +800,8 @@ public sealed class WorkshopStage : MonoBehaviour
         Checkpoint.Steam => "증기 차단실",
         Checkpoint.Frost => "빙축열실",
         Checkpoint.Thaw => "해빙 제어실",
-        Checkpoint.Manifold or Checkpoint.CoolingDemoEnd => "냉매 순환실",
+        Checkpoint.Manifold => "냉매 순환실",
+        Checkpoint.Cascade or Checkpoint.CoolingDemoEnd => "냉각동 중앙 제어실",
         _ => "중앙 정비동"
     };
 
@@ -852,7 +871,8 @@ public sealed class WorkshopStage : MonoBehaviour
         checkpoint == Checkpoint.PressureHall && pressure.Riding ||
         checkpoint == Checkpoint.Blower && blower.Riding ||
         checkpoint == Checkpoint.Thaw && thaw.Changing ||
-        checkpoint == Checkpoint.Manifold && manifold.Moving;
+        checkpoint == Checkpoint.Manifold && manifold.Moving ||
+        checkpoint == Checkpoint.Cascade && cascade.Busy;
     internal bool Sailing => checkpoint == Checkpoint.Frost && frost.Sailing;
 
     internal void SailInput()
@@ -888,8 +908,10 @@ public sealed class WorkshopStage : MonoBehaviour
                 return;
             }
 
-            bool hasMap = checkpoint is Checkpoint.Thaw or Checkpoint.Manifold;
-            float controlsWidth = Mathf.Max(120, Screen.width - (hasMap ? 336 : 224));
+            bool hasMap = checkpoint is Checkpoint.Thaw or Checkpoint.Manifold or Checkpoint.Cascade;
+            var clock = new GUIContent($"{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
+            float clockWidth = Mathf.Max(290, GUI.skin.box.CalcSize(clock).x + 16);
+            float controlsWidth = Mathf.Max(120, Screen.width - clockWidth - 46);
             var controls = new GUIContent(Sailing ? "WASD 지도 방향으로 출발    E 정차 후 셀 회수    R 초기화    Esc 마우스 잠금 해제" : "WASD 이동    E 상호작용    R 퍼즐 초기화    Esc 마우스 잠금 해제");
             float height = GUI.skin.label.CalcHeight(controls, controlsWidth);
             if (hasMap)
@@ -904,8 +926,10 @@ public sealed class WorkshopStage : MonoBehaviour
             }
             GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
             GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), hasMap ? controlsWidth : Screen.width - 32, 96), feedback);
-            GUI.Box(new Rect(Screen.width - 306, 10, 290, 30), $"{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
-            if (checkpoint == Checkpoint.Manifold)
+            GUI.Box(new Rect(Screen.width - clockWidth - 16, 10, clockWidth, 30), clock);
+            if (checkpoint == Checkpoint.Cascade)
+                cascade.DrawHud(player);
+            else if (checkpoint == Checkpoint.Manifold)
                 manifold.DrawHud(player);
             else if (checkpoint == Checkpoint.Thaw)
                 thaw.DrawHud(player);
@@ -970,7 +994,7 @@ public sealed class WorkshopStage : MonoBehaviour
         }
         else
         {
-            GUILayout.Label(StageNumber == 3 ? "냉매 순환실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
+            GUILayout.Label(StageNumber == 3 ? "냉각동 중앙 제어실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
             if (StageNumber >= 2)
                 GUILayout.Label($"1스테이지  {FormatTime(maintenanceSeconds)}");
             if (StageNumber == 3)

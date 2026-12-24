@@ -12,7 +12,6 @@ internal static class ManifoldHallBuilder
         var root = hall.transform;
         Set(stage, "manifold", hall);
         Set(stage, "manifoldStart", Marker("Manifold Start", 0, 4.04f, 1277));
-        Set(stage, "coolingFinish", Marker("Cooling Finish", 0, 6.04f, 1323));
 
         GameObject Box(string id, Vector3 p, float w, float h, float d, Material mat, Transform parent = null, bool solid = true)
         {
@@ -66,7 +65,7 @@ internal static class ManifoldHallBuilder
         }
         Set(hall,"entryGate",Box("Entry rail",new Vector3(0,4.55f,1281.88f),5,1.1f,.18f,amber));
         Set(hall,"exitGate",Box("Shutter",new Vector3(0,7.6f,1318.15f),5,3.2f,.25f,power));
-        Sign("냉매 순환실 출구",new Vector3(0,9.5f,1318),5,root,.062f);
+        Sign("냉각동 중앙 제어실",new Vector3(0,9.5f,1318),5,root,.062f);
         Box("Terminal stand",new Vector3(0,6.5f,1324),.26f,1,.26f,steel);
         Device("출구 단말",new Vector3(0,7.2f,1324),mint,Action.ManifoldExit,0,root);
 
