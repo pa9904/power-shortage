@@ -109,7 +109,7 @@ public sealed class RailControl : MonoBehaviour
     internal void ReadInput()
     {
         if (moving) return;
-        if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Escape)) Leave();
+        if (Input.GetKeyDown(KeyCode.E)) Leave();
         else if (Input.GetKeyDown(KeyCode.T)) ResetTrack();
         else if (Input.GetKeyDown(KeyCode.Z)) Undo();
         else if (Input.GetKeyDown(KeyCode.W)) Drive(Vector2Int.up);
@@ -210,7 +210,7 @@ public sealed class RailControl : MonoBehaviour
         string gates = track == 1 ? (flipped ? "   A 개방 / B 차단" : "   A 차단 / B 개방") : "";
         GUI.Box(new Rect(8, 6, w - 16, 30), $"화차 관제실   {track + 1}호선    다음 정차  {next}    검사 {stamps}/{track + 2}{gates}     {time}");
         GUI.Box(new Rect(8, 38, w - 16, 28), note);
-        GUI.Box(new Rect(8, Screen.height - 40, w - 16, 32), "WASD 발차     Z 한 수 취소     T 현재 선로 초기화     E 관제 종료     R 구역 초기화");
+        GUI.Box(new Rect(8, Screen.height - 40, w - 16, 32), "WASD 발차    Z 한 수 취소    T 선로 초기화    E 관제 종료    R 구역 초기화    Esc 일시정지");
         for (int i = 0; i < n * n; i++)
         {
             char c = Tile(track, i);

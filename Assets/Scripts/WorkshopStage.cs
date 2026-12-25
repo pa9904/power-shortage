@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public sealed class WorkshopStage : MonoBehaviour
+public sealed partial class WorkshopStage : MonoBehaviour
 {
     private enum Checkpoint
     {
@@ -106,8 +106,7 @@ public sealed class WorkshopStage : MonoBehaviour
 
     private Checkpoint checkpoint;
     private Transform destination;
-    private bool atTitle = true;
-    private bool confirmRestart;
+    private Checkpoint? practiceStart;
     private bool farRoute;
     private bool delivered;
     private float flight;
@@ -116,9 +115,10 @@ public sealed class WorkshopStage : MonoBehaviour
     private const string LogisticsTimeKey = "Workshop.LogisticsSeconds";
     private string feedback;
 
-    private int StageNumber => checkpoint >= Checkpoint.Intake ? 3 : checkpoint >= Checkpoint.Logistics ? 2 : 1;
+    private static int StageOf(Checkpoint point) => point >= Checkpoint.Intake ? 3 : point >= Checkpoint.Logistics ? 2 : 1;
+    private int StageNumber => StageOf(checkpoint);
     private CoolingStation Cooling => checkpoint == Checkpoint.Intake ? intake : reservoir;
-    internal bool IsPlaying => !atTitle && checkpoint != Checkpoint.Complete && checkpoint != Checkpoint.LogisticsComplete && checkpoint != Checkpoint.CoolingDemoEnd;
+    internal bool IsPlaying => screen == ScreenMode.Playing;
     private bool HasCell => cell.transform.parent == hand;
 
     private void Start() => WorkshopPlayer.SetCursor(false);
@@ -395,8 +395,6 @@ public sealed class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.AnnexExit:
                 if (checkpoint != Checkpoint.FreightMaintenance || !freightMaintenance.Cleared || !HasCell)
                     return Report(false, "화물대를 출구로 보내고 셀을 회수해 이 단말로 가져오세요.");
-                PlayerPrefs.SetInt(BalanceKey, freightMaintenance.WestMask);
-                maintenanceTesting.SetReference(freightMaintenance.WestMask);
                 EnterZone(Checkpoint.CircuitTesting);
                 return Report(true, "회로 시험실 진입 지점을 저장했습니다.");
             case WorkshopDevice.Action.TestExit:
@@ -413,7 +411,6 @@ public sealed class WorkshopStage : MonoBehaviour
                 if (checkpoint != Checkpoint.ReturnLoop || !loadTesting.ReturnConnected || !HasCell)
                     return Report(false, "복귀 회로를 연결하고 셀을 이 단말로 가져오세요.");
                 Save(Checkpoint.Complete);
-                WorkshopPlayer.SetCursor(false);
                 return true;
             case WorkshopDevice.Action.ReturnSocket:
                 if (checkpoint == Checkpoint.ReturnLoop)
@@ -581,13 +578,11 @@ public sealed class WorkshopStage : MonoBehaviour
                 if (checkpoint != Checkpoint.Cascade || !cascade.Ready || !HasCell)
                     return Report(false, "두 냉각기를 가동하고 16번에서 셀을 회수하세요.");
                 Save(Checkpoint.CoolingDemoEnd);
-                WorkshopPlayer.SetCursor(false);
                 return true;
             case WorkshopDevice.Action.CoreExit:
                 if (checkpoint != Checkpoint.LogisticsCore || !core.Received || !HasCell)
                     return Report(false, "최종 부두 인수 대기");
                 Save(Checkpoint.LogisticsComplete);
-                WorkshopPlayer.SetCursor(false);
                 return true;
             default:
                 if (checkpoint == Checkpoint.Wiring && ((action >= WorkshopDevice.Action.WingSocket && action <= WorkshopDevice.Action.WingCatch)
@@ -764,17 +759,18 @@ public sealed class WorkshopStage : MonoBehaviour
     private void EnterZone(Checkpoint next)
     {
         Save(next);
-        ResetPuzzle();
+        if (IsPlaying) ResetPuzzle();
     }
 
-    private string ZoneName => checkpoint switch
+    private string ZoneName => NameOf(checkpoint);
+    private static string NameOf(Checkpoint point) => point switch
     {
         Checkpoint.Cargo => "화물 검사실",
         Checkpoint.Wiring => "배선 정비실",
         Checkpoint.FreightMaintenance => "화물 정비장",
         Checkpoint.CircuitTesting => "회로 시험실",
         Checkpoint.Isolation => "격리 반출실",
-        Checkpoint.LoadTesting or Checkpoint.ReturnLoop => "최종 부하 검수실",
+        Checkpoint.LoadTesting or Checkpoint.ReturnLoop or Checkpoint.Complete => "최종 부하 검수실",
         Checkpoint.Logistics => "셔틀 검사실",
         Checkpoint.Sorting => "화물 분류장",
         Checkpoint.CrossTransfer => "교차 이송실",
@@ -805,14 +801,45 @@ public sealed class WorkshopStage : MonoBehaviour
         _ => "중앙 정비동"
     };
 
+    private static bool IsStageEnd(Checkpoint point) =>
+        point is Checkpoint.Complete or Checkpoint.LogisticsComplete or Checkpoint.CoolingDemoEnd;
+
+    private static Checkpoint SavedCheckpoint
+    {
+        get
+        {
+            int saved = PlayerPrefs.GetInt(SaveKey);
+            if (saved < 0 || saved > (int)Checkpoint.CoolingDemoEnd) return Checkpoint.Workshop;
+            return (Checkpoint)saved switch
+            {
+                Checkpoint.LegacyInspection => Checkpoint.Wiring,
+                Checkpoint.LegacyWiring => Checkpoint.FreightMaintenance,
+                Checkpoint.LegacyAnnex => Checkpoint.CircuitTesting,
+                Checkpoint.LegacyIsolation => Checkpoint.LoadTesting,
+                Checkpoint.LegacyLoadTesting => Checkpoint.ReturnLoop,
+                var point => point
+            };
+        }
+    }
+
     private void Save(Checkpoint next)
     {
+        if (practiceStart.HasValue)
+        {
+            // ReturnLoop is a checkpoint inside the same room, not an exit.
+            if (next == Checkpoint.ReturnLoop) checkpoint = next;
+            else SetScreen(ScreenMode.PracticeClear);
+            return;
+        }
+        if (next == Checkpoint.CircuitTesting)
+            PlayerPrefs.SetInt(BalanceKey, freightMaintenance.WestMask);
         checkpoint = next;
         PlayerPrefs.SetInt(SaveKey, (int)checkpoint);
         PlayerPrefs.SetFloat(TimeKey, seconds);
         if (StageNumber >= 2) PlayerPrefs.SetFloat(MaintenanceTimeKey, maintenanceSeconds);
         if (StageNumber == 3) PlayerPrefs.SetFloat(LogisticsTimeKey, logisticsSeconds);
         PlayerPrefs.Save();
+        if (IsStageEnd(next)) SetScreen(ScreenMode.StageClear);
     }
 
     private void BeginLogistics()
@@ -821,9 +848,8 @@ public sealed class WorkshopStage : MonoBehaviour
             return;
         maintenanceSeconds = seconds;
         seconds = 0;
-        Save(Checkpoint.Logistics);
-        ResetPuzzle();
-        WorkshopPlayer.SetCursor(true);
+        SetScreen(ScreenMode.Playing);
+        EnterZone(Checkpoint.Logistics);
     }
 
     private void BeginCooling()
@@ -831,8 +857,8 @@ public sealed class WorkshopStage : MonoBehaviour
         if (checkpoint != Checkpoint.LogisticsComplete) return;
         logisticsSeconds = seconds;
         seconds = 0;
+        SetScreen(ScreenMode.Playing);
         EnterZone(Checkpoint.Intake);
-        WorkshopPlayer.SetCursor(true);
     }
 
     private void Begin(bool resume)
@@ -846,24 +872,13 @@ public sealed class WorkshopStage : MonoBehaviour
             PlayerPrefs.DeleteKey(LogisticsTimeKey);
             PlayerPrefs.Save();
         }
-        checkpoint = (Checkpoint)Mathf.Clamp(PlayerPrefs.GetInt(SaveKey), 0, (int)Checkpoint.CoolingDemoEnd);
-        if (checkpoint == Checkpoint.LegacyInspection)
-            checkpoint = Checkpoint.Wiring;
-        if (checkpoint == Checkpoint.LegacyWiring)
-            checkpoint = Checkpoint.FreightMaintenance;
-        if (checkpoint == Checkpoint.LegacyAnnex)
-            checkpoint = Checkpoint.CircuitTesting;
-        if (checkpoint == Checkpoint.LegacyIsolation)
-            checkpoint = Checkpoint.LoadTesting;
-        if (checkpoint == Checkpoint.LegacyLoadTesting)
-            checkpoint = Checkpoint.ReturnLoop;
+        checkpoint = SavedCheckpoint;
         seconds = Mathf.Max(0, PlayerPrefs.GetFloat(TimeKey));
         maintenanceSeconds = Mathf.Max(0, PlayerPrefs.GetFloat(MaintenanceTimeKey));
         logisticsSeconds = Mathf.Max(0, PlayerPrefs.GetFloat(LogisticsTimeKey));
-        atTitle = false;
-        confirmRestart = false;
+        practiceStart = null;
         ResetPuzzle();
-        WorkshopPlayer.SetCursor(IsPlaying);
+        SetScreen(IsStageEnd(checkpoint) ? ScreenMode.StageClear : ScreenMode.Playing);
     }
 
     internal bool Riding => checkpoint == Checkpoint.BalanceLift && lifts.Moving ||
@@ -902,17 +917,18 @@ public sealed class WorkshopStage : MonoBehaviour
         GUI.skin.font = WorkshopSign.KoreanFont;
         if (IsPlaying)
         {
+            string mode = practiceStart.HasValue ? "연습  ·  " : "";
             if (Driving)
             {
-                rail.DrawHud(FormatTime(seconds));
+                rail.DrawHud(mode + FormatTime(seconds));
                 return;
             }
 
             bool hasMap = checkpoint is Checkpoint.Thaw or Checkpoint.Manifold or Checkpoint.Cascade;
-            var clock = new GUIContent($"{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
+            var clock = new GUIContent($"{mode}{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
             float clockWidth = Mathf.Max(290, GUI.skin.box.CalcSize(clock).x + 16);
             float controlsWidth = Mathf.Max(120, Screen.width - clockWidth - 46);
-            var controls = new GUIContent(Sailing ? "WASD 지도 방향으로 출발    E 정차 후 셀 회수    R 초기화    Esc 마우스 잠금 해제" : "WASD 이동    E 상호작용    R 퍼즐 초기화    Esc 마우스 잠금 해제");
+            var controls = new GUIContent(Sailing ? "WASD 지도 방향으로 출발    E 정차 후 셀 회수    R 초기화    Esc 일시정지" : "WASD 이동    E 상호작용    R 퍼즐 초기화    Esc 일시정지");
             float height = GUI.skin.label.CalcHeight(controls, controlsWidth);
             if (hasMap)
             {
@@ -964,50 +980,7 @@ public sealed class WorkshopStage : MonoBehaviour
             return;
         }
 
-        float width = Mathf.Min(480, Screen.width - 24);
-        GUILayout.BeginArea(new Rect((Screen.width - width) / 2, (Screen.height - 180) / 2, width, 180), GUI.skin.box);
-        if (atTitle)
-        {
-            GUILayout.Label("전력 부족");
-            if (confirmRestart)
-            {
-                GUILayout.Label("저장한 진행 상황을 지우고 중앙 정비동부터 다시 시작할까요?");
-                if (GUILayout.Button("처음부터 시작", GUILayout.Height(32)))
-                    Begin(false);
-                if (GUILayout.Button("돌아가기", GUILayout.Height(32)))
-                    confirmRestart = false;
-            }
-            else
-            {
-                GUI.enabled = PlayerPrefs.HasKey(SaveKey);
-                if (GUILayout.Button("이어하기", GUILayout.Height(32)))
-                    Begin(true);
-                GUI.enabled = true;
-                if (GUILayout.Button("새 게임", GUILayout.Height(32)))
-                {
-                    if (PlayerPrefs.HasKey(SaveKey))
-                        confirmRestart = true;
-                    else
-                        Begin(false);
-                }
-            }
-        }
-        else
-        {
-            GUILayout.Label(StageNumber == 3 ? "냉각동 중앙 제어실 완료 · 현재 제작 구간 끝" : StageNumber == 2 ? "물류 구역 완료" : "정비동 완료");
-            if (StageNumber >= 2)
-                GUILayout.Label($"1스테이지  {FormatTime(maintenanceSeconds)}");
-            if (StageNumber == 3)
-                GUILayout.Label($"2스테이지  {FormatTime(logisticsSeconds)}");
-            GUILayout.Label($"{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
-            if (StageNumber == 2 && GUILayout.Button("3스테이지 냉각동 시작", GUILayout.Height(32)))
-                BeginCooling();
-            if (StageNumber == 1 && GUILayout.Button("2스테이지 물류 구역 시작", GUILayout.Height(32)))
-                BeginLogistics();
-            if (GUILayout.Button("제목 화면으로", GUILayout.Height(32)))
-                atTitle = true;
-        }
-        GUILayout.EndArea();
+        DrawMenu();
     }
 
     private static string FormatTime(float elapsed) => TimeSpan.FromSeconds(Math.Floor(elapsed)).ToString(@"hh\:mm\:ss");

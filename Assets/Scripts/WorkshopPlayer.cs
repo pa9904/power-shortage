@@ -13,6 +13,11 @@ public sealed class WorkshopPlayer : MonoBehaviour
 
     private void Update()
     {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            stage.HandleEscape();
+            return;
+        }
         if (!stage.IsPlaying)
             return;
         if (stage.Driving)
@@ -21,8 +26,7 @@ public sealed class WorkshopPlayer : MonoBehaviour
             else stage.DriveInput();
             return;
         }
-        if (Input.GetKeyDown(KeyCode.Escape))
-            SetCursor(false);
+        // Reacquire the cursor if the editor released it.
         if (Cursor.lockState != CursorLockMode.Locked)
         {
             if (Input.GetMouseButtonDown(0))

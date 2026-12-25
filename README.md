@@ -18,14 +18,32 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 | 둘러보기 | 마우스 |
 | 셀 집기·장착·회수, 장치 조작 | `E` |
 | 현재 퍼즐 리셋 | `R` |
-| 화차 관제 중 발차, 한 수 취소, 현재 선로 초기화, 관제 종료 | WASD, Z, T, E 또는 Esc |
-| 마우스 잠금 해제 | `Esc` |
+| 화차 관제 중 발차, 한 수 취소, 현재 선로 초기화, 관제 종료 | `WASD`, `Z`, `T`, `E` |
+| 일시정지·계속하기, 메뉴에서 돌아가기 | `Esc` |
 
-체크포인트마다 진행 상황과 시간을 저장합니다. `R`을 누르면 현재 퍼즐을 처음 상태로 되돌리고 타이머는 이어갑니다. 이전 빌드의 저장도 **이어하기**에서 열 수 있습니다.
+체크포인트마다 진행 상황과 시간을 저장합니다. **이어하기**는 마지막 체크포인트에서 시작합니다. `R`이나 일시정지 메뉴의 **현재 퍼즐 초기화**를 쓰면 퍼즐만 초기화되고 시간은 이어집니다.
+
+`Esc`를 누르거나 다른 창으로 전환하면 이동 중인 화차와 리프트, 잔류 냉각 시간, 플레이 시간이 함께 멈춥니다. 게임 창으로 돌아와 **계속하기**를 누르거나 다시 `Esc`를 누르면 이어집니다.
 
 메뉴와 퍼즐 안내, 시설 표지판은 한국어로 표시됩니다. Windows에서는 시스템에 설치된 맑은 고딕을 사용합니다.
 
-구역을 마치고 출구 단말에서 E를 누르면 셀을 들고 다음 구역으로 이동합니다. 화면 오른쪽 위에서 현재 구역 이름과 스테이지 시간을 확인할 수 있습니다. 이미 마친 구역으로는 돌아갈 수 없습니다.
+구역을 마치고 출구 단말에서 E를 누르면 셀을 들고 다음 구역으로 이동합니다. 화면 오른쪽 위에서 현재 구역 이름과 스테이지 시간을 확인할 수 있습니다. 본편에서는 이전 구역으로 돌아갈 수 없습니다.
+
+### 구역 연습
+
+제목 화면이나 스테이지 완료 화면에서 **구역 연습**을 누르고, 원하는 스테이지에서 이미 마친 방을 고릅니다. 연습 시간은 0초부터 잽니다. 출구를 통과하면 같은 방에 다시 도전하거나 다른 방을 고를 수 있습니다.
+
+연습은 본편의 저장 지점, 시간, 화물 정비장의 중량 배치에 영향을 주지 않습니다. 최종 부하 검수실은 복귀 회로까지 마쳐야 목록에서 열립니다. **새 게임**으로 본편 기록을 지우면 연습 목록도 초기화됩니다.
+
+<details>
+<summary>일시정지와 구역 연습을 점검하는 방법</summary>
+
+- 화차가 달릴 때 `Esc`를 누릅니다. 계속하기를 누르면 같은 관제 시점에서 화차가 남은 거리만 이동해야 합니다. 정차 후 `E`를 누르면 1인칭으로 돌아옵니다.
+- A 리프트가 움직이는 동안 일시정지하고 **현재 퍼즐 초기화**를 누릅니다. 입구에서 셀 하나를 들고 시작하는지 확인합니다.
+- 흡기실에서 팬을 끄고 잔류 냉각 시간을 확인한 뒤 다른 창으로 전환합니다. 20초 후 돌아와도 시간은 그대로여야 합니다.
+- 본편에서 화물 검사실에 도착한 뒤 제목으로 나갑니다. 중앙 정비동을 연습으로 마치고 **이어하기**를 누르면 원래 시간으로 화물 검사실에서 시작해야 합니다.
+
+</details>
 
 ## 1스테이지 · 정비동
 
@@ -114,7 +132,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 - [BalanceBay.cs](Assets/Scripts/BalanceBay.cs)는 각 추가 어느 쪽에 있는지 기록하고 하중에 따라 승강교를 움직입니다. [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs)는 화물대의 위치와 셀 장착 여부에 따라 조정실에 전력을 공급합니다.
 - [CircuitRelay.cs](Assets/Scripts/CircuitRelay.cs)는 균형 조정실의 서쪽 추 조합을 기준으로 두 회선이 맞는지 확인합니다. [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs)는 기준 측정과 동쪽 전원 상태에 따라 중계실 입구를 엽니다.
 - [BypassDeck.cs](Assets/Scripts/BypassDeck.cs)는 격리 반출실 발판의 높이와 상층 잠금, 하층 고정을 관리합니다. [BypassDeckBuilder.cs](Assets/Editor/BypassDeckBuilder.cs)에서 경사로와 발판 위치를 조정할 수 있습니다.
-- 저장, 재개, 리셋은 [WorkshopStage.cs](Assets/Scripts/WorkshopStage.cs)에서 관리합니다. [WorkshopPlayer.cs](Assets/Scripts/WorkshopPlayer.cs)는 이동과 조준을, [WorkshopCell.cs](Assets/Scripts/WorkshopCell.cs)는 하나의 셀을 손과 장치 사이에서 옮기는 일을 맡습니다.
+- 저장, 재개, 리셋은 [WorkshopStage.cs](Assets/Scripts/WorkshopStage.cs)에서 관리합니다. [WorkshopStage.Menu.cs](Assets/Scripts/WorkshopStage.Menu.cs)에 메뉴 전환과 연습 구역 선택을 모았습니다. [WorkshopPlayer.cs](Assets/Scripts/WorkshopPlayer.cs)는 이동과 조준을, [WorkshopCell.cs](Assets/Scripts/WorkshopCell.cs)는 하나의 셀을 손과 장치 사이에서 옮기는 일을 맡습니다.
 - 구역별 장치 동작은 [ServiceWing.cs](Assets/Scripts/ServiceWing.cs), [FreightMaintenance.cs](Assets/Scripts/FreightMaintenance.cs), [MaintenanceTesting.cs](Assets/Scripts/MaintenanceTesting.cs), [LoadTesting.cs](Assets/Scripts/LoadTesting.cs), [LogisticsRail.cs](Assets/Scripts/LogisticsRail.cs)에서 볼 수 있습니다.
 
 [SortingYard.cs](Assets/Scripts/SortingYard.cs)는 셀과 다리의 상태를 관리합니다. [SortingCrane.cs](Assets/Scripts/SortingCrane.cs)는 적재대마다 화물 순서를 기록하고 마지막 화물이 도착하면 분류장에 알립니다.
