@@ -119,6 +119,7 @@ public static class WorkshopSceneBuilder
             Material("Ice", new Color(.68f,.93f,1f)), Material("ChilledWater", new Color(.07f,.29f,.43f)));
         CascadeHallBuilder.Add(stage, concrete, steel, blue, mint, amber,
             Material("Ice", new Color(.68f,.93f,1f)), Material("ChilledWater", new Color(.07f,.29f,.43f)));
+        EmergencyHallBuilder.Add(stage, concrete, steel, blue, mint, amber, Material("Ice", new Color(.68f,.93f,1f)));
         var sun = new GameObject("Directional Light").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(49, -32, 0);

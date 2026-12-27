@@ -7,7 +7,7 @@ public sealed partial class WorkshopStage
     private ScreenMode screen = ScreenMode.Title;
     private float previousSpeed;
     private int roomTab;
-    private static readonly string[] Wings = { "정비동", "물류 구역", "냉각동" };
+    private static readonly string[] Wings = { "정비동", "물류 구역", "냉각동", "발전동" };
 
     // Save IDs also include retired rooms, intermediate saves and result screens.
     private static readonly Checkpoint[][] Rooms =
@@ -20,7 +20,8 @@ public sealed partial class WorkshopStage
             Checkpoint.FerryHall, Checkpoint.LogisticsCore },
         new[] { Checkpoint.Intake, Checkpoint.Reservoir, Checkpoint.HeatExchange, Checkpoint.PressureHall,
             Checkpoint.TurbineHall, Checkpoint.BranchHall, Checkpoint.Purification, Checkpoint.Blower,
-            Checkpoint.Steam, Checkpoint.Frost, Checkpoint.Thaw, Checkpoint.Manifold, Checkpoint.Cascade }
+            Checkpoint.Steam, Checkpoint.Frost, Checkpoint.Thaw, Checkpoint.Manifold, Checkpoint.Cascade },
+        new[] { Checkpoint.Emergency }
     };
 
     private static Checkpoint PracticeLimit => SavedCheckpoint switch
@@ -223,7 +224,7 @@ public sealed partial class WorkshopStage
             case ScreenMode.Title:
                 bool saved = PlayerPrefs.HasKey(SaveKey);
                 var point = SavedCheckpoint;
-                string last = IsStageEnd(point) ? Wings[StageOf(point) - 1] + " 완료" : NameOf(point);
+                string last = point == Checkpoint.GenerationDemoEnd ? "비상 전력실 완료" : IsStageEnd(point) ? Wings[StageOf(point) - 1] + " 완료" : NameOf(point);
                 Header("지하 시설  /  전력 복구", "전력 부족",
                     saved ? $"최근 기록    {StageOf(point)}스테이지  ·  {last}" : "전력 셀 하나로 정전된 시설을 빠져나가세요.");
                 if (ActionButton(0, saved ? "이어하기" : "새 게임", true)) Begin(saved);
@@ -262,14 +263,17 @@ public sealed partial class WorkshopStage
                 Footer("본편의 체크포인트와 시간은 그대로입니다.");
                 break;
             case ScreenMode.StageClear:
-                Header(location, Wings[StageNumber - 1] + " 완료", $"완료 시간     {FormatTime(seconds)}");
+                Header(location, StageNumber == 4 ? "비상 전력실 완료" : Wings[StageNumber - 1] + " 완료", $"완료 시간     {FormatTime(seconds)}");
                 if (StageNumber == 1 && ActionButton(0, "2스테이지 물류 구역 시작", true)) BeginLogistics();
                 else if (StageNumber == 2 && ActionButton(0, "3스테이지 냉각동 시작", true)) BeginCooling();
-                else if (StageNumber == 3)
+                else if (StageNumber == 3 && ActionButton(0, "4스테이지 발전동 시작", true)) BeginGeneration();
+                else if (StageNumber == 4)
                     Label(new Rect(32, 149, 436, 48), "현재 제작한 구간을 모두 마쳤습니다.", 18, Gold);
                 if (ActionButton(1, "구역 연습")) OpenRooms();
                 if (ActionButton(2, "제목 화면으로")) LeaveRoom(ScreenMode.Title);
-                if (StageNumber >= 2)
+                if (StageNumber == 4)
+                    Footer($"정비 {FormatTime(maintenanceSeconds)}   물류 {FormatTime(logisticsSeconds)}   냉각 {FormatTime(coolingSeconds)}");
+                else if (StageNumber >= 2)
                     Footer($"정비동    {FormatTime(maintenanceSeconds)}" +
                         (StageNumber == 3 ? $"        물류 구역    {FormatTime(logisticsSeconds)}" : ""));
                 break;
@@ -287,7 +291,7 @@ public sealed partial class WorkshopStage
             foreach (var room in Rooms[tab])
                 if (room < limit) count++;
             string title = $"{Wings[tab]}    {count} / {Rooms[tab].Length}";
-            if (Button(new Rect(32 + tab * 208, 82, 200, 44), title, tab == roomTab)) roomTab = tab;
+            if (Button(new Rect(32 + tab * 156, 82, 148, 44), title, tab == roomTab)) roomTab = tab;
         }
 
         var list = Rooms[roomTab];

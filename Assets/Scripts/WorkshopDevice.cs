@@ -45,7 +45,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         FrostMotor, FrostFirst, FrostSecond, FrostExit,
         ThawPump, ThawExit,
         ManifoldSocket, ManifoldLeft, ManifoldRight, ManifoldValve, ManifoldExit,
-        CascadePump, CascadeValve, CascadeReceive, CascadeExit
+        CascadePump, CascadeValve, CascadeReceive, CascadeExit,
+        EmergencySocket, Starter, Bypass, PumpFeed, LatchStarter, PrimePump, EmergencyExit
     }
 
     [SerializeField] private Action action;
