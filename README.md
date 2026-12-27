@@ -20,6 +20,7 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 | 현재 퍼즐 리셋 | `R` |
 | 화차 관제 중 발차, 한 수 취소, 현재 선로 초기화, 관제 종료 | `WASD`, `Z`, `T`, `E` |
 | 일시정지·계속하기, 메뉴에서 돌아가기 | `Esc` |
+| 효과음 켜기·끄기 | 제목이나 일시정지 화면의 **효과음** 버튼 |
 
 체크포인트마다 진행 상황과 시간을 저장합니다. **이어하기**는 마지막 체크포인트에서 시작합니다. `R`이나 일시정지 메뉴의 **현재 퍼즐 초기화**를 쓰면 퍼즐만 초기화되고 시간은 이어집니다.
 
@@ -38,6 +39,8 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 <details>
 <summary>일시정지와 구역 연습을 점검하는 방법</summary>
 
+- 중앙 정비동에서 왼쪽 파란 소켓에 셀을 꽂고 회수합니다. 셀을 들면 화면 오른쪽 아래에 작게 보이고 장착하면 원래 크기로 돌아옵니다. 장착음과 회수음도 다릅니다.
+- 화물 검사실에서 셀을 보낸 직후 일시정지합니다. 모터음이 끊기는지 확인하고 **효과음**을 끈 채 다시 시작합니다. 셀이 도착한 뒤에도 소리 설정은 유지되어야 합니다.
 - 화차가 달릴 때 `Esc`를 누릅니다. 계속하기를 누르면 같은 관제 시점에서 화차가 남은 거리만 이동해야 합니다. 정차 후 `E`를 누르면 1인칭으로 돌아옵니다.
 - A 리프트가 움직이는 동안 일시정지하고 **현재 퍼즐 초기화**를 누릅니다. 입구에서 셀 하나를 들고 시작하는지 확인합니다.
 - 흡기실에서 팬을 끄고 잔류 냉각 시간을 확인한 뒤 다른 창으로 전환합니다. 20초 후 돌아와도 시간은 그대로여야 합니다.
@@ -143,4 +146,16 @@ Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만�
 
 [LinkedBridges.cs](Assets/Scripts/LinkedBridges.cs)는 교량 세 줄의 동서 위치를 비트 세 개로 기록합니다. 스위치를 누르면 XOR 연산으로 해당하는 두 비트만 뒤집습니다. 고정 전에 셀을 빼면 다리가 접히지만, 셀을 다시 꽂으면 같은 배치로 펼쳐집니다.
 
-씬은 Unity 기본 도형과 프로젝트에서 만든 머티리얼로 구성했습니다. 저장소를 받은 상태에서 바로 열 수 있습니다.
+## 재질과 효과음
+
+Play를 누르면 [FacilityVisuals.cs](Assets/Scripts/FacilityVisuals.cs)가 기본 도형에 금속 바닥과 콘크리트 벽을 입힙니다. 같은 크기의 무늬가 이어지도록 [셰이더](Assets/Resources/Facility/Surfaces/Facility.shader)에서 각 면의 실제 길이에 맞춰 재질을 반복합니다. 바닥과 벽을 분류할 때 안내 표지판과 화차의 경로 타일은 제외합니다. 표지판에는 조명 방향에 관계없이 글자가 보이도록 밝은 배경을 따로 씁니다. 전력 셀의 외형을 바꿔도 집기 판정은 기존 콜라이더 하나가 맡습니다.
+
+[FacilityAudio.cs](Assets/Scripts/FacilityAudio.cs)는 셀 장착·회수와 조작 결과에 맞춰 소리를 냅니다. 일시정지 중에는 장치음과 모터음이 멈추고 메뉴 버튼 소리만 들립니다. 효과음 설정은 본편 체크포인트와 따로 저장합니다.
+
+| 배포처와 원본 | 게임에 포함한 파일 |
+| --- | --- |
+| Poly Haven [Metal Plate](https://polyhaven.com/a/metal_plate) | 금속 발판과 셔터에 쓰는 1K 색상·노멀 맵 |
+| Poly Haven [Concrete Slab Wall 02](https://polyhaven.com/a/concrete_slab_wall_02) | 벽면에 쓰는 1K 색상·노멀 맵 |
+| Kenney [Sci-fi Sounds 1.0](https://kenney.nl/assets/sci-fi-sounds) | [효과음 7개](Assets/Resources/Facility/Audio) · 셀과 스위치용 금속음 3개, 문 열림, 모터, 입력 거부, 메뉴 클릭 |
+
+세 에셋은 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 배포됩니다. [Poly Haven의 재배포 안내](https://polyhaven.com/license)와 Kenney의 동봉 라이선스를 확인했습니다. 사용한 원본을 저장소에 포함해 별도 설치 없이 실행할 수 있습니다. Unity 내장 Audio 모듈 의존성은 [manifest.json](Packages/manifest.json)에 기록했습니다.

@@ -32,9 +32,15 @@ public sealed partial class WorkshopStage
     private void SetScreen(ScreenMode next)
     {
         if (screen == next) return;
-        if (screen == ScreenMode.Paused) Time.timeScale = previousSpeed;
+        if (screen == ScreenMode.Paused)
+        {
+            Time.timeScale = previousSpeed;
+            if (next == ScreenMode.Playing) sounds?.Resume();
+            else sounds?.StopDevices();
+        }
         if (next == ScreenMode.Paused)
         {
+            sounds?.Pause();
             previousSpeed = Time.timeScale;
             Time.timeScale = 0;
         }
@@ -45,6 +51,7 @@ public sealed partial class WorkshopStage
     private void OnDisable()
     {
         if (screen == ScreenMode.Paused) SetScreen(ScreenMode.Title);
+        sounds?.StopDevices();
     }
 
     private void OnApplicationFocus(bool focused)
@@ -134,7 +141,9 @@ public sealed partial class WorkshopStage
             Label(new Rect(area.x + 63, area.y, area.width - 70, area.height), text, 17, enabled ? Light : Muted);
         }
         else Label(area, text, 17, primary ? Ink : enabled ? Light : Muted, TextAnchor.MiddleCenter);
-        return enabled && GUI.Button(area, GUIContent.none, GUIStyle.none);
+        if (!enabled || !GUI.Button(area, GUIContent.none, GUIStyle.none)) return false;
+        sounds?.Click();
+        return true;
     }
 
     private void DrawBackdrop()
@@ -192,7 +201,10 @@ public sealed partial class WorkshopStage
         Fill(new Rect(420, 40, 48, 48), Slate);
         Fill(new Rect(426, 46, 36, 36), new Color32(78, 159, 202, 255));
         Fill(new Rect(432, 52, 24, 24), Gold);
-        Label(new Rect(32, 24, 380, 24), caption, 15, Mint);
+        if (sounds != null && (screen == ScreenMode.Title || screen == ScreenMode.Paused)
+            && Button(new Rect(292, 18, 112, 32), sounds.Enabled ? "효과음 켬" : "효과음 끔"))
+            sounds.Toggle();
+        Label(new Rect(32, 24, 252, 24), caption, 15, Mint);
         Label(new Rect(30, 51, 440, 48), heading, 32, Light);
         Label(new Rect(32, 103, 440, 28), detail, 16, Muted);
     }

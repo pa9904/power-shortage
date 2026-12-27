@@ -121,7 +121,20 @@ public sealed partial class WorkshopStage : MonoBehaviour
     internal bool IsPlaying => screen == ScreenMode.Playing;
     private bool HasCell => cell.transform.parent == hand;
 
-    private void Start() => WorkshopPlayer.SetCursor(false);
+    private FacilityAudio sounds;
+
+    private void Start()
+    {
+        WorkshopPlayer.SetCursor(false);
+        sounds = new FacilityAudio(gameObject);
+        FacilityVisuals.Install(cell, hand);
+    }
+
+    private void LateUpdate()
+    {
+        if (IsPlaying)
+            sounds.SetMotor(Riding || rail.Moving || frost.Moving || pressure.Moving || destination != null);
+    }
 
     private void Update()
     {
@@ -169,6 +182,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
 
     internal void ResetPuzzle()
     {
+        sounds?.StopDevices();
         wasDriving = false;
         rail.Restore(checkpoint >= Checkpoint.BalanceLift);
         lifts.Restore(checkpoint >= Checkpoint.MagneticDock);
@@ -308,6 +322,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
         if (!IsPlaying || target != cell || cell.transform.parent != null)
             return false;
         cell.Attach(hand);
+        sounds?.Collect();
         if (returnPowered)
         {
             returnPowered = false;
@@ -326,8 +341,20 @@ public sealed partial class WorkshopStage : MonoBehaviour
 
     internal bool Use(WorkshopDevice.Action action, int tile = -1)
     {
-        if (!IsPlaying)
-            return false;
+        if (!IsPlaying) return false;
+        bool held = HasCell;
+        var previous = checkpoint;
+        bool accepted = TryUse(action, tile);
+        if (!accepted) sounds?.Reject();
+        else if (held && !HasCell) sounds?.Insert();
+        else if (!held && HasCell) sounds?.Collect();
+        else if (previous != checkpoint || !IsPlaying) sounds?.OpenDoor();
+        else sounds?.Switch();
+        return accepted;
+    }
+
+    private bool TryUse(WorkshopDevice.Action action, int tile)
+    {
         switch (action)
         {
             case WorkshopDevice.Action.HubFeed:
@@ -904,6 +931,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.D)) direction = Vector2Int.right;
         else return;
         var result = frost.Launch(direction);
+        if (!result.accepted) sounds?.Reject();
         Report(result.accepted, result.message);
     }
 
@@ -924,24 +952,18 @@ public sealed partial class WorkshopStage : MonoBehaviour
                 return;
             }
 
-            bool hasMap = checkpoint is Checkpoint.Thaw or Checkpoint.Manifold or Checkpoint.Cascade;
             var clock = new GUIContent($"{mode}{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
             float clockWidth = Mathf.Max(290, GUI.skin.box.CalcSize(clock).x + 16);
             float controlsWidth = Mathf.Max(120, Screen.width - clockWidth - 46);
             var controls = new GUIContent(Sailing ? "WASD 지도 방향으로 출발    E 정차 후 셀 회수    R 초기화    Esc 일시정지" : "WASD 이동    E 상호작용    R 퍼즐 초기화    Esc 일시정지");
             float height = GUI.skin.label.CalcHeight(controls, controlsWidth);
-            if (hasMap)
-            {
-                var oldColor = GUI.color;
-                GUI.color = new Color(.04f, .1f, .15f, .82f);
-                var message = new GUIContent(feedback);
-                float panelWidth = Mathf.Min(controlsWidth, Mathf.Max(GUI.skin.label.CalcSize(controls).x, GUI.skin.label.CalcSize(message).x));
-                float panelHeight = 10 + Mathf.Max(28, height) + GUI.skin.label.CalcHeight(message, controlsWidth);
-                GUI.DrawTexture(new Rect(10, 10, panelWidth + 12, panelHeight), Texture2D.whiteTexture);
-                GUI.color = oldColor;
-            }
+            var message = new GUIContent(feedback);
+            float panelWidth = Mathf.Min(controlsWidth, Mathf.Max(GUI.skin.label.CalcSize(controls).x, GUI.skin.label.CalcSize(message).x));
+            float panelHeight = 10 + Mathf.Max(28, height) + GUI.skin.label.CalcHeight(message, controlsWidth);
+            Fill(new Rect(10, 10, panelWidth + 12, panelHeight), new Color(.04f, .1f, .15f, .84f));
+            Fill(new Rect(10, 10, 2, panelHeight), practiceStart.HasValue ? Mint : Gold);
             GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
-            GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), hasMap ? controlsWidth : Screen.width - 32, 96), feedback);
+            GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), controlsWidth, 96), message);
             GUI.Box(new Rect(Screen.width - clockWidth - 16, 10, clockWidth, 30), clock);
             if (checkpoint == Checkpoint.Cascade)
                 cascade.DrawHud(player);
