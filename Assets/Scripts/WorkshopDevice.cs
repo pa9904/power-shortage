@@ -46,7 +46,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         ThawPump, ThawExit,
         ManifoldSocket, ManifoldLeft, ManifoldRight, ManifoldValve, ManifoldExit,
         CascadePump, CascadeValve, CascadeReceive, CascadeExit,
-        EmergencySocket, Starter, Bypass, PumpFeed, LatchStarter, PrimePump, EmergencyExit
+        EmergencySocket, Starter, Bypass, PumpFeed, LatchStarter, PrimePump, EmergencyExit,
+        EmergencyLift, IntakeTwo, IntakeThree, ReliefValve, DrainSluice
     }
 
     [SerializeField] private Action action;

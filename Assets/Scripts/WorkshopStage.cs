@@ -147,7 +147,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
             seconds += Time.unscaledDeltaTime;
-            if (checkpoint == Checkpoint.Cascade) cascade.Tick(Time.unscaledDeltaTime);
+            if (checkpoint == Checkpoint.Emergency) emergency.Tick(Time.unscaledDeltaTime, player);
+            else if (checkpoint == Checkpoint.Cascade) cascade.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Manifold) manifold.Tick(Time.unscaledDeltaTime, player);
             else if (checkpoint == Checkpoint.Thaw) thaw.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Frost) frost.Tick(Time.unscaledDeltaTime);
@@ -609,6 +610,11 @@ public sealed partial class WorkshopStage : MonoBehaviour
                 if (checkpoint != Checkpoint.Cascade) return false;
                 var flowResult = cascade.Use(action, tile, player, cell, hand);
                 return Report(flowResult.accepted, flowResult.message);
+            case WorkshopDevice.Action.EmergencyLift:
+            case WorkshopDevice.Action.IntakeTwo:
+            case WorkshopDevice.Action.IntakeThree:
+            case WorkshopDevice.Action.ReliefValve:
+            case WorkshopDevice.Action.DrainSluice:
             case WorkshopDevice.Action.EmergencySocket:
             case WorkshopDevice.Action.Starter:
             case WorkshopDevice.Action.Bypass:
@@ -616,7 +622,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.LatchStarter:
             case WorkshopDevice.Action.PrimePump:
                 if (checkpoint != Checkpoint.Emergency) return false;
-                var power = emergency.Use(action, cell, hand);
+                var power = emergency.Use(action, cell, hand, player);
                 return Report(power.accepted, power.message);
             case WorkshopDevice.Action.EmergencyExit:
                 if (checkpoint != Checkpoint.Emergency || !emergency.Ready || !HasCell)
@@ -943,7 +949,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         SetScreen(IsStageEnd(checkpoint) ? ScreenMode.StageClear : ScreenMode.Playing);
     }
 
-    internal bool Riding => checkpoint == Checkpoint.BalanceLift && lifts.Moving ||
+    internal bool Riding => checkpoint == Checkpoint.Emergency && emergency.Moving ||
+        checkpoint == Checkpoint.BalanceLift && lifts.Moving ||
         checkpoint == Checkpoint.LogisticsCore && core.Riding ||
         checkpoint == Checkpoint.PressureHall && pressure.Riding ||
         checkpoint == Checkpoint.Blower && blower.Riding ||
