@@ -42,12 +42,32 @@ public sealed class FacilityVisuals : MonoBehaviour
             && !name.Contains("Desk", StringComparison.OrdinalIgnoreCase);
     }
 
+    // Power, Control and Cell also mark water, switches and puzzle pieces.
+    // Identify walkable slabs by their slope or role, independently of the room.
+    private static bool IsWalkway(MeshRenderer mesh, Vector3 size, float width)
+    {
+        if (width < .75f) return false;
+        if (size.y > .7f) return mesh.name is "Cargo Hull" or "Ferry Hull" or "Frost Float";
+        float up = Mathf.Abs(mesh.transform.up.y);
+        if (up < .65f) return false;
+        if (up < .999f) return true;
+        string name = mesh.name;
+        return name.Contains("Deck") || name.Contains("Span") || name.Contains("Bridge")
+            || name.EndsWith(" Approach") || name.EndsWith(" Crossing") || name.EndsWith(" Half")
+            || name.EndsWith(" Lift") || name.EndsWith("Lift Bed") || name.EndsWith(" Platform")
+            || name.EndsWith(" Pontoon") || name.EndsWith(" Float") || name.EndsWith(" Carrier")
+            || name.StartsWith("Exchange Plate ") || name is "Floating Walk" or "Buoy Base" or "Turbine Arm" or "East Cargo Pad";
+    }
+
     private void Dress(WorkshopCell cell, Transform hand)
     {
         var floor = Finish("Tread plate", 0, new Color(.79f, .93f, 1f), "metal_plate");
         var wall = Finish("Concrete wall", 1, new Color(.62f, .77f, .87f), "concrete_slab_wall_02");
         var door = Finish("Freight shutter", 2, new Color(.15f, .56f, .83f), "metal_plate");
         var bridge = Finish("Powered catwalk", 0, new Color(.28f, 1.1f, 1.72f), "metal_plate");
+        var mintDeck = Finish("Linked catwalk", 0, new Color(.34f, 1.62f, 1.23f), "metal_plate");
+        var goldDeck = Finish("Cargo platform", 0, new Color(1.95f, 1.32f, .37f), "metal_plate");
+        var darkSteel = Finish("Structural steel", 0, new Color(.60f, .79f, .95f), "metal_plate");
         var gate = Finish("Shutter guard", 2, new Color(1f, .65f, .15f), "metal_plate");
         var hot = Finish("Heat shield", 2, new Color(.89f, .35f, .2f), "metal_plate");
         var steel = Finish("Steel shutter", 2, new Color(.34f, .46f, .55f), "metal_plate");
@@ -63,6 +83,7 @@ public sealed class FacilityVisuals : MonoBehaviour
                 if (source.name == "Concrete" && mesh.name.EndsWith(" Panel", StringComparison.Ordinal)
                     && size.z < .09f && size.x > .9f && size.y >= .26f)
                     mesh.sharedMaterial = sign;
+                else if (mesh.name == "Lift Dock") mesh.sharedMaterial = darkSteel;
                 continue;
             }
             if (mesh.TryGetComponent<WorkshopDevice>(out _) && Mathf.Abs(size.x - .64f) < .01f
@@ -73,7 +94,12 @@ public sealed class FacilityVisuals : MonoBehaviour
                 mesh.sharedMaterial = face;
                 continue;
             }
-            if (!IsStructure(mesh.name)) continue;
+            if (mesh.name is "Annex East Panel" or "Wiring East Panel")
+            {
+                mesh.sharedMaterial = wall;
+                continue;
+            }
+            if (!IsStructure(mesh.name) && mesh.name != "Boarding Rail") continue;
             float shortSide = Mathf.Min(size.x, size.z);
             float longSide = Mathf.Max(size.x, size.z);
             bool shutter = mesh.name.EndsWith(" Gate", StringComparison.Ordinal)
@@ -90,12 +116,24 @@ public sealed class FacilityVisuals : MonoBehaviour
                     _ => source
                 };
             }
-            else if (source.name == "Concrete" && size.y <= .65f && shortSide >= .8f)
+            else if (source.name == "Concrete" && shortSide >= .75f &&
+                (size.y <= .65f || mesh.name.EndsWith(" Deck") || mesh.name is "Arrival" or "Transfer" or "Loading"))
                 mesh.sharedMaterial = floor;
             else if (source.name == "Steel" && size.y >= 2 && longSide >= 2 && shortSide <= .6f)
                 mesh.sharedMaterial = wall;
-            else if (source.name == "Power" && mesh.name is "Hub Deck" or "West Ramp" or "East Ramp" or "Car Deck A" or "Car Deck B")
-                mesh.sharedMaterial = bridge;
+            else if (source.name == "Steel" && longSide >= 1.2f &&
+                ((shortSide <= .6f && size.y >= .65f) || mesh.name.Contains("Pit") || mesh.name.EndsWith(" Floor")
+                || mesh.name.Contains("Header") || mesh.name is "Low Span" or "East Ramp Return"))
+                mesh.sharedMaterial = darkSteel;
+            else if (IsWalkway(mesh, size, shortSide))
+                mesh.sharedMaterial = source.name switch
+                {
+                    "Power" => bridge,
+                    "Control" => mintDeck,
+                    "Cell" => goldDeck,
+                    "Steel" => darkSteel,
+                    _ => source
+                };
         }
 
         DressHub(wall);
