@@ -263,7 +263,11 @@ public sealed partial class WorkshopStage
                 Footer("본편의 체크포인트와 시간은 그대로입니다.");
                 break;
             case ScreenMode.StageClear:
-                Header(location, StageNumber == 4 ? "비상 전력실 완료" : Wings[StageNumber - 1] + " 완료", $"완료 시간     {FormatTime(seconds)}");
+                double total = Math.Floor(maintenanceSeconds) + Math.Floor(logisticsSeconds) + Math.Floor(seconds);
+                if (StageNumber == 4) total += Math.Floor(coolingSeconds);
+                string record = $"완료 시간   {FormatTime(seconds)}";
+                if (StageNumber >= 3) record += $"      총 플레이 시간   {FormatTime(total)}";
+                Header(location, StageNumber == 4 ? "비상 전력실 완료" : Wings[StageNumber - 1] + " 완료", record);
                 if (StageNumber == 1 && ActionButton(0, "2스테이지 물류 구역 시작", true)) BeginLogistics();
                 else if (StageNumber == 2 && ActionButton(0, "3스테이지 냉각동 시작", true)) BeginCooling();
                 else if (StageNumber == 3 && ActionButton(0, "4스테이지 발전동 시작", true)) BeginGeneration();

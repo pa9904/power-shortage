@@ -219,6 +219,8 @@ public sealed class CascadeHall : MonoBehaviour
                 if (phase == 2) return Ready ? "회수 완료" : "셀 회수";
                 if (n != Target) return phase == 0 ? "먼저 4번에 공급" : "4번 펌프 가동 중";
                 return CanSend(route,phase) ? $"{n+1}번으로 셀 호출" : "1·13번 냉각기 연결 필요";
+            case Action.CascadeExit:
+                return Ready ? "냉각동 완료 · 기록 저장" : "16번에서 셀 회수 필요";
             default: return device.Label;
         }
     }
@@ -227,7 +229,7 @@ public sealed class CascadeHall : MonoBehaviour
     {
         if (sending) return $"{Target+1}번으로 셀 이송 중 · {Mathf.CeilToInt((route.Length-1)*Hop-elapsed)}초 남음";
         if (pending != null) return "냉매 경로 변경 중";
-        if (phase == 2) return Ready ? "출구 개방" : "16번 수신기에서 셀 회수";
+        if (phase == 2) return Ready ? "출구 단말에서 E로 냉각동 완료" : "16번 수신기에서 셀 회수";
         if (route.Length == 0) return "1번 파란 펌프에 전력 셀 연결";
         if (CanSend(route,phase)) return $"{Target+1}번 수신기에서 셀 호출";
         int last = route[route.Length-1];

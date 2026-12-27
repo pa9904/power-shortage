@@ -865,6 +865,9 @@ public sealed partial class WorkshopStage : MonoBehaviour
         get
         {
             int saved = PlayerPrefs.GetInt(SaveKey);
+            // Reserve retired IDs so older saves never fall back to stage one.
+            if (saved is 45 or 46 or 47 or 50) return Checkpoint.Emergency;
+            if (saved is >= 51 and <= 55) return Checkpoint.GenerationDemoEnd;
             if (saved < 0 || saved > (int)Checkpoint.GenerationDemoEnd) return Checkpoint.Workshop;
             return (Checkpoint)saved switch
             {
@@ -1049,5 +1052,9 @@ public sealed partial class WorkshopStage : MonoBehaviour
         DrawMenu();
     }
 
-    private static string FormatTime(float elapsed) => TimeSpan.FromSeconds(Math.Floor(elapsed)).ToString(@"hh\:mm\:ss");
+    private static string FormatTime(double elapsed)
+    {
+        var time = TimeSpan.FromSeconds(Math.Floor(elapsed));
+        return $"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
+    }
 }
