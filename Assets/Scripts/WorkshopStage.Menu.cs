@@ -9,6 +9,9 @@ public sealed partial class WorkshopStage
     private int roomTab;
     private static readonly string[] Wings = { "정비동", "물류 구역", "냉각동", "발전동" };
 
+    private static string CompletionTitle(Checkpoint point) =>
+        (point == Checkpoint.TransformerEnd ? NameOf(point) : Wings[StageOf(point) - 1]) + " 완료";
+
     // Save IDs also include retired rooms, intermediate saves and result screens.
     private static readonly Checkpoint[][] Rooms =
     {
@@ -21,7 +24,7 @@ public sealed partial class WorkshopStage
         new[] { Checkpoint.Intake, Checkpoint.Reservoir, Checkpoint.HeatExchange, Checkpoint.PressureHall,
             Checkpoint.TurbineHall, Checkpoint.BranchHall, Checkpoint.Purification, Checkpoint.Blower,
             Checkpoint.Steam, Checkpoint.Frost, Checkpoint.Thaw, Checkpoint.Manifold, Checkpoint.Cascade },
-        new[] { Checkpoint.Emergency }
+        new[] { Checkpoint.Emergency, Checkpoint.Transformer }
     };
 
     private static Checkpoint PracticeLimit => SavedCheckpoint switch
@@ -224,7 +227,7 @@ public sealed partial class WorkshopStage
             case ScreenMode.Title:
                 bool saved = PlayerPrefs.HasKey(SaveKey);
                 var point = SavedCheckpoint;
-                string last = point == Checkpoint.GenerationDemoEnd ? "비상 전력실 완료" : IsStageEnd(point) ? Wings[StageOf(point) - 1] + " 완료" : NameOf(point);
+                string last = IsStageEnd(point) ? CompletionTitle(point) : NameOf(point);
                 Header("지하 시설  /  전력 복구", "전력 부족",
                     saved ? $"최근 기록    {StageOf(point)}스테이지  ·  {last}" : "전력 셀 하나로 정전된 시설을 빠져나가세요.");
                 if (ActionButton(0, saved ? "이어하기" : "새 게임", true)) Begin(saved);
@@ -267,7 +270,7 @@ public sealed partial class WorkshopStage
                 if (StageNumber == 4) total += Math.Floor(coolingSeconds);
                 string record = $"완료 시간   {FormatTime(seconds)}";
                 if (StageNumber >= 3) record += $"      총 플레이 시간   {FormatTime(total)}";
-                Header(location, StageNumber == 4 ? "비상 전력실 완료" : Wings[StageNumber - 1] + " 완료", record);
+                Header(location, CompletionTitle(checkpoint), record);
                 if (StageNumber == 1 && ActionButton(0, "2스테이지 물류 구역 시작", true)) BeginLogistics();
                 else if (StageNumber == 2 && ActionButton(0, "3스테이지 냉각동 시작", true)) BeginCooling();
                 else if (StageNumber == 3 && ActionButton(0, "4스테이지 발전동 시작", true)) BeginGeneration();

@@ -9,7 +9,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         LegacyAnnex, CircuitTesting, Isolation, LegacyIsolation, LoadTesting, LegacyLoadTesting, ReturnLoop, Complete,
         Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, MagneticDock, CargoPress, DrainHall, FerryHall, LogisticsCore, LogisticsComplete,
         Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, Steam, Frost, Thaw, Manifold, Cascade, CoolingDemoEnd,
-        Emergency, GenerationDemoEnd
+        Emergency, GenerationDemoEnd,
+        Transformer = 56, TransformerEnd = 57
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -92,6 +93,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
     [SerializeField] private CascadeHall cascade;
     [SerializeField] private EmergencyHall emergency;
     [SerializeField] private Transform emergencyStart;
+    [SerializeField] private TransformerHall transformer;
+    [SerializeField] private Transform transformerStart;
     [SerializeField] private Transform cascadeStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
@@ -147,7 +150,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
             seconds += Time.unscaledDeltaTime;
-            if (checkpoint == Checkpoint.Emergency) emergency.Tick(Time.unscaledDeltaTime, player);
+            if (checkpoint == Checkpoint.Transformer) transformer.Tick(Time.unscaledDeltaTime, player);
+            else if (checkpoint == Checkpoint.Emergency) emergency.Tick(Time.unscaledDeltaTime, player);
             else if (checkpoint == Checkpoint.Cascade) cascade.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Manifold) manifold.Tick(Time.unscaledDeltaTime, player);
             else if (checkpoint == Checkpoint.Thaw) thaw.Tick(Time.unscaledDeltaTime);
@@ -209,7 +213,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         thaw.Restore(checkpoint >= Checkpoint.Manifold);
         manifold.Restore(checkpoint >= Checkpoint.Cascade);
         cascade.Restore(checkpoint >= Checkpoint.CoolingDemoEnd);
-        emergency.Restore(checkpoint == Checkpoint.GenerationDemoEnd);
+        emergency.Restore(checkpoint >= Checkpoint.Transformer);
+        transformer.Restore(checkpoint == Checkpoint.TransformerEnd);
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -266,7 +271,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
             Checkpoint.Thaw => thawStart,
             Checkpoint.Manifold => manifoldStart,
             Checkpoint.Cascade => cascadeStart,
-            Checkpoint.Emergency or Checkpoint.GenerationDemoEnd => emergencyStart,
+            Checkpoint.Emergency => emergencyStart,
+            Checkpoint.Transformer or Checkpoint.TransformerEnd => transformerStart,
             Checkpoint.CoolingDemoEnd => coolingFinish,
             _ => workshopStart
         });
@@ -320,6 +326,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             Checkpoint.Manifold => ManifoldHall.Hint,
             Checkpoint.Cascade => CascadeHall.Hint,
             Checkpoint.Emergency => EmergencyHall.Hint,
+            Checkpoint.Transformer => TransformerHall.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -342,6 +349,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
     }
 
     internal string TargetLabel(WorkshopDevice device) =>
+        checkpoint == Checkpoint.Transformer ? transformer.Prompt(device) :
         checkpoint == Checkpoint.Emergency ? emergency.Prompt(device) :
         checkpoint == Checkpoint.Cascade ? cascade.Prompt(device) :
         checkpoint == Checkpoint.Manifold ? manifold.Prompt(device) :
@@ -627,7 +635,21 @@ public sealed partial class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.EmergencyExit:
                 if (checkpoint != Checkpoint.Emergency || !emergency.Ready || !HasCell)
                     return Report(false, "비상 전원을 복구한 뒤 셀을 회수하세요.");
-                Save(Checkpoint.GenerationDemoEnd);
+                EnterZone(Checkpoint.Transformer);
+                return true;
+            case WorkshopDevice.Action.TransformerFeed:
+            case WorkshopDevice.Action.TransformerSend:
+            case WorkshopDevice.Action.TransformerRecall:
+            case WorkshopDevice.Action.TransformerLift:
+            case WorkshopDevice.Action.TransformerClamp:
+            case WorkshopDevice.Action.TransformerRoute:
+                if (checkpoint != Checkpoint.Transformer) return false;
+                var transfer = transformer.Use(action, tile, cell, hand, player);
+                return Report(transfer.accepted, transfer.message);
+            case WorkshopDevice.Action.TransformerExit:
+                if (checkpoint != Checkpoint.Transformer || !transformer.Ready || !HasCell)
+                    return Report(false, "변압기 정비를 마치고 셀을 회수하세요.");
+                Save(Checkpoint.TransformerEnd);
                 return true;
             case WorkshopDevice.Action.CascadeExit:
                 if (checkpoint != Checkpoint.Cascade || !cascade.Ready || !HasCell)
@@ -852,13 +874,14 @@ public sealed partial class WorkshopStage : MonoBehaviour
         Checkpoint.Frost => "빙축열실",
         Checkpoint.Thaw => "해빙 제어실",
         Checkpoint.Manifold => "냉매 순환실",
-        Checkpoint.Emergency or Checkpoint.GenerationDemoEnd => "비상 전력실",
+        Checkpoint.Emergency => "비상 전력실",
+        Checkpoint.Transformer or Checkpoint.TransformerEnd => "변압기 정비실",
         Checkpoint.Cascade or Checkpoint.CoolingDemoEnd => "냉각동 중앙 제어실",
         _ => "중앙 정비동"
     };
 
     private static bool IsStageEnd(Checkpoint point) =>
-        point is Checkpoint.Complete or Checkpoint.LogisticsComplete or Checkpoint.CoolingDemoEnd or Checkpoint.GenerationDemoEnd;
+        point is Checkpoint.Complete or Checkpoint.LogisticsComplete or Checkpoint.CoolingDemoEnd or Checkpoint.TransformerEnd;
 
     private static Checkpoint SavedCheckpoint
     {
@@ -867,8 +890,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
             int saved = PlayerPrefs.GetInt(SaveKey);
             // Reserve retired IDs so older saves never fall back to stage one.
             if (saved is 45 or 46 or 47 or 50) return Checkpoint.Emergency;
-            if (saved is >= 51 and <= 55) return Checkpoint.GenerationDemoEnd;
-            if (saved < 0 || saved > (int)Checkpoint.GenerationDemoEnd) return Checkpoint.Workshop;
+            if (saved == (int)Checkpoint.GenerationDemoEnd || saved is >= 51 and <= 55) return Checkpoint.Transformer;
+            if (saved < 0 || saved is 48 or 49 || saved > (int)Checkpoint.TransformerEnd) return Checkpoint.Workshop;
             return (Checkpoint)saved switch
             {
                 Checkpoint.LegacyInspection => Checkpoint.Wiring,
@@ -952,7 +975,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         SetScreen(IsStageEnd(checkpoint) ? ScreenMode.StageClear : ScreenMode.Playing);
     }
 
-    internal bool Riding => checkpoint == Checkpoint.Emergency && emergency.Moving ||
+    internal bool Riding => checkpoint == Checkpoint.Transformer && transformer.Moving ||
+        checkpoint == Checkpoint.Emergency && emergency.Moving ||
         checkpoint == Checkpoint.BalanceLift && lifts.Moving ||
         checkpoint == Checkpoint.LogisticsCore && core.Riding ||
         checkpoint == Checkpoint.PressureHall && pressure.Riding ||
@@ -1010,7 +1034,9 @@ public sealed partial class WorkshopStage : MonoBehaviour
             GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
             GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), controlsWidth, 96), message);
             GUI.Box(new Rect(Screen.width - clockWidth - 16, 10, clockWidth, 30), clock);
-            if (checkpoint == Checkpoint.Emergency)
+            if (checkpoint == Checkpoint.Transformer)
+                transformer.DrawHud();
+            else if (checkpoint == Checkpoint.Emergency)
                 emergency.DrawHud();
             else if (checkpoint == Checkpoint.Cascade)
                 cascade.DrawHud(player);
