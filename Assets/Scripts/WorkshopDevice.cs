@@ -48,7 +48,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         CascadePump, CascadeValve, CascadeReceive, CascadeExit,
         EmergencySocket, Starter, Bypass, PumpFeed, LatchStarter, PrimePump, EmergencyExit,
         EmergencyLift, IntakeTwo, IntakeThree, ReliefValve, DrainSluice,
-        TransformerFeed, TransformerSend, TransformerRecall, TransformerLift, TransformerClamp, TransformerRoute, TransformerExit
+        TransformerFeed, TransformerSend, TransformerRecall, TransformerLift, TransformerClamp, TransformerRoute, TransformerExit,
+        BreakerCar, BreakerWall, BreakerExit
     }
 
     [SerializeField] private Action action;
