@@ -50,7 +50,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         EmergencyLift, IntakeTwo, IntakeThree, ReliefValve, DrainSluice,
         TransformerFeed, TransformerSend, TransformerRecall, TransformerLift, TransformerClamp, TransformerRoute, TransformerExit,
         BreakerCar, BreakerWall, BreakerExit,
-        CableSocket, CableFeed, CableGuide, CableExit
+        CableSocket, CableFeed, CableGuide, CableExit,
+        OpticalSocket, OpticalWinch, OpticalExit
     }
 
     [SerializeField] private Action action;
