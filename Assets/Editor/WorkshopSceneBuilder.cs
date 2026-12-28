@@ -122,6 +122,7 @@ public static class WorkshopSceneBuilder
         EmergencyHallBuilder.Add(stage, concrete, steel, blue, mint, amber, Material("ChilledWater", new Color(.07f,.29f,.43f)));
         TransformerHallBuilder.Add(stage, concrete, steel, blue, mint, amber);
         MainBreakerBuilder.Add(stage, concrete, steel, blue, mint, amber);
+        StarterCableBuilder.Add(stage, concrete, steel, blue, mint, amber);
         var sun = new GameObject("Directional Light").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(49, -32, 0);
