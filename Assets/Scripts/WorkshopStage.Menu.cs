@@ -10,7 +10,7 @@ public sealed partial class WorkshopStage
     private static readonly string[] Wings = { "정비동", "물류 구역", "냉각동", "발전동" };
 
     private static string CompletionTitle(Checkpoint point) =>
-        (point == Checkpoint.TransmissionEnd ? NameOf(point) : Wings[StageOf(point) - 1]) + " 완료";
+        (point == Checkpoint.DualFeedEnd ? NameOf(point) : Wings[StageOf(point) - 1]) + " 완료";
 
     // Save IDs also include retired rooms, intermediate saves and result screens.
     private static readonly Checkpoint[][] Rooms =
@@ -24,7 +24,7 @@ public sealed partial class WorkshopStage
         new[] { Checkpoint.Intake, Checkpoint.Reservoir, Checkpoint.HeatExchange, Checkpoint.PressureHall,
             Checkpoint.TurbineHall, Checkpoint.BranchHall, Checkpoint.Purification, Checkpoint.Blower,
             Checkpoint.Steam, Checkpoint.Frost, Checkpoint.Thaw, Checkpoint.Manifold, Checkpoint.Cascade },
-        new[] { Checkpoint.Emergency, Checkpoint.Transformer, Checkpoint.MainBreaker, Checkpoint.Cable, Checkpoint.Optical, Checkpoint.Transmission }
+        new[] { Checkpoint.Emergency, Checkpoint.Transformer, Checkpoint.MainBreaker, Checkpoint.Cable, Checkpoint.Optical, Checkpoint.Transmission, Checkpoint.DualFeed }
     };
 
     private static Checkpoint PracticeLimit => SavedCheckpoint switch

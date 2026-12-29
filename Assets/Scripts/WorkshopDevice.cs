@@ -52,7 +52,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         BreakerCar, BreakerWall, BreakerExit,
         CableSocket, CableFeed, CableGuide, CableExit,
         OpticalSocket, OpticalWinch, OpticalExit,
-        TransmissionPort, TransmissionRoll, TransmissionLift, TransmissionExit
+        TransmissionPort, TransmissionRoll, TransmissionLift, TransmissionExit,
+        FeedPort, FeedRail, FeedLever, FeedExit
     }
 
     [SerializeField] private Action action;
