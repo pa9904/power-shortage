@@ -51,7 +51,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         TransformerFeed, TransformerSend, TransformerRecall, TransformerLift, TransformerClamp, TransformerRoute, TransformerExit,
         BreakerCar, BreakerWall, BreakerExit,
         CableSocket, CableFeed, CableGuide, CableExit,
-        OpticalSocket, OpticalWinch, OpticalExit
+        OpticalSocket, OpticalWinch, OpticalExit,
+        TransmissionPort, TransmissionRoll, TransmissionLift, TransmissionExit
     }
 
     [SerializeField] private Action action;

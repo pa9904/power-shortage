@@ -10,7 +10,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         Logistics, Sorting, CrossTransfer, Shipping, Linked, TransferYard, Canal, RailControl, BalanceLift, MagneticDock, CargoPress, DrainHall, FerryHall, LogisticsCore, LogisticsComplete,
         Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, Steam, Frost, Thaw, Manifold, Cascade, CoolingDemoEnd,
         Emergency, GenerationDemoEnd,
-        Transformer = 56, TransformerEnd = 57, MainBreaker = 58, MainBreakerEnd = 59, Cable = 60, CableEnd = 61, Optical = 62, OpticalEnd = 63
+        Transformer = 56, TransformerEnd = 57, MainBreaker = 58, MainBreakerEnd = 59, Cable = 60, CableEnd = 61, Optical = 62, OpticalEnd = 63,
+        Transmission = 64, TransmissionEnd = 65
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -101,6 +102,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
     [SerializeField] private Transform cableStart;
     [SerializeField] private OpticalHall optics;
     [SerializeField] private Transform opticalStart;
+    [SerializeField] private TransmissionHall transmission;
+    [SerializeField] private Transform transmissionStart;
     [SerializeField] private Transform cascadeStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
@@ -156,8 +159,9 @@ public sealed partial class WorkshopStage : MonoBehaviour
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
             seconds += Time.unscaledDeltaTime;
-            if (checkpoint == Checkpoint.Optical) optics.Tick(Time.unscaledDeltaTime);
-            if (checkpoint == Checkpoint.Cable) cable.Tick(Time.unscaledDeltaTime);
+            if (checkpoint == Checkpoint.Transmission) transmission.Tick(Time.unscaledDeltaTime, player, sounds);
+            else if (checkpoint == Checkpoint.Optical) optics.Tick(Time.unscaledDeltaTime);
+            else if (checkpoint == Checkpoint.Cable) cable.Tick(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.MainBreaker) breaker.Tick(Time.unscaledDeltaTime, player);
             else if (checkpoint == Checkpoint.Transformer) transformer.Tick(Time.unscaledDeltaTime, player);
             else if (checkpoint == Checkpoint.Emergency) emergency.Tick(Time.unscaledDeltaTime, player);
@@ -227,6 +231,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
         breaker.Restore();
         cable.Restore();
         optics.Restore();
+        transmission.Restore();
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -288,6 +293,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             Checkpoint.MainBreaker or Checkpoint.MainBreakerEnd => breakerStart,
             Checkpoint.Cable or Checkpoint.CableEnd => cableStart,
             Checkpoint.Optical or Checkpoint.OpticalEnd => opticalStart,
+            Checkpoint.Transmission or Checkpoint.TransmissionEnd => transmissionStart,
             Checkpoint.CoolingDemoEnd => coolingFinish,
             _ => workshopStart
         });
@@ -345,6 +351,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             Checkpoint.MainBreaker => MainBreakerHall.Hint,
             Checkpoint.Cable => StarterCableHall.Hint,
             Checkpoint.Optical => "전력 셀을 들고 상층 출구로 이동하세요.",
+            Checkpoint.Transmission => TransmissionHall.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -367,6 +374,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
     }
 
     internal string TargetLabel(WorkshopDevice device) =>
+        checkpoint == Checkpoint.Transmission ? transmission.Prompt(device) :
         checkpoint == Checkpoint.Optical ? optics.Prompt(device) :
         checkpoint == Checkpoint.Cable ? cable.Prompt(device) :
         checkpoint == Checkpoint.MainBreaker ? breaker.Prompt(device, player) :
@@ -701,7 +709,18 @@ public sealed partial class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.OpticalExit:
                 if (checkpoint != Checkpoint.Optical || !optics.Ready || !HasCell)
                     return Report(false, "출구 신호를 복구하고 셀을 회수하세요.");
-                Save(Checkpoint.OpticalEnd);
+                EnterZone(Checkpoint.Transmission);
+                return true;
+            case WorkshopDevice.Action.TransmissionPort:
+            case WorkshopDevice.Action.TransmissionRoll:
+            case WorkshopDevice.Action.TransmissionLift:
+                if (checkpoint != Checkpoint.Transmission) return false;
+                var contact = transmission.Use(action, tile, player, cell, hand);
+                return Report(contact.accepted, contact.message);
+            case WorkshopDevice.Action.TransmissionExit:
+                if (checkpoint != Checkpoint.Transmission || !transmission.Ready || !HasCell)
+                    return Report(false, "회수창에서 전력 셀을 챙기세요.");
+                Save(Checkpoint.TransmissionEnd);
                 return true;
             case WorkshopDevice.Action.CascadeExit:
                 if (checkpoint != Checkpoint.Cascade || !cascade.Ready || !HasCell)
@@ -931,12 +950,13 @@ public sealed partial class WorkshopStage : MonoBehaviour
         Checkpoint.MainBreaker or Checkpoint.MainBreakerEnd => "주 차단기실",
         Checkpoint.Cable or Checkpoint.CableEnd => "기동 케이블실",
         Checkpoint.Optical or Checkpoint.OpticalEnd => "발전기 광축 검사실",
+        Checkpoint.Transmission or Checkpoint.TransmissionEnd => "송전 접속실",
         Checkpoint.Cascade or Checkpoint.CoolingDemoEnd => "냉각동 중앙 제어실",
         _ => "중앙 정비동"
     };
 
     private static bool IsStageEnd(Checkpoint point) =>
-        point is Checkpoint.Complete or Checkpoint.LogisticsComplete or Checkpoint.CoolingDemoEnd or Checkpoint.OpticalEnd;
+        point is Checkpoint.Complete or Checkpoint.LogisticsComplete or Checkpoint.CoolingDemoEnd or Checkpoint.TransmissionEnd;
 
     private static Checkpoint SavedCheckpoint
     {
@@ -949,7 +969,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
             if (saved == (int)Checkpoint.TransformerEnd) return Checkpoint.MainBreaker;
             if (saved == (int)Checkpoint.MainBreakerEnd) return Checkpoint.Cable;
             if (saved == (int)Checkpoint.CableEnd) return Checkpoint.Optical;
-            if (saved < 0 || saved is 48 or 49 || saved > (int)Checkpoint.OpticalEnd) return Checkpoint.Workshop;
+            if (saved == (int)Checkpoint.OpticalEnd) return Checkpoint.Transmission;
+            if (saved < 0 || saved is 48 or 49 || saved > (int)Checkpoint.TransmissionEnd) return Checkpoint.Workshop;
             return (Checkpoint)saved switch
             {
                 Checkpoint.LegacyInspection => Checkpoint.Wiring,
@@ -1033,7 +1054,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         SetScreen(IsStageEnd(checkpoint) ? ScreenMode.StageClear : ScreenMode.Playing);
     }
 
-    internal bool Riding => checkpoint == Checkpoint.Optical && optics.Moving ||
+    internal bool Riding => checkpoint == Checkpoint.Transmission && transmission.Moving ||
+        checkpoint == Checkpoint.Optical && optics.Moving ||
         checkpoint == Checkpoint.Cable && cable.Moving ||
         checkpoint == Checkpoint.MainBreaker && breaker.Moving ||
         checkpoint == Checkpoint.Transformer && transformer.Moving ||
@@ -1095,9 +1117,11 @@ public sealed partial class WorkshopStage : MonoBehaviour
             GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
             GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), controlsWidth, 96), message);
             GUI.Box(new Rect(Screen.width - clockWidth - 16, 10, clockWidth, 30), clock);
-            if (checkpoint == Checkpoint.Optical)
+            if (checkpoint == Checkpoint.Transmission)
+                transmission.DrawHud(player.TargetDevice());
+            else if (checkpoint == Checkpoint.Optical)
                 GUI.Box(new Rect(Screen.width - 316, 44, 300, 54), optics.Status);
-            if (checkpoint == Checkpoint.Cable)
+            else if (checkpoint == Checkpoint.Cable)
                 GUI.Box(new Rect(Screen.width - 316, 44, 300, 54), cable.Status);
             else if (checkpoint == Checkpoint.Transformer)
                 transformer.DrawHud();
@@ -1135,7 +1159,9 @@ public sealed partial class WorkshopStage : MonoBehaviour
                 GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 11, 24, 24), "+");
                 string target = Sailing ? null : player.TargetLabel();
                 if (target != null)
-                    GUI.Box(new Rect((Screen.width - 280) / 2f, Screen.height / 2f + 19, 280, 30), "E   " + target);
+                    GUI.Box(new Rect((Screen.width - 280) / 2f,
+                        checkpoint == Checkpoint.Transmission ? Screen.height - 58 : Screen.height / 2f + 19,
+                        280, 30), "E   " + target);
             }
             return;
         }
