@@ -10,7 +10,7 @@ public sealed partial class WorkshopStage
     private static readonly string[] Wings = { "정비동", "물류 구역", "냉각동", "발전동" };
 
     private static string CompletionTitle(Checkpoint point) =>
-        (point == Checkpoint.InductionEnd ? NameOf(point) : Wings[StageOf(point) - 1]) + " 완료";
+        point == Checkpoint.Surface ? "시설 전력 복구 · 지상 탈출" : Wings[StageOf(point) - 1] + " 완료";
 
     // Save IDs also include retired rooms, intermediate saves and result screens.
     private static readonly Checkpoint[][] Rooms =
@@ -24,7 +24,7 @@ public sealed partial class WorkshopStage
         new[] { Checkpoint.Intake, Checkpoint.Reservoir, Checkpoint.HeatExchange, Checkpoint.PressureHall,
             Checkpoint.TurbineHall, Checkpoint.BranchHall, Checkpoint.Purification, Checkpoint.Blower,
             Checkpoint.Steam, Checkpoint.Frost, Checkpoint.Thaw, Checkpoint.Manifold, Checkpoint.Cascade },
-        new[] { Checkpoint.Emergency, Checkpoint.Transformer, Checkpoint.MainBreaker, Checkpoint.Cable, Checkpoint.Optical, Checkpoint.Transmission, Checkpoint.DualFeed, Checkpoint.Rotor, Checkpoint.Induction }
+        new[] { Checkpoint.Emergency, Checkpoint.Transformer, Checkpoint.MainBreaker, Checkpoint.Cable, Checkpoint.Optical, Checkpoint.Transmission, Checkpoint.DualFeed, Checkpoint.Rotor, Checkpoint.Induction, Checkpoint.Generator }
     };
 
     private static Checkpoint PracticeLimit => SavedCheckpoint switch
@@ -275,7 +275,7 @@ public sealed partial class WorkshopStage
                 else if (StageNumber == 2 && ActionButton(0, "3스테이지 냉각동 시작", true)) BeginCooling();
                 else if (StageNumber == 3 && ActionButton(0, "4스테이지 발전동 시작", true)) BeginGeneration();
                 else if (StageNumber == 4)
-                    Label(new Rect(32, 149, 436, 48), "현재 제작한 구간을 모두 마쳤습니다.", 18, Gold);
+                    Label(new Rect(32, 149, 436, 48), "발전동 송전 정상   ·   지상 도착", 18, Gold);
                 if (ActionButton(1, "구역 연습")) OpenRooms();
                 if (ActionButton(2, "제목 화면으로")) LeaveRoom(ScreenMode.Title);
                 if (StageNumber == 4)

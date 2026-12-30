@@ -55,7 +55,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         TransmissionPort, TransmissionRoll, TransmissionLift, TransmissionExit,
         FeedPort, FeedRail, FeedLever, FeedExit,
         RotorPort, RotorTurn, RotorLift, RotorExit,
-        InductionSend, InductionTake, InductionExit
+        InductionSend, InductionTake, InductionExit,
+        GeneratorDock, GeneratorRoute, GeneratorStart, GeneratorLift, Surface
     }
 
     [SerializeField] private Action action;
