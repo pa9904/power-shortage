@@ -220,6 +220,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
 
         MountEmergencyLabels(housing, darkSteel);
         DressHub(wall, roof);
+        DressDispatchConsoles(housing, sign);
         InstallHardware(housing);
         // Leave the surface lift shaft clear as the cabin rises above the facility.
         Detail("Emergency roof", transform, new Vector3(0,11,1426.5f), new Vector3(38,.2f,43), roof);
@@ -317,7 +318,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
         return casing;
     }
 
-    private void Detail(string label, Transform parent, Vector3 pos, Vector3 dimensions, Material finish)
+    private Transform Detail(string label, Transform parent, Vector3 pos, Vector3 dimensions, Material finish)
     {
         var part = new GameObject(label).transform;
         part.SetParent(parent, false);
@@ -325,6 +326,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
         part.localScale = dimensions;
         part.gameObject.AddComponent<MeshFilter>().sharedMesh = cube;
         part.gameObject.AddComponent<MeshRenderer>().sharedMaterial = finish;
+        return part;
     }
 
     private void OnDestroy()
