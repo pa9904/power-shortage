@@ -11,7 +11,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
         Intake, Reservoir, HeatExchange, PressureHall, TurbineHall, BranchHall, Purification, Blower, Steam, Frost, Thaw, Manifold, Cascade, CoolingDemoEnd,
         Emergency, GenerationDemoEnd,
         Transformer = 56, TransformerEnd = 57, MainBreaker = 58, MainBreakerEnd = 59, Cable = 60, CableEnd = 61, Optical = 62, OpticalEnd = 63,
-        Transmission = 64, TransmissionEnd = 65, DualFeed = 66, DualFeedEnd = 67, Rotor = 68, RotorEnd = 69
+        Transmission = 64, TransmissionEnd = 65, DualFeed = 66, DualFeedEnd = 67, Rotor = 68, RotorEnd = 69, Induction = 70, InductionEnd = 71
     }
     private const string SaveKey = "Workshop.Checkpoint";
     private const string BalanceKey = "Workshop.WestWeights";
@@ -108,6 +108,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
     [SerializeField] private Transform dualFeedStart;
     [SerializeField] private RotorHall rotor;
     [SerializeField] private Transform rotorStart;
+    [SerializeField] private InductionHall induction;
+    [SerializeField] private Transform inductionStart;
     [SerializeField] private Transform cascadeStart;
     [SerializeField] private Transform logisticsFinish;
     [SerializeField] private SortingYard sortingYard;
@@ -163,7 +165,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
             seconds += Time.unscaledDeltaTime;
-            if (checkpoint == Checkpoint.Rotor) rotor.Tick(Time.unscaledDeltaTime, player, sounds);
+            if (checkpoint == Checkpoint.Induction) induction.Tick(Time.unscaledDeltaTime, player, sounds);
+            else if (checkpoint == Checkpoint.Rotor) rotor.Tick(Time.unscaledDeltaTime, player, sounds);
             else if (checkpoint == Checkpoint.DualFeed) dualFeed.Tick(Time.unscaledDeltaTime, sounds);
             else if (checkpoint == Checkpoint.Transmission) transmission.Tick(Time.unscaledDeltaTime, player, sounds);
             else if (checkpoint == Checkpoint.Optical) optics.Tick(Time.unscaledDeltaTime);
@@ -240,6 +243,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
         transmission.Restore();
         dualFeed.Restore();
         rotor.Restore();
+        induction.Restore();
         destination = null;
         returnPowered = false;
         shortcutOpen = checkpoint >= Checkpoint.Wiring;
@@ -304,6 +308,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             Checkpoint.Transmission or Checkpoint.TransmissionEnd => transmissionStart,
             Checkpoint.DualFeed or Checkpoint.DualFeedEnd => dualFeedStart,
             Checkpoint.Rotor or Checkpoint.RotorEnd => rotorStart,
+            Checkpoint.Induction or Checkpoint.InductionEnd => inductionStart,
             Checkpoint.CoolingDemoEnd => coolingFinish,
             _ => workshopStart
         });
@@ -364,6 +369,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             Checkpoint.Transmission => TransmissionHall.Hint,
             Checkpoint.DualFeed => DualFeedHall.Hint,
             Checkpoint.Rotor => RotorHall.Hint,
+            Checkpoint.Induction => InductionHall.Hint,
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
@@ -387,6 +393,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
 
     internal string TargetLabel(WorkshopDevice device) =>
         checkpoint == Checkpoint.Rotor ? rotor.Prompt(device) :
+        checkpoint == Checkpoint.Induction ? induction.Prompt(device) :
         checkpoint == Checkpoint.DualFeed ? dualFeed.Prompt(device) :
         checkpoint == Checkpoint.Transmission ? transmission.Prompt(device) :
         checkpoint == Checkpoint.Optical ? optics.Prompt(device) :
@@ -756,7 +763,17 @@ public sealed partial class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.RotorExit:
                 if (checkpoint != Checkpoint.Rotor || !rotor.Ready || !HasCell)
                     return Report(false, "회수창에서 셀을 먼저 꺼내세요.");
-                Save(Checkpoint.RotorEnd);
+                EnterZone(Checkpoint.Induction);
+                return true;
+            case WorkshopDevice.Action.InductionSend:
+            case WorkshopDevice.Action.InductionTake:
+                if (checkpoint != Checkpoint.Induction || induction.Moving) return false;
+                var (okInduction, inductionMessage) = induction.Use(action, cell, hand);
+                return Report(okInduction, inductionMessage);
+            case WorkshopDevice.Action.InductionExit:
+                if (checkpoint != Checkpoint.Induction || induction.Moving || !HasCell)
+                    return Report(false, "셀을 들고 출구에 연결하세요.");
+                Save(Checkpoint.InductionEnd);
                 return true;
             case WorkshopDevice.Action.CascadeExit:
                 if (checkpoint != Checkpoint.Cascade || !cascade.Ready || !HasCell)
@@ -989,12 +1006,13 @@ public sealed partial class WorkshopStage : MonoBehaviour
         Checkpoint.Transmission or Checkpoint.TransmissionEnd => "송전 접속실",
         Checkpoint.DualFeed or Checkpoint.DualFeedEnd => "이중 송전로",
         Checkpoint.Rotor or Checkpoint.RotorEnd => "회전자 정비실",
+        Checkpoint.Induction or Checkpoint.InductionEnd => "고정자 유도실",
         Checkpoint.Cascade or Checkpoint.CoolingDemoEnd => "냉각동 중앙 제어실",
         _ => "중앙 정비동"
     };
 
     private static bool IsStageEnd(Checkpoint point) =>
-        point is Checkpoint.Complete or Checkpoint.LogisticsComplete or Checkpoint.CoolingDemoEnd or Checkpoint.RotorEnd;
+        point is Checkpoint.Complete or Checkpoint.LogisticsComplete or Checkpoint.CoolingDemoEnd or Checkpoint.InductionEnd;
 
     private static Checkpoint SavedCheckpoint
     {
@@ -1010,7 +1028,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
             if (saved == (int)Checkpoint.OpticalEnd) return Checkpoint.Transmission;
             if (saved == (int)Checkpoint.TransmissionEnd) return Checkpoint.DualFeed;
             if (saved == (int)Checkpoint.DualFeedEnd) return Checkpoint.Rotor;
-            if (saved < 0 || saved is 48 or 49 || saved > (int)Checkpoint.RotorEnd) return Checkpoint.Workshop;
+            if (saved == (int)Checkpoint.RotorEnd) return Checkpoint.Induction;
+            if (saved < 0 || saved is 48 or 49 || saved > (int)Checkpoint.InductionEnd) return Checkpoint.Workshop;
             return (Checkpoint)saved switch
             {
                 Checkpoint.LegacyInspection => Checkpoint.Wiring,
@@ -1094,7 +1113,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         SetScreen(IsStageEnd(checkpoint) ? ScreenMode.StageClear : ScreenMode.Playing);
     }
 
-    internal bool Riding => checkpoint == Checkpoint.Rotor && rotor.Moving ||
+    internal bool Riding => checkpoint == Checkpoint.Induction && induction.Moving ||
+        checkpoint == Checkpoint.Rotor && rotor.Moving ||
                              checkpoint == Checkpoint.DualFeed && dualFeed.Moving ||
                              checkpoint == Checkpoint.Transmission && transmission.Moving ||
         checkpoint == Checkpoint.Optical && optics.Moving ||
@@ -1165,6 +1185,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
                 GUI.Box(new Rect(Screen.width / 2f - 220, Screen.height - 48, 440, 32), dualFeed.Status);
             else if (checkpoint == Checkpoint.Rotor)
                 rotor.DrawHud(player.TargetDevice());
+            else if (checkpoint == Checkpoint.Induction)
+                induction.DrawHud();
             else if (checkpoint == Checkpoint.Optical)
                 GUI.Box(new Rect(Screen.width - 316, 44, 300, 54), optics.Status);
             else if (checkpoint == Checkpoint.Cable)

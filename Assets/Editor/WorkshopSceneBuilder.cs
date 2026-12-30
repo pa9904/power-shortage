@@ -127,6 +127,7 @@ public static class WorkshopSceneBuilder
         TransmissionHallBuilder.Add(stage, concrete, steel, blue, mint, amber);
         DualFeedHallBuilder.Add(stage, concrete, steel, blue, mint, amber);
         RotorHallBuilder.Add(stage, concrete, steel, blue, mint, amber);
+        InductionHallBuilder.Add(stage, concrete, steel, blue, mint, amber);
         var sun = new GameObject("Directional Light").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(49, -32, 0);

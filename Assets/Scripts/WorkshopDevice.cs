@@ -54,7 +54,8 @@ public sealed class WorkshopDevice : MonoBehaviour
         OpticalSocket, OpticalWinch, OpticalExit,
         TransmissionPort, TransmissionRoll, TransmissionLift, TransmissionExit,
         FeedPort, FeedRail, FeedLever, FeedExit,
-        RotorPort, RotorTurn, RotorLift, RotorExit
+        RotorPort, RotorTurn, RotorLift, RotorExit,
+        InductionSend, InductionTake, InductionExit
     }
 
     [SerializeField] private Action action;
