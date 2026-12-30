@@ -7,7 +7,23 @@ public sealed class FacilityVisuals : MonoBehaviour
 {
     private const string Path = "Facility/Surfaces/";
     private readonly List<Material> materials = new();
-    private Mesh cube;
+    private Mesh cube, stand;
+
+    // Hundreds of terminals share one mesh. Keep the original pivot and box collider.
+    private Mesh StandMesh()
+    {
+        if (stand) return stand;
+        CombineInstance Section(float y, float height, float width) => new CombineInstance
+        {
+            mesh = cube,
+            transform = Matrix4x4.TRS(new Vector3(0,y,0), Quaternion.identity, new Vector3(width,height,width))
+        };
+        stand = new Mesh { name = "Bolted console stand" };
+        stand.CombineMeshes(new[] {
+            Section(-.45f,.1f,1.85f), Section(-.02f,.76f,1f), Section(.43f,.14f,1.32f)
+        });
+        return stand;
+    }
     private Shader shader;
 
     internal static void Install(WorkshopCell cell, Transform hand)
@@ -75,6 +91,8 @@ public sealed class FacilityVisuals : MonoBehaviour
         var roof = Finish("Overhead service lights", 4, Color.white);
         var turbineWall = Finish("Generator lining", 7, new Color(.54f,.66f,.74f), "concrete_slab_wall_02");
         var housing = Finish("Machined housing", 9, new Color(.32f,.45f,.54f), "metal_plate");
+        var fin = Finish("Cooling fins", 10, new Color(.28f,.76f,.99f));
+        var hub = Finish("Fan bearing", 11, new Color(1f,.68f,.17f));
         var bus = Finish("Live bus", 8, new Color(1f,.6f,.12f));
         var terminals = new Dictionary<Material, Material>();
         foreach (var mesh in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
@@ -86,9 +104,34 @@ public sealed class FacilityVisuals : MonoBehaviour
             // Both the plate and the lettering must clear the vertical feed above the ring.
             if (mesh.name is "터빈 고리 Panel" or "터빈 고리 Sign" or "발전기 고리 Panel" or "발전기 고리 Sign")
                 mesh.transform.position -= Vector3.forward * .38f;
+            if (mesh.name is "하층 송풍기 Panel" or "하층 송풍기 Sign")
+                mesh.transform.position -= Vector3.forward * .55f;
+            if (mesh.name == "Hub" && source.name == "Cell" && mesh.transform.parent &&
+                mesh.transform.parent.name.EndsWith(" Rotor"))
+            {
+                mesh.sharedMaterial = hub;
+                continue;
+            }
+            if (mesh.name == "Blade" && source.name == "Power")
+            {
+                mesh.sharedMaterial = fin;
+                continue;
+            }
+            if (mesh.name == "Fan Rim" || (mesh.name == "Housing" && source.name == "Steel"))
+            {
+                mesh.sharedMaterial = housing;
+                continue;
+            }
+            if (source.name == "Steel" && (mesh.name.EndsWith(" Stand") || mesh.name.EndsWith(" Post")) &&
+                size.x <= .32f && size.z <= .32f && size.y >= .5f)
+            {
+                mesh.sharedMaterial = housing;
+                if (mesh.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh == cube)
+                    filter.sharedMesh = StandMesh();
+                continue;
+            }
             if (powerStation && source.name == "Steel" &&
-                (mesh.name.EndsWith(" Stand") || mesh.name.EndsWith(" Post") ||
-                 (mesh.name == "RT Trim" && size.y > 1) ||
+                ((mesh.name == "RT Trim" && size.y > 1) ||
                  (size.y > 1 && size.x < .8f && size.z < .8f)))
             {
                 mesh.sharedMaterial = housing;
@@ -245,6 +288,7 @@ public sealed class FacilityVisuals : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (stand) Destroy(stand);
         foreach (var material in materials) Destroy(material);
     }
 }
