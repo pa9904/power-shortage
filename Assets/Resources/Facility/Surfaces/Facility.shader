@@ -5,7 +5,7 @@ Shader "PowerShortage/Facility"
         _MainTex ("Surface", 2D) = "white" {}
         [Normal] _BumpMap ("Detail normals", 2D) = "bump" {}
         _Color ("Tint", Color) = (1,1,1,1)
-        [Enum(Deck,0,Wall,1,Shutter,2,Terminal,3,Ceiling,4,Trim,5,Sign,6)] _Style ("Finish", Float) = 0
+        [Enum(Deck,0,Wall,1,Shutter,2,Terminal,3,Ceiling,4,Trim,5,Sign,6,Lining,7,Bus,8,Housing,9)] _Style ("Finish", Float) = 0
     }
 
     SubShader
@@ -76,6 +76,50 @@ Shader "PowerShortage/Facility"
                 float2 border = i.size * .5 - abs(p);
                 float edge = min(border.x, border.y);
                 float diffuse = .78 + .22 * dot(n, normalize(float3(-.45,.9,-.65)));
+                if (_Style > 8.5)
+                {
+                    float grain = tex2D(_MainTex,p/1.5).g;
+                    float3 metal = _Color * (.55 + grain * .34);
+                    if (border.x < .016 || border.y < .03) metal *= .42;
+                    else if (border.x < .026) metal *= 1.55;
+                    else if (border.y < .1) metal *= .65;
+                    else if (border.y < .13) metal = float3(.92,.49,.14);
+                    else metal *= 1 - .58 * seam(p.y,1.2,.009);
+                    return metal * diffuse;
+                }
+                if (_Style > 7.5)
+                {
+                    // The middle station feeds the shaft from the opposite bank.
+                    float direction = (i.world.y > 2 && i.world.y < 7) ? -1 : 1;
+                    float along = i.world.x * direction;
+                    float chevron = abs(frac(along + abs(p.y) - .85 * _Time.y) - .5);
+                    float aa = max(.004, fwidth(along));
+                    float pulse = 1 - smoothstep(.09, .09 + aa, chevron);
+                    if (edge < .035) return _Color;
+                    return lerp(float3(.18,.08,.025),float3(1,.85,.34),pulse);
+                }
+                if (_Style > 6.5)
+                {
+                    float2 uv = p / 4.5;
+                    float3 slab = tex2D(_MainTex,uv).rgb;
+                    float relief = dot(UnpackNormal(tex2D(_BumpMap,uv)).xy, float2(.48,.78));
+                    float3 base = _Color * (slab.g + .17 * relief);
+                    float rib = abs(frac(p.x / 6 + .5) - .5) * 6;
+                    float h = i.world.y;
+                    float band = abs(frac((h - 1.05) / 4.8 + .5) - .5) * 4.8;
+                    float3 steel = float3(.065,.105,.14);
+                    float3 copper = float3(.99,.48,.15);
+                    if (edge < .06) return steel;
+                    if (rib < .3)
+                    {
+                        if (rib < .065 && band < 1.15) return float3(.69,.89,1);
+                        return steel * (rib < .2 ? 1.45 : .68);
+                    }
+                    if (band < .18) return band < .055 ? copper : steel;
+                    if (i.size.y*.5 - p.y < .65) return steel;
+                    base *= 1 - .52 * seam(p.x,3,.014);
+                    return base * diffuse * (.74 + .26*saturate(h+1));
+                }
                 if (_Style > 5.5)
                 {
                     if (edge < .018) return float3(.06,.11,.15);
@@ -103,7 +147,7 @@ Shader "PowerShortage/Facility"
                         if (abs(length(p) - .066) < .012 && (p.y < 0 || d.x > .027)) return tint + .38;
                         if (d.x < .012 && p.y > .002 && p.y < .084) return tint + .38;
                     }
-                    else if (d.y < .017 && d.x < .084) return tint + .34;
+                    else if (abs(d.x + d.y - .08) < .016) return tint + .34;
                     return tint * (.76 + .15 * n.y + p.y);
                 }
 

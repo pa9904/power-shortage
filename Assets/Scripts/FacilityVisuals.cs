@@ -72,12 +72,44 @@ public sealed class FacilityVisuals : MonoBehaviour
         var hot = Finish("Heat shield", 2, new Color(.89f, .35f, .2f), "metal_plate");
         var steel = Finish("Steel shutter", 2, new Color(.34f, .46f, .55f), "metal_plate");
         var sign = Finish("Backlit sign", 6, new Color(.75f, .85f, .88f));
+        var roof = Finish("Overhead service lights", 4, Color.white);
+        var turbineWall = Finish("Generator lining", 7, new Color(.54f,.66f,.74f), "concrete_slab_wall_02");
+        var housing = Finish("Machined housing", 9, new Color(.32f,.45f,.54f), "metal_plate");
+        var bus = Finish("Live bus", 8, new Color(1f,.6f,.12f));
         var terminals = new Dictionary<Material, Material>();
         foreach (var mesh in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
         {
             var source = mesh.sharedMaterial;
             if (!source) continue;
             var size = mesh.transform.lossyScale;
+            bool powerStation = mesh.transform.position.z >= 1400;
+            // Both the plate and the lettering must clear the vertical feed above the ring.
+            if (mesh.name is "터빈 고리 Panel" or "터빈 고리 Sign" or "발전기 고리 Panel" or "발전기 고리 Sign")
+                mesh.transform.position -= Vector3.forward * .38f;
+            if (powerStation && source.name == "Steel" &&
+                (mesh.name.EndsWith(" Stand") || mesh.name.EndsWith(" Post") ||
+                 (mesh.name == "RT Trim" && size.y > 1) ||
+                 (size.y > 1 && size.x < .8f && size.z < .8f)))
+            {
+                mesh.sharedMaterial = housing;
+                continue;
+            }
+            if (mesh.name == "RT Side Deck")
+            {
+                mesh.sharedMaterial = darkSteel;
+                continue;
+            }
+            if (mesh.name == "GH Trim" && mesh.transform.parent && mesh.transform.parent.name == "GH Live")
+            {
+                mesh.sharedMaterial = bus;
+                continue;
+            }
+            if (powerStation && source.name == "Steel" && size.x >= 20 && size.z >= 20 &&
+                (mesh.name is "Roof" or "Ceiling" || mesh.name.EndsWith(" Roof") || mesh.name.EndsWith(" Ceiling")))
+            {
+                mesh.sharedMaterial = roof;
+                continue;
+            }
             if (!mesh.TryGetComponent<BoxCollider>(out _))
             {
                 if (source.name == "Concrete" && mesh.name.EndsWith(" Panel", StringComparison.Ordinal)
@@ -86,8 +118,13 @@ public sealed class FacilityVisuals : MonoBehaviour
                 else if (mesh.name == "Lift Dock") mesh.sharedMaterial = darkSteel;
                 continue;
             }
-            if (mesh.TryGetComponent<WorkshopDevice>(out _) && Mathf.Abs(size.x - .64f) < .01f
-                && Mathf.Abs(size.y - .43f) < .01f && Mathf.Abs(size.z - .4f) < .01f)
+            // Also cover sideways and moving panels. Exclude large puzzle pieces and map tiles.
+            bool standard = Mathf.Abs(size.x - .64f) < .01f && Mathf.Abs(size.y - .43f) < .01f
+                && Mathf.Abs(size.z - .4f) < .01f;
+            bool console = powerStation && size.y >= .29f && size.y <= .8f &&
+                Mathf.Max(size.x,size.z) <= 1.1f && Mathf.Min(size.x,size.z) >= .14f &&
+                source.name is "Control" or "Cell" or "Power";
+            if ((standard || console) && mesh.TryGetComponent<WorkshopDevice>(out _))
             {
                 if (!terminals.TryGetValue(source, out var face))
                     terminals[source] = face = Finish("Terminal " + source.name, 3, source.color);
@@ -104,7 +141,9 @@ public sealed class FacilityVisuals : MonoBehaviour
             float longSide = Mathf.Max(size.x, size.z);
             bool shutter = mesh.name.EndsWith(" Gate", StringComparison.Ordinal)
                 || mesh.name.EndsWith(" Door", StringComparison.Ordinal)
-                || mesh.name.EndsWith(" Shutter", StringComparison.Ordinal);
+                || mesh.name.EndsWith(" Shutter", StringComparison.Ordinal)
+                || (powerStation && (mesh.name.EndsWith(" Barrier") ||
+                    mesh.name is "GH GateLow" or "GH GateHigh" or "GH GateExit"));
             if (shutter && shortSide < .6f && longSide > 1.4f && size.y > .8f)
             {
                 mesh.sharedMaterial = source.name switch
@@ -120,7 +159,7 @@ public sealed class FacilityVisuals : MonoBehaviour
                 (size.y <= .65f || mesh.name.EndsWith(" Deck") || mesh.name is "Arrival" or "Transfer" or "Loading"))
                 mesh.sharedMaterial = floor;
             else if (source.name == "Steel" && size.y >= 2 && longSide >= 2 && shortSide <= .6f)
-                mesh.sharedMaterial = wall;
+                mesh.sharedMaterial = powerStation && size.y >= 10 ? turbineWall : wall;
             else if (source.name == "Steel" && longSide >= 1.2f &&
                 ((shortSide <= .6f && size.y >= .65f) || mesh.name.Contains("Pit") || mesh.name.EndsWith(" Floor")
                 || mesh.name.Contains("Header") || mesh.name is "Low Span" or "East Ramp Return"))
@@ -136,16 +175,21 @@ public sealed class FacilityVisuals : MonoBehaviour
                 };
         }
 
-        DressHub(wall);
+        DressHub(wall, roof);
+        // Leave the surface lift shaft clear as the cabin rises above the facility.
+        Detail("Emergency roof", transform, new Vector3(0,11,1426.5f), new Vector3(38,.2f,43), roof);
+        Detail("Generator north", transform, new Vector3(0,16,2121), new Vector3(40,.2f,28), roof);
+        Detail("Generator south", transform, new Vector3(0,16,2083.5f), new Vector3(40,.2f,37), roof);
+        Detail("Generator left", transform, new Vector3(-15.5f,16,2104.5f), new Vector3(9,.2f,5), roof);
+        Detail("Generator right", transform, new Vector3(7.1f,16,2104.5f), new Vector3(25.8f,.2f,5), roof);
         cell.SetModel(DressCell(cell.transform), hand);
     }
 
-    private void DressHub(Material wall)
+    private void DressHub(Material wall, Material roof)
     {
         var camera = Camera.main;
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(.04f, .077f, .11f);
-        var roof = Finish("Overhead service lights", 4, Color.white);
         Detail("Maintenance ceiling", transform, new Vector3(0, 11, 81), new Vector3(80, .2f, 180), roof);
         Detail("High bay ceiling", transform, new Vector3(0, 22, 800), new Vector3(100, .2f, 1450), roof);
 
