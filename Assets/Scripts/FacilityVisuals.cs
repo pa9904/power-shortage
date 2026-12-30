@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The original blocks still own collision, movement and puzzle state.
-public sealed class FacilityVisuals : MonoBehaviour
+public sealed partial class FacilityVisuals : MonoBehaviour
 {
     private const string Path = "Facility/Surfaces/";
     private readonly List<Material> materials = new();
@@ -219,6 +219,7 @@ public sealed class FacilityVisuals : MonoBehaviour
         }
 
         DressHub(wall, roof);
+        InstallHardware(housing);
         // Leave the surface lift shaft clear as the cabin rises above the facility.
         Detail("Emergency roof", transform, new Vector3(0,11,1426.5f), new Vector3(38,.2f,43), roof);
         Detail("Generator north", transform, new Vector3(0,16,2121), new Vector3(40,.2f,28), roof);

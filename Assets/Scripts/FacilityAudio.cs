@@ -11,6 +11,10 @@ internal sealed class FacilityAudio
     private readonly AudioClip toggle = Load("impactMetal_000");
     private readonly AudioClip reject = Load("laserRetro_000");
     private readonly AudioClip click = Load("laserSmall_000");
+    private readonly AudioClip idleMotor = Load("spaceEngineLow_002");
+    private readonly AudioClip close = Load("doorClose_000");
+    private readonly AudioClip clutch = Load("engineCircular_000");
+    private readonly AudioClip ignition = Load("spaceEngineLarge_000");
     private float nextReject;
     internal bool Enabled { get; private set; }
 
@@ -25,7 +29,7 @@ internal sealed class FacilityAudio
         menu = Source(owner);
         motor = Source(owner);
         motor.loop = true;
-        motor.clip = Load("spaceEngineLow_002");
+        motor.clip = idleMotor;
         motor.volume = 0;
     }
 
@@ -43,6 +47,8 @@ internal sealed class FacilityAudio
     {
         if (Enabled && clip != null) devices.PlayOneShot(clip, level);
     }
+
+    internal void CloseDoor() => Play(close, .26f);
 
     internal void Insert() => Play(insert, .34f);
     internal void Collect() => Play(collect, .28f);
@@ -74,9 +80,27 @@ internal sealed class FacilityAudio
         }
     }
 
-    internal void SetMotor(bool moving)
+    internal enum Drive { Standard, Coupling, MainPower }
+
+    internal void SetMotor(bool moving, Drive drive)
     {
-        if (!Enabled || motor.clip == null) return;
+        if (!Enabled) return;
+        if (moving)
+        {
+            var selected = drive switch
+            {
+                Drive.Coupling => clutch,
+                Drive.MainPower => ignition,
+                _ => idleMotor
+            };
+            if (motor.clip != selected)
+            {
+                motor.Stop();
+                motor.volume = 0;
+                motor.clip = selected;
+            }
+        }
+        if (motor.clip == null) return;
         if (!motor.isPlaying)
         {
             if (!moving) return;

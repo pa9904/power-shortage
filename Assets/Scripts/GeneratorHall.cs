@@ -17,6 +17,12 @@ public sealed class GeneratorHall : MonoBehaviour
     float progress, duration;
     WorkshopCell cargo;
     internal bool Moving => motion != Motion.Idle;
+    internal FacilityAudio.Drive MotorSound => motion switch
+    {
+        Motion.Couple => FacilityAudio.Drive.Coupling,
+        Motion.Call => FacilityAudio.Drive.MainPower,
+        _ => FacilityAudio.Drive.Standard
+    };
     internal bool Departing => motion == Motion.Ascend;
     bool Powered => dock == Main && cargo && cargo.transform.parent == ports[Main];
     bool Conducts(int station) => level == 0 ? station == 0 : level == 1 ? station == 3 : station == Main;
@@ -178,6 +184,8 @@ public sealed class GeneratorHall : MonoBehaviour
         if(coupled) rotor.Rotate(0,0,(Powered?150:45)*dt);
         if(!Moving) Observe(transform.InverseTransformPoint(player.transform.position));
         if(!Moving) return false;
+        if(progress==0 && dt>0 && motion is (Motion.Ride or Motion.Ascend or Motion.Bridge))
+            sounds?.CloseDoor();
         progress=Mathf.Min(1,progress+dt/duration);
         float t=Mathf.SmoothStep(0,1,progress);
         switch(motion)

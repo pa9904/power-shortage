@@ -199,6 +199,9 @@ Play를 누르면 [FacilityVisuals.cs](Assets/Scripts/FacilityVisuals.cs)가 기
 | --- | --- |
 | Poly Haven [Metal Plate](https://polyhaven.com/a/metal_plate) | 금속 발판과 셔터에 쓰는 1K 색상·노멀 맵 |
 | Poly Haven [Concrete Slab Wall 02](https://polyhaven.com/a/concrete_slab_wall_02) | 벽면에 쓰는 1K 색상·노멀 맵 |
-| Kenney [Sci-fi Sounds 1.0](https://kenney.nl/assets/sci-fi-sounds) | [효과음 7개](Assets/Resources/Facility/Audio) · 셀과 스위치용 금속음 3개, 문 열림, 모터, 입력 거부, 메뉴 클릭 |
+| Poly Haven [Power Box 01](https://polyhaven.com/a/power_box_01) | 덮개를 제외한 배전함 내부 모델 |
+| Poly Haven [Modular Electric Cables](https://polyhaven.com/a/modular_electric_cables) | 배전함 상하단의 이중 케이블 |
+| Poly Haven [Modular Industrial Pipes 01](https://polyhaven.com/a/modular_industrial_pipes_01) | 벽면 수직 배관과 플랜지 |
+| Kenney [Sci-fi Sounds 1.0](https://kenney.nl/assets/sci-fi-sounds) | [효과음 10개](Assets/Resources/Facility/Audio) · 셀과 스위치용 금속음 3개, 문 열림과 닫힘, 모터, 주축 연결, 본선 송전, 입력 거부, 메뉴 클릭 |
 
-세 에셋은 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 배포됩니다. [Poly Haven의 재배포 안내](https://polyhaven.com/license)와 Kenney의 동봉 라이선스를 확인했습니다. 사용한 원본을 저장소에 포함해 별도 설치 없이 실행할 수 있습니다. Unity 내장 Audio 모듈 의존성은 [manifest.json](Packages/manifest.json)에 기록했습니다.
+위 에셋은 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 배포됩니다. [Poly Haven의 재배포 안내](https://polyhaven.com/license)와 Kenney의 동봉 라이선스를 확인했습니다. [고정 설비](Assets/Resources/Facility/Hardware)는 Blender에서 게임에 쓸 메시만 OBJ로 내보내고 색상 맵을 1K로 줄였습니다. Blender나 원본 ZIP 없이 실행할 수 있습니다. [설비 배치 코드](Assets/Scripts/FacilityVisuals.Hardware.cs)는 장식용 렌더러만 만들며 조작 판정은 기존 장치가 담당합니다. Unity 내장 Audio 모듈 의존성은 [manifest.json](Packages/manifest.json)에 기록했습니다.

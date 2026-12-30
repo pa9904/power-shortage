@@ -157,7 +157,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
     private void LateUpdate()
     {
         if (IsPlaying)
-            sounds.SetMotor(Riding || rail.Moving || frost.Moving || pressure.Moving || destination != null);
+            sounds.SetMotor(Riding || rail.Moving || frost.Moving || pressure.Moving || destination != null,
+                checkpoint == Checkpoint.Generator ? generator.MotorSound : FacilityAudio.Drive.Standard);
     }
 
     private void Update()
