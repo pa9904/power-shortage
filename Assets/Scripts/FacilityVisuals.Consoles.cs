@@ -4,7 +4,7 @@ using Command = WorkshopDevice.Action;
 
 public sealed partial class FacilityVisuals
 {
-    private void DressDispatchConsoles(Material housing, Material sign)
+    private void DressConsoles(Material housing, Material sign)
     {
         var hub = FindAnyObjectByType<WorkshopHub>(FindObjectsInactive.Include);
         var yard = FindAnyObjectByType<SortingYard>(FindObjectsInactive.Include);
@@ -16,7 +16,7 @@ public sealed partial class FacilityVisuals
         var white = Finish("Key legend", 5, Color.white);
         var drum = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
 
-        // Only these two rooms are dressed. Keep the original live TextMesh and lamps.
+        // The hub and sorting yard have hand-placed brackets and overhead signs.
         var labels = new Dictionary<string,TextMesh>();
         var routes = new List<TextMesh>();
         foreach (var room in new Transform[] { hub.transform, yard.transform })
@@ -54,10 +54,7 @@ public sealed partial class FacilityVisuals
         void Console(WorkshopDevice device, string caption, float width, bool reverse = false)
         {
             var action = device.Command;
-            bool socket = action == Command.HubFeed;
             bool crane = action is Command.CraneWest or Command.CraneBuffer or Command.CraneEast;
-            bool lever = action is Command.HubLock or Command.HubRoute or Command.SortLink or Command.SortRecall;
-            bool dispatch = action is Command.SortWest or Command.SortEast;
             var root = Assembly(device.name+" console",device.transform.parent,device.transform.position,
                 Quaternion.Euler(0,reverse ? 180 : 0,0));
             device.GetComponent<MeshRenderer>().enabled = false;
@@ -77,7 +74,14 @@ public sealed partial class FacilityVisuals
                     Box("Mount",side*.335f,y*.65f,-.095f,.072f,Mathf.Abs(y)+.04f,.14f,frame);
             }
 
-            if (socket)
+            Face(root,ControlFor(action,device.GetComponent<MeshRenderer>().sharedMaterial.name));
+        }
+
+        void Face(Transform root, Control kind)
+        {
+            Transform Box(string name,float x,float y,float z,float w,float h,float d,Material mat)
+                => Detail(name,root,new Vector3(x,y,z),new Vector3(w,h,d),mat);
+            if (kind==Control.Socket)
             {
                 foreach (int side in new[]{-1,1})
                 {
@@ -86,7 +90,7 @@ public sealed partial class FacilityVisuals
                 }
                 Box("Cell tray",0,-.212f,-.25f,.57f,.05f,.32f,frame);
             }
-            else if (lever)
+            else if (kind==Control.Lever)
             {
                 foreach (int side in new[]{-1,1})
                     Box("Guard",side*.238f,0,-.174f,.065f,.32f,.16f,amber);
@@ -94,10 +98,10 @@ public sealed partial class FacilityVisuals
                 Box("Grip",0,.035f,-.257f,.35f,.104f,.092f,amber);
                 Box("Grip index",0,.035f,-.306f,.14f,.024f,.01f,white);
             }
-            else if (dispatch)
+            else if (kind is Control.Left or Control.Right)
             {
                 Box("Send key",0,0,-.163f,.46f,.29f,.09f,blue);
-                int direction = action == Command.SortWest ? -1 : 1;
+                int direction = kind==Control.Left ? -1 : 1;
                 Box("Shaft",0,0,-.215f,.25f,.04f,.016f,white);
                 foreach (int side in new[]{-1,1})
                     Box("Arrow",direction*.083f,side*.045f,-.215f,.13f,.04f,.016f,white)
@@ -113,11 +117,12 @@ public sealed partial class FacilityVisuals
                 }
                 Disk("Steel rim",.186f,-.155f,white);
                 Disk("Retainer",.163f,-.187f,frame);
-                Disk("Push button",.133f,-.218f,crane ? blue : mint);
+                Disk("Push button",.133f,-.218f,kind==Control.Blue ? blue : mint);
                 Box("Key index",0,0,-.245f,.028f,.115f,.012f,white);
             }
         }
 
+        var standard = new List<WorkshopDevice>();
         foreach (var device in FindObjectsByType<WorkshopDevice>(FindObjectsInactive.Include))
         {
             switch (device.Command)
@@ -136,8 +141,11 @@ public sealed partial class FacilityVisuals
                 case Command.CraneWest: Console(device,"서쪽",.74f); break;
                 case Command.CraneBuffer: Console(device,"임시",.74f); break;
                 case Command.CraneEast: Console(device,"동쪽",.74f); break;
+                default: standard.Add(device); break;
             }
         }
+
+        DressStations(standard,hub.transform,yard.transform,housing,frame,sign,Face);
 
         // Route signs hang from the underside of the gallery, not from the switches.
         foreach (var label in routes)

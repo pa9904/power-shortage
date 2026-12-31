@@ -104,8 +104,6 @@ public sealed partial class FacilityVisuals : MonoBehaviour
             // Both the plate and the lettering must clear the vertical feed above the ring.
             if (mesh.name is "터빈 고리 Panel" or "터빈 고리 Sign" or "발전기 고리 Panel" or "발전기 고리 Sign")
                 mesh.transform.position -= Vector3.forward * .38f;
-            if (mesh.name is "하층 송풍기 Panel" or "하층 송풍기 Sign")
-                mesh.transform.position -= Vector3.forward * .55f;
             if (mesh.name == "Hub" && source.name == "Cell" && mesh.transform.parent &&
                 mesh.transform.parent.name.EndsWith(" Rotor"))
             {
@@ -218,9 +216,8 @@ public sealed partial class FacilityVisuals : MonoBehaviour
                 };
         }
 
-        MountEmergencyLabels(housing, darkSteel);
         DressHub(wall, roof);
-        DressDispatchConsoles(housing, sign);
+        DressConsoles(housing, sign);
         InstallHardware(housing);
         // Leave the surface lift shaft clear as the cabin rises above the facility.
         Detail("Emergency roof", transform, new Vector3(0,11,1426.5f), new Vector3(38,.2f,43), roof);
@@ -229,45 +226,6 @@ public sealed partial class FacilityVisuals : MonoBehaviour
         Detail("Generator left", transform, new Vector3(-15.5f,16,2104.5f), new Vector3(9,.2f,5), roof);
         Detail("Generator right", transform, new Vector3(7.1f,16,2104.5f), new Vector3(25.8f,.2f,5), roof);
         cell.SetModel(DressCell(cell.transform), hand);
-    }
-
-    private void MountEmergencyLabels(Material housing, Material steel)
-    {
-        foreach (var device in FindObjectsByType<WorkshopDevice>(FindObjectsInactive.Include))
-        {
-            if (!device.name.StartsWith("Emergency ", StringComparison.Ordinal)) continue;
-            var holder = device.transform.parent;
-            var origin = device.transform.position;
-            Transform mount = null;
-            float width = device.Label.Length <= 3 ? 1f : 1.46f;
-
-            // Label() creates adjacent plate and text siblings. Match by position too,
-            // since the upper and lower switches can have identical captions.
-            for (int i = 0; i + 1 < holder.childCount; i++)
-            {
-                var plate = holder.GetChild(i);
-                if (plate.name != device.Label + " Panel" ||
-                    Vector3.Distance(plate.position, origin + Vector3.up * .76f) > .1f) continue;
-                var label = holder.GetChild(i + 1);
-                if (label.name != device.Label + " Sign" || !label.TryGetComponent<TextMesh>(out var text)) continue;
-
-                // Both faces of a moving console share a single frame and lamp opening.
-                if (!mount)
-                {
-                    mount = new GameObject(device.name + " Bezel").transform;
-                    mount.SetParent(holder, false);
-                    mount.SetPositionAndRotation(origin, plate.rotation);
-                    Detail("Header", mount, new Vector3(0,.56f,0), new Vector3(width+.08f,.35f,.22f), housing);
-                    Detail("Switch collar", mount, Vector3.zero, new Vector3(.88f,.49f,.26f), housing);
-                    foreach (float side in new[] { -.4f, .4f })
-                        Detail("Side rail", mount, new Vector3(side,.32f,0), new Vector3(.08f,.22f,.2f), steel);
-                }
-                plate.localScale = new Vector3(width,.29f,.06f);
-                plate.position = origin + Vector3.up * .56f - plate.forward * .13f;
-                label.position = plate.position - plate.forward * .04f;
-                text.characterSize = .042f;
-            }
-        }
     }
 
     private void DressHub(Material wall, Material roof)
@@ -332,6 +290,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
     private void OnDestroy()
     {
         if (stand) Destroy(stand);
+        foreach (var mesh in controlMeshes) Destroy(mesh);
         foreach (var material in materials) Destroy(material);
     }
 }
