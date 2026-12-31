@@ -327,6 +327,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (maintenanceHub) maintenanceHub.StateApplied -= RefreshWorkshop;
         if (stand) Destroy(stand);
         foreach (var mesh in controlMeshes) Destroy(mesh);
         foreach (var material in materials) Destroy(material);

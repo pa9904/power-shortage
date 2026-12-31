@@ -12,12 +12,17 @@ public sealed class WorkshopHub : MonoBehaviour
 
     private bool diverted;
     private bool returnOpen;
+    internal bool Powered { get; private set; }
+    internal bool Diverted => diverted;
+    internal bool ReturnOpen => returnOpen;
+    internal Transform Bridge => bridge.transform;
+    internal event System.Action<bool> StateApplied;
     internal bool Secured { get; private set; }
 
     internal void Restore(bool completed)
     {
         diverted = returnOpen = Secured = completed;
-        Apply(false);
+        Apply(false, restoring: true);
     }
 
     internal (bool, string) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
@@ -67,13 +72,15 @@ public sealed class WorkshopHub : MonoBehaviour
         }
     }
 
-    private void Apply(bool powered)
+    private void Apply(bool powered, bool restoring = false)
     {
+        Powered = powered;
         bridge.SetActive(powered && !diverted);
         barriers.SetActive(!bridge.activeSelf);
         shortcut.SetActive(!returnOpen);
         relayLamp.SetActive(powered && diverted);
         lockLamp.SetActive(Secured);
         freightScreen.SetActive(!Secured && !(powered && diverted));
+        StateApplied?.Invoke(restoring);
     }
 }

@@ -75,6 +75,8 @@ public sealed partial class FacilityVisuals
             }
 
             Face(root,ControlFor(action,device.GetComponent<MeshRenderer>().sharedMaterial.name));
+            if (action is Command.HubFeed or Command.HubRoute or Command.HubLock or Command.HubReturn or Command.WorkshopExit)
+                hubControls.Add(action,root);
         }
 
         void Face(Transform root, Control kind)
@@ -145,6 +147,7 @@ public sealed partial class FacilityVisuals
             }
         }
 
+        WireWorkshop(hub,frame);
         DressStations(standard,hub.transform,yard.transform,housing,frame,sign,Face);
 
         // Route signs hang from the underside of the gallery, not from the switches.

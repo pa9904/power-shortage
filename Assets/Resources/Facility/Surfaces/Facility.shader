@@ -5,8 +5,10 @@ Shader "PowerShortage/Facility"
         _MainTex ("Surface", 2D) = "white" {}
         [Normal] _BumpMap ("Detail normals", 2D) = "bump" {}
         [HideInInspector] _UnitScale ("Surface scale", Float) = 1
+        [HideInInspector] _Power ("Power", Float) = 0
+        [HideInInspector] _Run ("Run offset", Float) = 0
         _Color ("Tint", Color) = (1,1,1,1)
-        [Enum(Deck,0,Wall,1,Shutter,2,Terminal,3,Ceiling,4,Trim,5,Sign,6,Lining,7,Bus,8,Housing,9,Fin,10,Bearing,11)] _Style ("Finish", Float) = 0
+        [Enum(Deck,0,Wall,1,Shutter,2,Terminal,3,Ceiling,4,Trim,5,Sign,6,Lining,7,Bus,8,Housing,9,Fin,10,Bearing,11,Conduit,12)] _Style ("Finish", Float) = 0
     }
 
     SubShader
@@ -24,6 +26,7 @@ Shader "PowerShortage/Facility"
             sampler2D _MainTex, _BumpMap;
             float _Style;
             float _UnitScale;
+            float _Power, _Run;
             float3 _Color;
 
             struct Pixel
@@ -89,6 +92,18 @@ Shader "PowerShortage/Facility"
                 float2 border = i.size * .5 - abs(p);
                 float edge = min(border.x, border.y);
                 float diffuse = .78 + .22 * dot(n, normalize(float3(-.45,.9,-.65)));
+                if (_Style > 11.5)
+                {
+                    // Cable sections are laid along local +Z. Keep the moving pulse continuous at bends.
+                    float run = p.y + i.size.y * .5 + _Run;
+                    float3 jacket = float3(.055,.087,.105);
+                    if (border.x < .019) return jacket;
+                    if (border.x < .033) return float3(.33,.43,.47) * diffuse;
+                    if (frac(run * 2) < .075) return jacket;
+                    float phase = frac(run / 3.5 - _Time.y * 1.1);
+                    float pulse = smoothstep(.52,.98,phase) * (1 - smoothstep(.96,1,phase));
+                    return lerp(float3(.11,.16,.18),_Color * (.5 + .85*pulse),_Power);
+                }
                 if (_Style > 10.5)
                 {
                     float r = length(p);

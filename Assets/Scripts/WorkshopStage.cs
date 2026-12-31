@@ -431,6 +431,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         bool held = HasCell;
         var previous = checkpoint;
         bool accepted = TryUse(action, tile);
+        if (visuals && previous == Checkpoint.Workshop && previous == checkpoint)
+            visuals.PulseWorkshopControl(action, accepted);
         if (!accepted) sounds?.Reject();
         else if (held && !HasCell) sounds?.Insert();
         else if (!held && HasCell) sounds?.Collect();
