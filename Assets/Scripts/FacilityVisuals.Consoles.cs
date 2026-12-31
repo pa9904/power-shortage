@@ -74,9 +74,16 @@ public sealed partial class FacilityVisuals
                     Box("Mount",side*.335f,y*.65f,-.095f,.072f,Mathf.Abs(y)+.04f,.14f,frame);
             }
 
-            Face(root,ControlFor(action,device.GetComponent<MeshRenderer>().sharedMaterial.name));
+            var kind=ControlFor(action,device.GetComponent<MeshRenderer>().sharedMaterial.name);
+            Face(root,kind);
             if (action is Command.HubFeed or Command.HubRoute or Command.HubLock or Command.HubReturn or Command.WorkshopExit)
                 hubControls.Add(action,root);
+            else
+            {
+                foreach (var part in root.GetComponentsInChildren<Transform>())
+                    if (part.parent==root) MountJoint(part,JointFor(part));
+                RegisterFace(device,root,kind);
+            }
         }
 
         void Face(Transform root, Control kind)

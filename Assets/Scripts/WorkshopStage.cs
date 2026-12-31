@@ -228,6 +228,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
     internal void ResetPuzzle()
     {
         if (checkpoint == Checkpoint.Generator && generator.Departing && IsPlaying) return;
+        visuals?.ResetStationFeedback();
         sounds?.StopDevices();
         wasDriving = false;
         rail.Restore(checkpoint >= Checkpoint.BalanceLift);
@@ -424,6 +425,17 @@ public sealed partial class WorkshopStage : MonoBehaviour
         checkpoint == Checkpoint.Manifold ? manifold.Prompt(device) :
         checkpoint == Checkpoint.Thaw && device.Command == WorkshopDevice.Action.ThawPump ? thaw.Prompt(device.Tile) :
         checkpoint == Checkpoint.Linked ? linked.Preview(device) : device.Label;
+
+    internal bool Use(WorkshopDevice device)
+    {
+        if (!IsPlaying || OpeningDoor) return false;
+        var before = checkpoint;
+        bool held = HasCell;
+        bool accepted = Use(device.Command,device.Tile);
+        if (visuals && IsPlaying && checkpoint == before && before != Checkpoint.Workshop)
+            visuals.Operate(device, accepted, held && !HasCell);
+        return accepted;
+    }
 
     internal bool Use(WorkshopDevice.Action action, int tile = -1)
     {

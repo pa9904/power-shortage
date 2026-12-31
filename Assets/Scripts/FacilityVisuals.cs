@@ -256,6 +256,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
 
         DressHub(wall, roof);
         DressConsoles(housing, sign);
+        InstallStationWiring(cell.transform,hand);
         InstallHardware(housing);
         // Leave the surface lift shaft clear as the cabin rises above the facility.
         Detail("Emergency roof", transform, new Vector3(0,11,1426.5f), new Vector3(38,.2f,43), roof);

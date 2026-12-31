@@ -14,6 +14,10 @@ public sealed partial class FacilityVisuals
         {
             case Command.SortWest: case Command.CrossWest: return Control.Left;
             case Command.SortEast: case Command.CrossEast: return Control.Right;
+            case Command.BalanceLiftA: case Command.BalanceLiftB: case Command.BalanceShutter:
+            case Command.PressBrake: case Command.DrainFloat: case Command.CoreLift:
+            case Command.CoolingValve: case Command.ExchangeInlet: case Command.ExchangeOutlet:
+            case Command.SteamExhaust: case Command.MagnetSend:
             case Command.HubFeed: case Command.WingSocket: case Command.AnnexSocket: case Command.TestFeed:
             case Command.IsolationSocket: case Command.LoadSocket: case Command.ReturnSocket:
             case Command.LogisticsLoad: case Command.ShipSocket: case Command.LinkSocket:
@@ -47,21 +51,25 @@ public sealed partial class FacilityVisuals
         parts.SetActive(false);
         Detail("Inset",parts.transform,new Vector3(0,0,-.116f),new Vector3(.59f,.38f,.04f),frame);
         face(parts.transform,kind);
-        var groups = new Dictionary<Material,List<CombineInstance>>();
+        // Do not weld buttons to their bezels or opposing socket jaws together.
+        var groups = new Dictionary<(Material finish, string joint),List<CombineInstance>>();
         foreach (Transform part in parts.transform)
         {
             var mat = part.GetComponent<MeshRenderer>().sharedMaterial;
-            if (!groups.TryGetValue(mat,out var group)) groups[mat] = group = new List<CombineInstance>();
+            var key=(mat,JointFor(part));
+            if (!groups.TryGetValue(key,out var group)) groups[key]=group=new List<CombineInstance>();
             group.Add(new CombineInstance {mesh=part.GetComponent<MeshFilter>().sharedMesh,transform=part.localToWorldMatrix});
         }
         var model = new GameObject(kind+" control");
         model.SetActive(false);
         foreach (var pair in groups)
         {
-            var mesh = new Mesh {name=kind+" "+pair.Key.name};
+            var mesh = new Mesh {name=kind+" "+pair.Key.finish.name};
             mesh.CombineMeshes(pair.Value.ToArray());
             controlMeshes.Add(mesh);
-            Detail(mesh.name,model.transform,Vector3.zero,Vector3.one,pair.Key).GetComponent<MeshFilter>().sharedMesh=mesh;
+            var part=Detail(mesh.name,model.transform,Vector3.zero,Vector3.one,pair.Key.finish);
+            part.GetComponent<MeshFilter>().sharedMesh=mesh;
+            MountJoint(part,pair.Key.joint);
         }
         Destroy(parts);
         return model;
@@ -82,7 +90,11 @@ public sealed partial class FacilityVisuals
         {
             // These are puzzle pieces or integrated wall panels, not free-standing controls.
             if (device.Command is Command.CircuitTile or Command.YardSlide or Command.TransmissionRoll
-                or Command.BreakerWall or Command.BreakerCar or Command.TransmissionPort) continue;
+                or Command.BreakerWall or Command.BreakerCar or Command.TransmissionPort)
+            {
+                RegisterPanel(device);
+                continue;
+            }
             stations.Add(device,new List<Transform>(2));
             int bucket=Mathf.FloorToInt(device.transform.position.z);
             if (!byDepth.TryGetValue(bucket,out var row)) byDepth[bucket]=row=new List<WorkshopDevice>();
@@ -146,6 +158,7 @@ public sealed partial class FacilityVisuals
                 key.transform.localScale=Vector3.one*scale;
                 key.transform.position=body.position-key.transform.forward*(depth*.5f-.102f*scale);
                 key.SetActive(true);
+                RegisterFace(device,key.transform,kind);
             }
 
             if (pair.Value.Count==0)
