@@ -151,7 +151,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
     {
         WorkshopPlayer.SetCursor(false);
         sounds = new FacilityAudio(gameObject);
-        FacilityVisuals.Install(cell, hand);
+        visuals = FacilityVisuals.Install(cell, hand);
     }
 
     private void LateUpdate()
@@ -167,6 +167,11 @@ public sealed partial class WorkshopStage : MonoBehaviour
             return;
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
+            if (OpeningDoor)
+            {
+                TickDoor(Time.unscaledDeltaTime);
+                return;
+            }
             seconds += Time.unscaledDeltaTime;
             if (checkpoint == Checkpoint.Generator) TickGenerator(Time.unscaledDeltaTime);
             else if (checkpoint == Checkpoint.Induction) induction.Tick(Time.unscaledDeltaTime, player, sounds);
@@ -422,7 +427,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
 
     internal bool Use(WorkshopDevice.Action action, int tile = -1)
     {
-        if (!IsPlaying) return false;
+        if (!IsPlaying || OpeningDoor) return false;
         bool held = HasCell;
         var previous = checkpoint;
         bool accepted = TryUse(action, tile);
@@ -518,7 +523,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.LoadExit:
                 if (checkpoint != Checkpoint.ReturnLoop || !loadTesting.ReturnConnected || !HasCell)
                     return Report(false, "복귀 회로를 연결하고 셀을 이 단말로 가져오세요.");
-                Save(Checkpoint.Complete);
+                FinishWing(Checkpoint.Complete);
                 return true;
             case WorkshopDevice.Action.ReturnSocket:
                 if (checkpoint == Checkpoint.ReturnLoop)
@@ -800,12 +805,12 @@ public sealed partial class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.CascadeExit:
                 if (checkpoint != Checkpoint.Cascade || !cascade.Ready || !HasCell)
                     return Report(false, "두 냉각기를 가동하고 16번에서 셀을 회수하세요.");
-                Save(Checkpoint.CoolingDemoEnd);
+                FinishWing(Checkpoint.CoolingDemoEnd);
                 return true;
             case WorkshopDevice.Action.CoreExit:
                 if (checkpoint != Checkpoint.LogisticsCore || !core.Received || !HasCell)
                     return Report(false, "최종 부두 인수 대기");
-                Save(Checkpoint.LogisticsComplete);
+                FinishWing(Checkpoint.LogisticsComplete);
                 return true;
             default:
                 if (checkpoint == Checkpoint.Wiring && ((action >= WorkshopDevice.Action.WingSocket && action <= WorkshopDevice.Action.WingCatch)
@@ -1084,35 +1089,51 @@ public sealed partial class WorkshopStage : MonoBehaviour
         if (StageNumber >= 3) PlayerPrefs.SetFloat(LogisticsTimeKey, logisticsSeconds);
         if (StageNumber == 4) PlayerPrefs.SetFloat(CoolingTimeKey, coolingSeconds);
         PlayerPrefs.Save();
-        if (IsStageEnd(next)) SetScreen(ScreenMode.StageClear);
+        if (next == Checkpoint.Surface) SetScreen(ScreenMode.StageClear);
     }
 
-    private void BeginLogistics()
+    private FacilityVisuals visuals;
+    private const float DoorDuration = .72f;
+    private float doorRemaining;
+    internal bool OpeningDoor => doorRemaining > 0;
+
+    private void TickDoor(float dt)
     {
-        if (checkpoint != Checkpoint.Complete)
+        doorRemaining = Mathf.Max(0, doorRemaining - dt);
+        visuals.SetStageDoor(1f - doorRemaining / DoorDuration);
+    }
+
+    // Save the new spawn and the completed split together before opening the shutter.
+    private void FinishWing(Checkpoint end)
+    {
+        if (practiceStart.HasValue)
+        {
+            Save(end);
             return;
-        maintenanceSeconds = seconds;
+        }
+        Checkpoint next;
+        switch (end)
+        {
+            case Checkpoint.Complete:
+                maintenanceSeconds = seconds;
+                next = Checkpoint.Logistics;
+                break;
+            case Checkpoint.LogisticsComplete:
+                logisticsSeconds = seconds;
+                next = Checkpoint.Intake;
+                break;
+            case Checkpoint.CoolingDemoEnd:
+                coolingSeconds = seconds;
+                next = Checkpoint.Emergency;
+                break;
+            default: throw new System.ArgumentOutOfRangeException(nameof(end));
+        }
         seconds = 0;
         SetScreen(ScreenMode.Playing);
-        EnterZone(Checkpoint.Logistics);
-    }
-
-    private void BeginCooling()
-    {
-        if (checkpoint != Checkpoint.LogisticsComplete) return;
-        logisticsSeconds = seconds;
-        seconds = 0;
-        SetScreen(ScreenMode.Playing);
-        EnterZone(Checkpoint.Intake);
-    }
-
-    private void BeginGeneration()
-    {
-        if (checkpoint != Checkpoint.CoolingDemoEnd) return;
-        coolingSeconds = seconds;
-        seconds = 0;
-        SetScreen(ScreenMode.Playing);
-        EnterZone(Checkpoint.Emergency);
+        EnterZone(next);
+        if (!visuals) return;
+        doorRemaining = DoorDuration;
+        visuals.SetStageDoor(0);
     }
 
     private void Begin(bool resume)
@@ -1133,6 +1154,13 @@ public sealed partial class WorkshopStage : MonoBehaviour
         logisticsSeconds = Mathf.Max(0, PlayerPrefs.GetFloat(LogisticsTimeKey));
         coolingSeconds = Mathf.Max(0, PlayerPrefs.GetFloat(CoolingTimeKey));
         practiceStart = null;
+        // Older builds saved the result screen between wings.
+        if (IsStageEnd(checkpoint) && checkpoint != Checkpoint.Surface)
+        {
+            FinishWing(checkpoint);
+            sounds?.OpenDoor();
+            return;
+        }
         if (checkpoint != Checkpoint.Surface) ResetPuzzle();
         SetScreen(IsStageEnd(checkpoint) ? ScreenMode.StageClear : ScreenMode.Playing);
     }
@@ -1184,7 +1212,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
         GUI.skin.font = WorkshopSign.KoreanFont;
         if (IsPlaying)
         {
-            if (checkpoint == Checkpoint.Generator && generator.Departing) return;
+            if (OpeningDoor || (checkpoint == Checkpoint.Generator && generator.Departing)) return;
             string mode = practiceStart.HasValue ? "연습  ·  " : "";
             if (Driving)
             {

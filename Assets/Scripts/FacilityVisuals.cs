@@ -26,14 +26,52 @@ public sealed partial class FacilityVisuals : MonoBehaviour
     }
     private Shader shader;
 
-    internal static void Install(WorkshopCell cell, Transform hand)
+    internal static FacilityVisuals Install(WorkshopCell cell, Transform hand)
     {
         var surface = Resources.Load<Shader>(Path + "Facility");
-        if (!surface || !surface.isSupported) return;
+        if (!surface || !surface.isSupported) return null;
         var visuals = new GameObject("Facility finishes").AddComponent<FacilityVisuals>();
         visuals.shader = surface;
         visuals.cube = cell.GetComponent<MeshFilter>().sharedMesh;
         visuals.Dress(cell, hand);
+        return visuals;
+    }
+
+    private Transform[] shutters;
+    private Camera doorCamera;
+
+    // The wings are separate sets. Reveal the new spawn behind two camera-mounted
+    // leaves, with no colliders and no changes to the playable room geometry.
+    internal void SetStageDoor(float progress)
+    {
+        if (shutters == null)
+        {
+            doorCamera = Camera.main;
+            var steel = Finish("Transit shutter", 2, new Color(.31f,.46f,.56f), "metal_plate");
+            var seal = Finish("Door seal", 5, new Color(.04f,.08f,.11f));
+            var strip = Finish("Door indicator", 5, new Color(.28f,.95f,.9f));
+            shutters = new Transform[2];
+            for (int i=0; i<2; i++)
+            {
+                var leaf = Detail("Transit door",doorCamera.transform,Vector3.zero,Vector3.one,steel);
+                shutters[i] = leaf;
+                float edge = i==0 ? .48f : -.48f;
+                Detail("Door seal",leaf,new Vector3(edge,0,-.55f),new Vector3(.04f,1,.12f),seal);
+                Detail("Edge light",leaf,new Vector3(edge,0,-.64f),new Vector3(.008f,.78f,.1f),strip);
+            }
+        }
+        float depth = doorCamera.nearClipPlane + .04f;
+        float height = 2.04f * depth * Mathf.Tan(doorCamera.fieldOfView * Mathf.Deg2Rad * .5f);
+        float width = height * doorCamera.aspect * .5f;
+        float travel = Mathf.SmoothStep(0,1,progress);
+        shutters[0].GetComponent<MeshRenderer>().sharedMaterial.SetFloat("_UnitScale",3f/height);
+        for (int i=0; i<2; i++)
+        {
+            var leaf=shutters[i];
+            leaf.gameObject.SetActive(progress<1);
+            leaf.localScale=new Vector3(width,height,.004f);
+            leaf.localPosition=new Vector3((i==0 ? -1 : 1)*width*(.499f+travel),0,depth);
+        }
     }
 
     private Material Finish(string name, int style, Color tint, string texture = null)

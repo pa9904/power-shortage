@@ -48,6 +48,8 @@ public sealed partial class WorkshopStage
             previousSpeed = Time.timeScale;
             Time.timeScale = 0;
         }
+        if (OpeningDoor && next != ScreenMode.Playing && next != ScreenMode.Paused)
+            TickDoor(DoorDuration);
         screen = next;
         WorkshopPlayer.SetCursor(IsPlaying);
     }
@@ -266,23 +268,14 @@ public sealed partial class WorkshopStage
                 Footer("본편의 체크포인트와 시간은 그대로입니다.");
                 break;
             case ScreenMode.StageClear:
-                double total = Math.Floor(maintenanceSeconds) + Math.Floor(logisticsSeconds) + Math.Floor(seconds);
-                if (StageNumber == 4) total += Math.Floor(coolingSeconds);
-                string record = $"완료 시간   {FormatTime(seconds)}";
-                if (StageNumber >= 3) record += $"      총 플레이 시간   {FormatTime(total)}";
-                Header(location, CompletionTitle(checkpoint), record);
-                if (StageNumber == 1 && ActionButton(0, "2스테이지 물류 구역 시작", true)) BeginLogistics();
-                else if (StageNumber == 2 && ActionButton(0, "3스테이지 냉각동 시작", true)) BeginCooling();
-                else if (StageNumber == 3 && ActionButton(0, "4스테이지 발전동 시작", true)) BeginGeneration();
-                else if (StageNumber == 4)
-                    Label(new Rect(32, 149, 436, 48), "발전동 송전 정상   ·   지상 도착", 18, Gold);
+                double total = Math.Floor(maintenanceSeconds) + Math.Floor(logisticsSeconds)
+                    + Math.Floor(coolingSeconds) + Math.Floor(seconds);
+                Header(location, CompletionTitle(checkpoint),
+                    $"완료 시간   {FormatTime(seconds)}      총 플레이 시간   {FormatTime(total)}");
+                Label(new Rect(32, 149, 436, 48), "발전동 송전 정상   ·   지상 도착", 18, Gold);
                 if (ActionButton(1, "구역 연습")) OpenRooms();
                 if (ActionButton(2, "제목 화면으로")) LeaveRoom(ScreenMode.Title);
-                if (StageNumber == 4)
-                    Footer($"정비 {FormatTime(maintenanceSeconds)}   물류 {FormatTime(logisticsSeconds)}   냉각 {FormatTime(coolingSeconds)}");
-                else if (StageNumber >= 2)
-                    Footer($"정비동    {FormatTime(maintenanceSeconds)}" +
-                        (StageNumber == 3 ? $"        물류 구역    {FormatTime(logisticsSeconds)}" : ""));
+                Footer($"정비 {FormatTime(maintenanceSeconds)}   물류 {FormatTime(logisticsSeconds)}   냉각 {FormatTime(coolingSeconds)}");
                 break;
         }
     }

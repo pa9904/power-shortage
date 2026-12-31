@@ -4,6 +4,7 @@ Shader "PowerShortage/Facility"
     {
         _MainTex ("Surface", 2D) = "white" {}
         [Normal] _BumpMap ("Detail normals", 2D) = "bump" {}
+        [HideInInspector] _UnitScale ("Surface scale", Float) = 1
         _Color ("Tint", Color) = (1,1,1,1)
         [Enum(Deck,0,Wall,1,Shutter,2,Terminal,3,Ceiling,4,Trim,5,Sign,6,Lining,7,Bus,8,Housing,9,Fin,10,Bearing,11)] _Style ("Finish", Float) = 0
     }
@@ -22,6 +23,7 @@ Shader "PowerShortage/Facility"
 
             sampler2D _MainTex, _BumpMap;
             float _Style;
+            float _UnitScale;
             float3 _Color;
 
             struct Pixel
@@ -42,6 +44,7 @@ Shader "PowerShortage/Facility"
                 float3 scale = float3(length(unity_ObjectToWorld._m00_m10_m20),
                                       length(unity_ObjectToWorld._m01_m11_m21),
                                       length(unity_ObjectToWorld._m02_m12_m22));
+                scale *= _UnitScale;
                 float3 axis = abs(v.normal);
                 float3 p = v.vertex.xyz * scale;
                 // Project along the face axis in metres so long walls never stretch the image.
