@@ -18,6 +18,7 @@ public sealed class SortingCrane : MonoBehaviour
     private const float Spacing = .66f;
     public event Action Balanced;
     internal bool Ready => stacks[2].Count == crates.Length;
+    internal Transform Hook => hook;
     internal bool Moving { get; private set; }
 
     internal void Restore(bool complete)

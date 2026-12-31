@@ -110,21 +110,59 @@ internal sealed class FacilityAudio
         if (!moving && motor.volume == 0) motor.Stop();
     }
 
+    // Keep UI and hand sounds centred. Each physical mechanism has its own emitter.
+    private readonly System.Collections.Generic.List<AudioSource> spatial = new();
+
+    internal AudioSource Mechanism(Transform parent, Vector3 position)
+    {
+        var point = new GameObject("Machine sound").transform;
+        point.SetParent(parent, false);
+        point.position = position;
+        var source = Source(point.gameObject);
+        source.spatialBlend = 1;
+        source.dopplerLevel = 0;
+        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = 2;
+        source.maxDistance = 24;
+        source.clip = idleMotor;
+        source.volume = .19f;
+        source.loop = true;
+        spatial.Add(source);
+        return source;
+    }
+
+    internal void DriveAt(AudioSource source)
+    {
+        if (!Enabled || source.isPlaying) return;
+        source.Play();
+    }
+
+    internal void DockAt(AudioSource source)
+    {
+        source.Stop();
+        if (Enabled && collect) source.PlayOneShot(collect, 1.7f);
+    }
+
     internal void Pause()
     {
         devices.Pause();
         motor.Pause();
+        foreach (var source in spatial) source.Pause();
     }
 
     internal void Resume()
     {
         devices.UnPause();
         motor.UnPause();
+        foreach (var source in spatial) source.UnPause();
     }
 
     internal void StopDevices()
     {
-        devices.Stop();
+        // Room objects may have been destroyed before the stage on scene unload.
+        foreach (var source in spatial) if (source) source.Stop();
+        if (devices) devices.Stop();
+        if (!motor) return;
         motor.Stop();
         motor.volume = 0;
     }

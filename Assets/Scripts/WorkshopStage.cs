@@ -152,12 +152,16 @@ public sealed partial class WorkshopStage : MonoBehaviour
         WorkshopPlayer.SetCursor(false);
         sounds = new FacilityAudio(gameObject);
         visuals = FacilityVisuals.Install(cell, hand);
+        hub.InstallMotion(sounds);
+        sortingYard.InstallMotion(sounds);
     }
 
     private void LateUpdate()
     {
-        if (IsPlaying)
-            sounds.SetMotor(Riding || rail.Moving || frost.Moving || pressure.Moving || destination != null,
+        if (!IsPlaying) return;
+        if (checkpoint == Checkpoint.Workshop) hub.TickMotion(Time.deltaTime);
+        if (checkpoint == Checkpoint.Sorting) sortingYard.TickMotion(Time.deltaTime);
+        sounds.SetMotor(Riding || rail.Moving || frost.Moving || pressure.Moving || destination != null,
                 checkpoint == Checkpoint.Generator ? generator.MotorSound : FacilityAudio.Drive.Standard);
     }
 

@@ -19,6 +19,22 @@ public sealed class WorkshopHub : MonoBehaviour
     internal event System.Action<bool> StateApplied;
     internal bool Secured { get; private set; }
 
+    private FacilityMotion span, passage, shutter;
+
+    internal void InstallMotion(FacilityAudio audio)
+    {
+        span = new FacilityMotion(audio, bridge, Vector3.right*10, barriers.transform);
+        passage = new FacilityMotion(audio, shortcut);
+        shutter = new FacilityMotion(audio, freightScreen);
+    }
+
+    internal void TickMotion(float dt)
+    {
+        span.Tick(dt);
+        passage.Tick(dt);
+        shutter.Tick(dt);
+    }
+
     internal void Restore(bool completed)
     {
         diverted = returnOpen = Secured = completed;
@@ -75,12 +91,11 @@ public sealed class WorkshopHub : MonoBehaviour
     private void Apply(bool powered, bool restoring = false)
     {
         Powered = powered;
-        bridge.SetActive(powered && !diverted);
-        barriers.SetActive(!bridge.activeSelf);
-        shortcut.SetActive(!returnOpen);
+        span.Set(powered && !diverted, restoring);
+        passage.Set(!returnOpen, restoring);
         relayLamp.SetActive(powered && diverted);
         lockLamp.SetActive(Secured);
-        freightScreen.SetActive(!Secured && !(powered && diverted));
+        shutter.Set(!Secured && !(powered && diverted), restoring);
         StateApplied?.Invoke(restoring);
     }
 }

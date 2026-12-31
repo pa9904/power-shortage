@@ -23,6 +23,55 @@ public sealed class SortingYard : MonoBehaviour
     private bool linked;
     internal bool Released { get; private set; }
 
+    private FacilityMotion westSpan, eastSpan, ramp, exit;
+    private FacilityAudio audioBus;
+    private AudioSource carriage, hoist;
+    private bool hoisting;
+
+    internal void InstallMotion(FacilityAudio audio)
+    {
+        audioBus = audio;
+        carriage = audio.Mechanism(carrier,carrier.position);
+        hoist = audio.Mechanism(crane.Hook,crane.Hook.position);
+        ramp = new FacilityMotion(audio,rampGate);
+        exit = new FacilityMotion(audio,exitGate);
+        westSpan = Span(westBridge);
+        eastSpan = Span(eastBridge);
+
+        FacilityMotion Span(GameObject deck)
+        {
+            var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bar.name = deck.name + " safety bar";
+            bar.transform.SetParent(transform,false);
+            var size = deck.transform.localScale;
+            bar.transform.position = deck.transform.position + new Vector3(0,.95f,-size.z*.5f);
+            bar.transform.localScale = new Vector3(size.x,.18f,.12f);
+            bar.GetComponent<MeshRenderer>().sharedMaterial = exitGate.GetComponent<MeshRenderer>().sharedMaterial;
+            foreach (int side in new[]{-1,1})
+            {
+                var leg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                leg.name = "Retracting post";
+                leg.transform.position = bar.transform.position + new Vector3(side*(size.x*.5f-.1f),-.43f,0);
+                leg.transform.localScale = new Vector3(.12f,.85f,.12f);
+                leg.GetComponent<MeshRenderer>().sharedMaterial = exitGate.GetComponent<MeshRenderer>().sharedMaterial;
+                leg.transform.SetParent(bar.transform,true);
+            }
+            return new FacilityMotion(audio,deck,Vector3.forward*size.z,bar.transform);
+        }
+    }
+
+    internal void TickMotion(float dt)
+    {
+        westSpan.Tick(dt);
+        eastSpan.Tick(dt);
+        ramp.Tick(dt);
+        exit.Tick(dt);
+        if (target) audioBus.DriveAt(carriage);
+        if (crane.Moving) audioBus.DriveAt(hoist);
+        else if (hoisting) audioBus.DockAt(hoist);
+        hoisting = crane.Moving;
+    }
+
     private void Update()
     {
         if (target == null)
@@ -30,6 +79,7 @@ public sealed class SortingYard : MonoBehaviour
         carrier.position = Vector3.MoveTowards(carrier.position, target.position, 6 * Time.deltaTime);
         if (carrier.position != target.position)
             return;
+        audioBus.DockAt(carriage);
         dock = target;
         target = null;
         if (dock == origin)
@@ -50,7 +100,8 @@ public sealed class SortingYard : MonoBehaviour
         crane.Restore(complete);
         dock = complete ? east : origin;
         carrier.position = dock.position;
-        Apply();
+        hoisting = false;
+        ApplyState(true);
     }
 
     internal (bool accepted, string message) Use(WorkshopDevice.Action action, WorkshopCell cell, Transform hand)
@@ -116,11 +167,13 @@ public sealed class SortingYard : MonoBehaviour
         }
     }
 
-    private void Apply()
+    private void Apply() => ApplyState(false);
+
+    private void ApplyState(bool instant)
     {
-        westBridge.SetActive(linked || dock == west);
-        eastBridge.SetActive(crane.Ready || (!linked && dock == east));
-        rampGate.SetActive(!linked);
-        exitGate.SetActive(!Released);
+        westSpan.Set(linked || dock == west,instant);
+        eastSpan.Set(crane.Ready || (!linked && dock == east),instant);
+        ramp.Set(!linked,instant);
+        exit.Set(!Released,instant);
     }
 }
