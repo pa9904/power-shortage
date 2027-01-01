@@ -255,6 +255,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
         }
 
         DressHub(wall, roof);
+        InstallAtmosphere(wall, turbineWall);
         DressConsoles(housing, sign);
         InstallStationWiring(cell.transform,hand);
         InstallHardware(housing);
@@ -328,6 +329,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
 
     private void OnDestroy()
     {
+        Shader.SetGlobalVector(AtmosphereId, Vector4.zero);
         if (maintenanceHub) maintenanceHub.StateApplied -= RefreshWorkshop;
         if (stand) Destroy(stand);
         foreach (var mesh in controlMeshes) Destroy(mesh);

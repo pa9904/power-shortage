@@ -27,6 +27,7 @@ public sealed class SortingYard : MonoBehaviour
     private FacilityAudio audioBus;
     private AudioSource carriage, hoist;
     private bool hoisting;
+    internal bool Moving => target || crane.Moving || westSpan.Moving || eastSpan.Moving || ramp.Moving || exit.Moving;
 
     internal void InstallMotion(FacilityAudio audio)
     {

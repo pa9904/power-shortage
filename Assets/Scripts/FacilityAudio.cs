@@ -16,6 +16,9 @@ internal sealed class FacilityAudio
     private readonly AudioClip clutch = Load("engineCircular_000");
     private readonly AudioClip ignition = Load("spaceEngineLarge_000");
     private float nextReject;
+    private float nextWarning;
+    private AudioClip warning;
+    internal bool FreightWing { get; set; }
     internal bool Enabled { get; private set; }
 
     internal FacilityAudio(GameObject owner)
@@ -110,6 +113,32 @@ internal sealed class FacilityAudio
     {
         if (!Enabled || source.isPlaying) return;
         source.Play();
+        if (!FreightWing || Time.time < nextWarning) return;
+        // Multiple parts of one machine can start together. Signal only once.
+        nextWarning = Time.time + 2.5f;
+        if (!warning) warning = MakeWarning();
+        source.PlayOneShot(warning,.7f);
+    }
+
+    private static AudioClip MakeWarning()
+    {
+        const int rate = 24000;
+        var samples = new float[rate*3/10];
+        for (int i=0;i<samples.Length;i++)
+        {
+            float t=i/(float)rate;
+            float beat=t%.15f;
+            float envelope=Mathf.Clamp01(beat/.012f)*Mathf.Clamp01((.112f-beat)/.04f);
+            samples[i]=.65f*envelope*Mathf.Sin(2*Mathf.PI*(t<.15f ? 590 : 740)*beat);
+        }
+        var clip=AudioClip.Create("Freight departure",samples.Length,1,rate,false);
+        clip.SetData(samples,0);
+        return clip;
+    }
+
+    internal void Dispose()
+    {
+        if (warning) Object.Destroy(warning);
     }
 
     internal void DockAt(AudioSource source)
@@ -132,6 +161,7 @@ internal sealed class FacilityAudio
 
     internal void StopDevices()
     {
+        nextWarning = 0;
         // Room objects may have been destroyed before the stage on scene unload.
         foreach (var source in spatial) if (source) source.Stop();
         if (devices) devices.Stop();

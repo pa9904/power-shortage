@@ -11,6 +11,7 @@ internal sealed class FacilityMotion
     private readonly AudioSource motor;
     private readonly float seconds;
     private float progress, target;
+    internal bool Moving => progress != target;
 
     internal FacilityMotion(FacilityAudio audio, GameObject part, Vector3 span = default,
         Transform safety = null)

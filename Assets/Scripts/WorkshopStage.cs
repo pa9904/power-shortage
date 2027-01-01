@@ -158,6 +158,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
         sortingYard.InstallMotion(sounds);
     }
 
+    private void OnDestroy() => sounds?.Dispose();
+
     private void LateUpdate()
     {
         if (IsPlaying || screen == ScreenMode.Paused)
@@ -166,6 +168,9 @@ public sealed partial class WorkshopStage : MonoBehaviour
         if (!IsPlaying) return;
         if (checkpoint == Checkpoint.Workshop) hub.TickMotion(Time.deltaTime);
         if (checkpoint == Checkpoint.Sorting) sortingYard.TickMotion(Time.deltaTime);
+        visuals?.TickAtmosphere(Time.deltaTime,
+            checkpoint == Checkpoint.Sorting ? sortingYard.Moving : machinery.Moving,
+            checkpoint == Checkpoint.Generator ? generator.MainSupply : 0);
     }
 
     private void Update()
@@ -236,6 +241,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
     {
         if (checkpoint == Checkpoint.Generator && generator.Departing && IsPlaying) return;
         machinery.Reset();
+        sounds.FreightWing = StageNumber == 2;
+        visuals?.ResetAtmosphere(StageNumber);
         visuals?.ResetStationFeedback();
         sounds?.StopDevices();
         wasDriving = false;

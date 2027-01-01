@@ -11,6 +11,7 @@ internal sealed class RoomMachinery
     private readonly List<Machine> machines = new();
     private readonly List<AudioSource> voices = new();
     private const int VoiceLimit = 6;
+    internal bool Moving { get; private set; }
 
     internal RoomMachinery(FacilityAudio audio, Transform owner, Transform listener)
     {
@@ -47,6 +48,7 @@ internal sealed class RoomMachinery
 
     internal void Reset()
     {
+        Moving = false;
         foreach (var machine in machines) machine.Restore();
         machines.Clear();
         leased.Clear();
@@ -55,6 +57,7 @@ internal sealed class RoomMachinery
 
     internal void Tick(float dt, FacilityAudio.Drive drive)
     {
+        if (dt > 0) Moving = false;
         foreach (var machine in machines) machine.Tick(this, dt, drive);
     }
 
@@ -168,6 +171,7 @@ internal sealed class RoomMachinery
                 ? part.gameObject.activeInHierarchy && (position != part.position || rotation != part.rotation || scale != part.localScale)
                 : Animate(dt);
             if (dt <= 0) return;
+            if (moving) room.Moving = true;
             position = part.position;
             rotation = part.rotation;
             scale = part.localScale;

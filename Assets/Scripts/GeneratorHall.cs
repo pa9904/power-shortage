@@ -14,6 +14,8 @@ public sealed class GeneratorHall : MonoBehaviour
     Motion motion;
     int level, side, dock, target;
     bool cooling, coupled, upstairs;
+    Vector3? shaftCenter;
+    float vibration;
     float progress, duration;
     WorkshopCell cargo;
     internal bool Moving => motion != Motion.Idle;
@@ -25,6 +27,7 @@ public sealed class GeneratorHall : MonoBehaviour
     };
     internal bool Departing => motion == Motion.Ascend;
     bool Powered => dock == Main && cargo && cargo.transform.parent == ports[Main];
+    internal float MainSupply => !Powered ? 0 : motion == Motion.Call ? progress : 1;
     bool Conducts(int station) => level == 0 ? station == 0 : level == 1 ? station == 3 : station == Main;
     bool Live => Conducts(dock);
 
@@ -39,6 +42,9 @@ public sealed class GeneratorHall : MonoBehaviour
         bridge.localPosition = Vector3.up * (2*H);
         lift.localPosition = new Vector3(13.2f,H,-4.4f);
         cabin.localPosition = new Vector3(8.4f,2*H,4.4f);
+        shaftCenter ??= rotor.localPosition;
+        rotor.localPosition = shaftCenter.Value;
+        vibration = 0;
         rotor.localRotation = Quaternion.identity;
         SetTrack(0);
         Refresh();
@@ -181,7 +187,13 @@ public sealed class GeneratorHall : MonoBehaviour
 
     internal bool Tick(float dt,WorkshopPlayer player,FacilityAudio sounds=null)
     {
-        if(coupled) rotor.Rotate(0,0,(Powered?150:45)*dt);
+        if (coupled)
+        {
+            rotor.Rotate(0,0,(Powered?150:45)*dt);
+            vibration = (vibration + dt*(Powered ? 41 : 22)) % (Mathf.PI*2);
+            var wobble = new Vector3(Mathf.Sin(vibration),Mathf.Cos(vibration),0);
+            rotor.localPosition = shaftCenter.Value + wobble*(Powered ? .013f : .006f);
+        }
         if(!Moving) Observe(transform.InverseTransformPoint(player.transform.position));
         if(!Moving) return false;
         if(progress==0 && dt>0 && motion is (Motion.Ride or Motion.Ascend or Motion.Bridge))

@@ -68,7 +68,7 @@ Shader "PowerShortage/Facility"
             float3 roof(float2 p)
             {
                 float2 d = abs(frac(p / float2(8, 6) + .5) - .5) * float2(8, 6);
-                float3 lamp = workLamp(p.y);
+                float3 lamp = serviceLight(workLamp(p.y),p);
                 float3 col = float3(.065, .101, .135) * (.85 + .15 * cos(p.x * 10));
                 if (d.y < .16 || d.x < .11) col *= .4;
                 float2 light = abs(float2(d.x - 1.95, d.y - 1.5));
@@ -97,12 +97,11 @@ Shader "PowerShortage/Facility"
                     // Cable sections are laid along local +Z. Keep the moving pulse continuous at bends.
                     float run = p.y + i.size.y * .5 + _Run;
                     float3 jacket = float3(.055,.087,.105);
-                    if (border.x < .019) return jacket;
-                    if (border.x < .033) return float3(.33,.43,.47) * diffuse;
-                    if (frac(run * 2) < .075) return jacket;
                     float phase = frac(run / 3.5 - _Time.y * 1.1);
                     float pulse = smoothstep(.52,.98,phase) * (1 - smoothstep(.96,1,phase));
-                    return lerp(float3(.11,.16,.18),_Color * (.5 + .85*pulse),_Power);
+                    float3 core = lerp(float3(.11,.16,.18),_Color * (.5 + .85*pulse),_Power);
+                    float3 rim = border.x < .019 ? jacket : float3(.33,.43,.47) * diffuse;
+                    return border.x < .033 ? rim : frac(run*2)<.075 ? jacket : core;
                 }
                 if (_Style > 10.5)
                 {
@@ -146,18 +145,26 @@ Shader "PowerShortage/Facility"
                     float3 slab = tex2D(_MainTex,uv).rgb;
                     float relief = dot(UnpackNormal(tex2D(_BumpMap,uv)).xy, float2(.48,.78));
                     float3 base = _Color * (slab.g + .17 * relief);
+                    float power=restored(i.world.x);
+                    base*=1+.55*power;
                     float rib = abs(frac(p.x / 6 + .5) - .5) * 6;
                     float h = i.world.y;
                     float band = abs(frac((h - 1.05) / 4.8 + .5) - .5) * 4.8;
                     float3 steel = float3(.065,.105,.14);
                     float3 copper = float3(.99,.48,.15);
                     if (edge < .06) return steel;
+                    if (band < .105 && rib > .34 && rib < 2.7)
+                    {
+                        float charge = frac((p.x + h)*.22 - _FacilityAtmosphere.x*.48);
+                        float3 hot = float3(1,.47,.105)*(.64+.36*smoothstep(.35,1,charge));
+                        return band>.066 ? steel : lerp(hot,float3(.83,.95,1),power);
+                    }
                     if (rib < .3)
                     {
                         if (rib < .065 && band < 1.15) return float3(.69,.89,1);
                         return steel * (rib < .2 ? 1.45 : .68);
                     }
-                    if (band < .18) return band < .055 ? copper : steel;
+                    if (band < .18) return band < .055 ? lerp(copper,float3(1,.94,.68),power) : steel;
                     if (i.size.y*.5 - p.y < .65) return steel;
                     base *= 1 - .52 * seam(p.x,3,.014);
                     float down = abs(frac((h-1.05)/4.8+.5)-.5)*4.8;
@@ -212,7 +219,7 @@ Shader "PowerShortage/Facility"
                     if (edge < .035 || n.y < .6) metal *= .57;
                     else if (edge > .08 && edge < .127) metal = lerp(metal, float3(.65,.76,.78), .62);
                     if (n.y > .6 && _Color.r < 1 && _Color.g < 1 && _Color.b <= 1)
-                        metal = deckLighting(metal,i.world,workLamp(i.world.z),tile,edge);
+                        metal = deckLighting(metal,i.world,serviceLight(workLamp(i.world.z),i.world.xz),tile,edge);
                     return metal * diffuse;
                 }
                 if (_Style < 1.5)
@@ -226,7 +233,7 @@ Shader "PowerShortage/Facility"
                     if (h < .17 || edge < .045 || border.y < .12) wall = dark;
                     wall *= 1 - .41 * seam(p.x + i.size.x * .5, 3, .012);
                     if (i.size.x>1.7 && i.size.y>3.6 && abs(n.y)<.1)
-                        return wallFixtures(wall*diffuse,p,i.size,workLamp(i.world.z),paint);
+                        return wallFixtures(wall*diffuse,p,i.size,serviceLight(workLamp(i.world.z),i.world.xz),paint,i.world);
                     float top = i.size.y - h;
                     if (top > .17 && top < .42 && i.size.y > 3.6)
                     {
