@@ -133,4 +133,12 @@ public sealed class CrossTransfer : MonoBehaviour
         westLamp.SetActive(westChecked);
         eastLamp.SetActive(eastChecked);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(upperGate, descentGate);
+        room.Deck(westBridge, eastBridge, link, outbound);
+        room.Follow(tray);
+        deck.BindMotion(room);
+    }
 }

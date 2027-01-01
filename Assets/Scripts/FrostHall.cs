@@ -154,4 +154,10 @@ public sealed class FrostHall : MonoBehaviour
             Ready ? "출구 개방" : "목적지 · " + Goal;
         GUI.Box(new Rect(16, Screen.height - 48, 254, 32), status);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(back, left, right, front, shutter);
+        room.Follow(raft);
+    }
 }

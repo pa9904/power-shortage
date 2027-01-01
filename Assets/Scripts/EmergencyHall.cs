@@ -206,4 +206,10 @@ public sealed class EmergencyHall : MonoBehaviour
         Row(3, $"취수 {(two ? 2 : 0)} + {(three ? 3 : 0)}   감압 {(relief ? "−1" : "0")}   수압 {Pressure}");
         Row(4, primed ? "취수실 · 배수 목표 3" : "펌프실 · 예압 목표 4");
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(exitGate, upperGate, lowerGate, liftBack, liftFront);
+        room.Follow(lift, bridge, rotor);
+    }
 }

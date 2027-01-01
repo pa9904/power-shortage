@@ -127,4 +127,11 @@ public sealed class FreightMaintenance : MonoBehaviour
         Dock.Exit => exitStop.position,
         _ => entryStop.position
     };
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(personnelGate);
+        room.Follow(platform);
+        bay.BindMotion(room);
+    }
 }

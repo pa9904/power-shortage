@@ -135,4 +135,10 @@ public sealed class CoolingStation : MonoBehaviour
         }
         return (false, "장치 대기");
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(pressureDoor, heatGate, drainGate, returnGate);
+        room.Follow(rotor, water);
+    }
 }

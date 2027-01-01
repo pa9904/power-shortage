@@ -141,4 +141,10 @@ public sealed class FerryHall : MonoBehaviour
         moving = false;
         Refresh();
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(entryFences, exitFences, gangwayFences, shutter);
+        room.Follow(ship, entryLeft, entryRight, exitLeft, exitRight);
+    }
 }

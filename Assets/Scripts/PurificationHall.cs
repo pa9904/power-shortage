@@ -145,4 +145,10 @@ public sealed class PurificationHall : MonoBehaviour
             default: return (false, "");
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(dirtyGates, cleanGates, exitGate);
+        room.Follow(dirtyDeck, cleanDeck);
+    }
 }

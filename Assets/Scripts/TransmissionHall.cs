@@ -239,4 +239,10 @@ public sealed class TransmissionHall : MonoBehaviour
             $"다음   구리판 {Face(future.copper)}     소켓 {Face(future.socket)}" :
             upper ? "목표   구리판 바닥     소켓 앞쪽 ↓" : "목표   승강대에서 구리판 바닥");
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(leftGate, rightGate, exitGate);
+        room.Follow(block, carriage);
+    }
 }

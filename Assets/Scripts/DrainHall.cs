@@ -115,4 +115,10 @@ public sealed class DrainHall : MonoBehaviour
         moving = false;
         Refresh();
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(rampGate, fenceA, fenceB, shutter);
+        room.Follow(bridgeA, bridgeB, floatSocket);
+    }
 }

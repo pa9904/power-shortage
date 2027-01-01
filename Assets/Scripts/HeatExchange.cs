@@ -150,4 +150,10 @@ public sealed class HeatExchange : MonoBehaviour
                 return (false, "장치 대기");
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(nearGate, farGate, boardingGate, serviceGate, rampGate, shortcut, shutter);
+        room.Follow(carriage, rotor);
+    }
 }

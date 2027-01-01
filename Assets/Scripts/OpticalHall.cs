@@ -101,4 +101,9 @@ public sealed class OpticalHall : MonoBehaviour
         lowPower.gameObject.SetActive(socket == 0);
         highPower.gameObject.SetActive(socket == 1);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Follow(lower, upper, sensor, exit);
+    }
 }

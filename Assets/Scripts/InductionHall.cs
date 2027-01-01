@@ -133,4 +133,10 @@ public sealed class InductionHall : MonoBehaviour
             (side < 0 ? "올라가면   " : "내려가면   ")+Floors[level]+" → "+Floors[(level-side+3)%3];
         GUI.Label(new Rect(x+12, 146, 265, 25), hint);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Follow(bridge, cart);
+        foreach (var gate in gates) room.Gate(gate.gameObject);
+    }
 }

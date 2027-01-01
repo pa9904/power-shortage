@@ -190,4 +190,10 @@ public sealed class PressureHall : MonoBehaviour
                 return (false, "장치 대기");
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(fanDoor, exitDoor, thermalLock, rampGate, lowerGates, upperGates, spanGates);
+        room.Follow(cabin, span, rotor);
+    }
 }

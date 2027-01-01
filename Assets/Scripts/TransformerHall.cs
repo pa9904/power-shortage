@@ -278,4 +278,10 @@ public sealed partial class TransformerHall : MonoBehaviour
             _ => device.Label
         };
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(exitGate, liftFront, liftRear, cageFront, cageRear, primaryGuard, secondaryGuard);
+        room.Follow(lift, cage, carriage, primaryBridge, secondaryBridge);
+    }
 }

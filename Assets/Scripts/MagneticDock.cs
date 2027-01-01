@@ -161,4 +161,11 @@ public sealed class MagneticDock : MonoBehaviour
         display.text = suspended ? (busy ? "화물대 이동 중" : "셀 회수 → 화물대 하강") :
             !released ? "정비로 → 상층 반송기" : inTransit ? "중앙 수신기 · 셀 회수" : "출구 선로 개방";
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(stop, shutter);
+        room.Gate(fences);
+        room.Follow(platform, hoist, trolley);
+    }
 }

@@ -172,4 +172,11 @@ public sealed class ManifoldHall : MonoBehaviour
             here < 0 || here > 2 ? "다리 위 파란 소켓에 셀 연결" : $"{(char)('A'+here)}교 · {Drive(here,phase)}";
         ManifoldMap.Draw(lanes, preview, here, phase, powered >= 0, status);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(entryGate, exitGate);
+        room.Gate(gates);
+        room.Follow(decks);
+    }
 }

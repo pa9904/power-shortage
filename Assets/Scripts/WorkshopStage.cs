@@ -146,23 +146,26 @@ public sealed partial class WorkshopStage : MonoBehaviour
     private bool HasCell => cell.transform.parent == hand;
 
     private FacilityAudio sounds;
+    private RoomMachinery machinery;
 
     private void Start()
     {
         WorkshopPlayer.SetCursor(false);
         sounds = new FacilityAudio(gameObject);
         visuals = FacilityVisuals.Install(cell, hand);
+        machinery = new RoomMachinery(sounds,transform,Camera.main.transform);
         hub.InstallMotion(sounds);
         sortingYard.InstallMotion(sounds);
     }
 
     private void LateUpdate()
     {
+        if (IsPlaying || screen == ScreenMode.Paused)
+            machinery.Tick(IsPlaying ? Time.deltaTime : 0,
+                checkpoint == Checkpoint.Generator ? generator.MotorSound : FacilityAudio.Drive.Standard);
         if (!IsPlaying) return;
         if (checkpoint == Checkpoint.Workshop) hub.TickMotion(Time.deltaTime);
         if (checkpoint == Checkpoint.Sorting) sortingYard.TickMotion(Time.deltaTime);
-        sounds.SetMotor(Riding || rail.Moving || frost.Moving || pressure.Moving || destination != null,
-                checkpoint == Checkpoint.Generator ? generator.MotorSound : FacilityAudio.Drive.Standard);
     }
 
     private void Update()
@@ -232,6 +235,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
     internal void ResetPuzzle()
     {
         if (checkpoint == Checkpoint.Generator && generator.Departing && IsPlaying) return;
+        machinery.Reset();
         visuals?.ResetStationFeedback();
         sounds?.StopDevices();
         wasDriving = false;
@@ -396,6 +400,60 @@ public sealed partial class WorkshopStage : MonoBehaviour
             _ => "왼쪽 전력실의 파란 소켓을 바라보고 E를 눌러 셀을 꽂으세요."
         };
         Physics.SyncTransforms();
+        BindRoomMotion();
+    }
+
+    private void BindRoomMotion()
+    {
+        switch (checkpoint)
+        {
+            case Checkpoint.Cargo:
+                machinery.Gate(inspectionEntry, inspectionDescent, inspectionShortcut);
+                machinery.Follow(carrier);
+                break;
+            case Checkpoint.Wiring: serviceWing.BindMotion(machinery); break;
+            case Checkpoint.FreightMaintenance: freightMaintenance.BindMotion(machinery); break;
+            case Checkpoint.CircuitTesting: maintenanceTesting.BindTestMotion(machinery); break;
+            case Checkpoint.Isolation: maintenanceTesting.BindIsolationMotion(machinery); break;
+            case Checkpoint.LoadTesting: loadTesting.BindMotion(machinery); break;
+            case Checkpoint.ReturnLoop: loadTesting.BindMotion(machinery); break;
+            case Checkpoint.Logistics: logisticsRail.BindMotion(machinery); break;
+            case Checkpoint.CrossTransfer: crossTransfer.BindMotion(machinery); break;
+            case Checkpoint.Shipping: shipping.BindMotion(machinery); break;
+            case Checkpoint.Linked: linked.BindMotion(machinery); break;
+            case Checkpoint.TransferYard: yard.BindMotion(machinery); break;
+            case Checkpoint.Canal: canal.BindMotion(machinery); break;
+            case Checkpoint.RailControl: rail.BindMotion(machinery); break;
+            case Checkpoint.BalanceLift: lifts.BindMotion(machinery); break;
+            case Checkpoint.MagneticDock: dock.BindMotion(machinery); break;
+            case Checkpoint.CargoPress: press.BindMotion(machinery); break;
+            case Checkpoint.DrainHall: drain.BindMotion(machinery); break;
+            case Checkpoint.FerryHall: ferry.BindMotion(machinery); break;
+            case Checkpoint.LogisticsCore: core.BindMotion(machinery); break;
+            case Checkpoint.Intake: Cooling.BindMotion(machinery); break;
+            case Checkpoint.Reservoir: Cooling.BindMotion(machinery); break;
+            case Checkpoint.HeatExchange: exchange.BindMotion(machinery); break;
+            case Checkpoint.PressureHall: pressure.BindMotion(machinery); break;
+            case Checkpoint.TurbineHall: turbine.BindMotion(machinery); break;
+            case Checkpoint.BranchHall: branch.BindMotion(machinery); break;
+            case Checkpoint.Purification: purification.BindMotion(machinery); break;
+            case Checkpoint.Blower: blower.BindMotion(machinery); break;
+            case Checkpoint.Steam: steam.BindMotion(machinery); break;
+            case Checkpoint.Frost: frost.BindMotion(machinery); break;
+            case Checkpoint.Thaw: thaw.BindMotion(machinery); break;
+            case Checkpoint.Manifold: manifold.BindMotion(machinery); break;
+            case Checkpoint.Cascade: cascade.BindMotion(machinery); break;
+            case Checkpoint.Emergency: emergency.BindMotion(machinery); break;
+            case Checkpoint.Transformer: transformer.BindMotion(machinery); break;
+            case Checkpoint.MainBreaker: breaker.BindMotion(machinery); break;
+            case Checkpoint.Cable: cable.BindMotion(machinery); break;
+            case Checkpoint.Optical: optics.BindMotion(machinery); break;
+            case Checkpoint.Transmission: transmission.BindMotion(machinery); break;
+            case Checkpoint.DualFeed: dualFeed.BindMotion(machinery); break;
+            case Checkpoint.Rotor: rotor.BindMotion(machinery); break;
+            case Checkpoint.Induction: induction.BindMotion(machinery); break;
+            case Checkpoint.Generator: generator.BindMotion(machinery); break;
+        }
     }
 
     internal bool Take(WorkshopCell target)

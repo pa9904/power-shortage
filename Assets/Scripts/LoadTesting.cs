@@ -143,4 +143,9 @@ public sealed class LoadTesting : MonoBehaviour
         rearTransferDoor.SetActive(!returnPowered);
         exitGate.SetActive(!ReturnConnected);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(accessDoor, transferDoor, rearTransferDoor, returnGate, exitGate);
+    }
 }

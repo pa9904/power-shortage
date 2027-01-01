@@ -184,4 +184,11 @@ public sealed class FreightCanal : MonoBehaviour
                 !powered ? "입구 소켓에 셀 장착" : $"목표  {Goal}   {(Ready ? "· 준비 완료" : "")}";
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(boardingGate);
+        room.Gate(fences);
+        room.Follow(boat);
+    }
 }

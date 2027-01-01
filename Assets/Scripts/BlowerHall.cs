@@ -174,4 +174,10 @@ public sealed class BlowerHall : MonoBehaviour
             default: return (false,"");
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(bottomA, topA, bottomB, topB, spanGates, shutter);
+        room.Follow(lower, upper, bridge, carrier, rotorA, rotorB);
+    }
 }

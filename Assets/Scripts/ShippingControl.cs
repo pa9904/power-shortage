@@ -165,4 +165,12 @@ public sealed class ShippingControl : MonoBehaviour
         gate.SetActive(!inspected);
         descentGate.SetActive(dock != delivery);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(gate, descentGate);
+        room.Deck(bridge);
+        room.Follow(tray);
+        hydraulics.BindMotion(room);
+    }
 }

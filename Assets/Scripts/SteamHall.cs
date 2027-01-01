@@ -156,4 +156,10 @@ public sealed class SteamHall : MonoBehaviour
             socket == Power.Bridge ? "점검교 상승 · 다리를 건너 분배 밸브를 조작하세요." :
             "복귀 팬 가동 · 위층에서 반출로를 열고 셀을 보내세요.");
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(gates, door, shutter);
+        room.Follow(trolley, span, fanA, fanB);
+    }
 }

@@ -66,4 +66,10 @@ public sealed class BypassDeck : MonoBehaviour
         releaseLamp.SetActive(Unlocked);
         lockLamp.SetActive(Locked);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(westReturn, bottomEntry, bottomExit, upperGates);
+        room.FollowDeck(deck);
+    }
 }

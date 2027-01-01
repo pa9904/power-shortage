@@ -158,4 +158,10 @@ public sealed class TransferYard : MonoBehaviour
             keys[i].sharedMaterial = id == 0 ? empty : id > 3 ? freight : id == 1 ? power : platform;
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(gateA, gateB, guardA, guardB);
+        room.Follow(loads);
+    }
 }

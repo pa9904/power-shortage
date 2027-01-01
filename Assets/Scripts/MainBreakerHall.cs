@@ -130,4 +130,10 @@ public sealed class MainBreakerHall : MonoBehaviour
             default: return device.Label;
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(lowerGate, middleGates, upperGates, carGates, exitGate);
+        room.Follow(car, blade);
+    }
 }

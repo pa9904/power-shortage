@@ -72,4 +72,10 @@ public sealed class SwingBridge : MonoBehaviour
         UpdateGates();
         return (true, target == South ? "회전교가 남쪽 승강장 쪽으로 돌아옵니다." : "동쪽으로 회전합니다. 섬에서 접점을 연결하면 다리가 고정됩니다.");
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(entry, shortcut, southGate, eastGate, islandSouth, islandEast);
+        room.FollowDeck(pivot);
+    }
 }

@@ -63,4 +63,10 @@ public sealed class CircuitRelay : MonoBehaviour
         }
         return "-";
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(entrance);
+        room.Deck(bridge);
+    }
 }

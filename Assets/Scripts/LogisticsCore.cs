@@ -193,4 +193,10 @@ public sealed class LogisticsCore : MonoBehaviour
         busy = false;
         Refresh();
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(shaftGate, landingGate, rampGate, floodGate, upperGate, farGate, shutter);
+        room.Follow(cabin, ship, pontoon);
+    }
 }

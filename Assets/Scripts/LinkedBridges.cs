@@ -138,4 +138,12 @@ public sealed class LinkedBridges : MonoBehaviour
         lockLamp.SetActive(Locked);
         exitGate.SetActive(!Locked || powered);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(exitGate);
+        room.Deck(west);
+        room.Deck(east);
+        circuit.BindMotion(room);
+    }
 }

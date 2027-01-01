@@ -129,4 +129,10 @@ public sealed class CounterweightHall : MonoBehaviour
         shutter.SetActive(!doorPowered);
         bypass.SetActive(!bypassOpen);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(shutter, bypass, lowerGuard, upperGuard, middleA, middleB);
+        room.Follow(liftA, liftB);
+    }
 }

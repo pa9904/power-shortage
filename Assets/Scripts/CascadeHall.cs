@@ -253,4 +253,12 @@ public sealed class CascadeHall : MonoBehaviour
             phase == 2 ? (Ready ? -1 : 15) : phase == 1 ? 3 : (route.Length > 0 || pending != null ? 0 : -1);
         CascadeMap.Draw(pending ?? route,preview,mask,phase,here,cellNode,Status());
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(shutter);
+        room.Gate(fences);
+        room.Follow(carriage);
+        room.Follow(spans);
+    }
 }

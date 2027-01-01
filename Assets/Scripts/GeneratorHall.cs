@@ -249,4 +249,11 @@ public sealed class GeneratorHall : MonoBehaviour
         GUI.Label(new Rect(x+12,176,274,23),Powered?"지상행 승강기 탑승":dock!=Hand?"빈손 · 고리 통과 시 높이 유지":
             side==0?"고리 상승   하층 → 중층 → 상층 → 하층":"통과 시 "+Floors[level]+" → "+Floors[(level-side+3)%3]);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(lowerDoor.gameObject, upperDoor.gameObject, shutter.gameObject);
+        room.Follow(bridge, carrier, lift, cabin, hatch, rotor);
+        foreach (var gate in gates) room.Gate(gate.gameObject);
+    }
 }

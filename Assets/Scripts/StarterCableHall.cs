@@ -149,4 +149,11 @@ public sealed class StarterCableHall : MonoBehaviour
         shutter.gameObject.SetActive(!Done);
         lamp.gameObject.SetActive(Done);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(shutter.gameObject);
+        room.Follow(plug, drum, fan);
+        foreach (var gate in gates) room.Gate(gate.gameObject);
+    }
 }

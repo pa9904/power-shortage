@@ -163,4 +163,11 @@ public sealed class TurbineHall : MonoBehaviour
         }
         return (false, "부두 연결 대기");
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(shutter);
+        room.Gate(gates);
+        room.Follow(bridge, blades);
+    }
 }

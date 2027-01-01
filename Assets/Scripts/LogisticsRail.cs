@@ -137,4 +137,11 @@ public sealed class LogisticsRail : MonoBehaviour
         Dock.Delivery => delivery,
         _ => loading
     };
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(inspectionBarrier, deliveryBarrier);
+        room.Deck(inspectionBridge, deliveryBridge);
+        room.Follow(shuttle);
+    }
 }

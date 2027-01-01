@@ -128,4 +128,10 @@ public sealed class CargoPress : MonoBehaviour
         Refresh();
         moving = false;
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(guardA, guardB, serviceGate, shutter, stopBar);
+        room.Follow(pressA, pressB, cart);
+    }
 }

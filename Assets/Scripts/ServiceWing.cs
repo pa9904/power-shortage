@@ -103,4 +103,11 @@ public sealed class ServiceWing : MonoBehaviour
         extension = fraction;
         bridge.localScale = new Vector3(1, 1, Mathf.Lerp(.04f, 1, extension));
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(serviceDoor);
+        room.FollowDeck(bridge);
+        swing.BindMotion(room);
+    }
 }

@@ -123,4 +123,10 @@ public sealed class BridgeCircuit : MonoBehaviour
                 Height + 1.55f + ((Size - 1) * .5f - i / Size) * .43f, 300);
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(upGate, downGate, barrier);
+        room.Deck(firstHalf, secondHalf);
+    }
 }

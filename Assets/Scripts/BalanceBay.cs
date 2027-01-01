@@ -91,4 +91,11 @@ public sealed class BalanceBay : MonoBehaviour
         UpdateStops();
         southDisplay.text = northDisplay.text = Balanced ? "5 : 5   고정" : $"서 {load}t   동 {10-load}t";
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(entry, shortcut, southStop, northStop);
+        room.FollowDeck(span);
+        room.Follow(weights);
+    }
 }

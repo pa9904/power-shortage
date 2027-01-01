@@ -145,4 +145,16 @@ public sealed class MaintenanceTesting : MonoBehaviour
             return false;
         return true;
     }
+
+    internal void BindTestMotion(RoomMachinery room)
+    {
+        room.Gate(westDoor, eastDoor, clearanceDoor);
+        relay.BindMotion(room);
+    }
+
+    internal void BindIsolationMotion(RoomMachinery room)
+    {
+        room.Gate(innerDoor, outerDoor);
+        bypass.BindMotion(room);
+    }
 }

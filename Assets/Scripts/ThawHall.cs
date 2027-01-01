@@ -119,4 +119,10 @@ public sealed class ThawHall : MonoBehaviour
             installed >= 0 ? $"{installed+1}번 소켓에서 셀 회수" : "목표 · 셀을 들고 9번 출구로";
         GUI.Box(new Rect(16,Screen.height-48,252,32),status);
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(shutter);
+        room.Follow(movingParts);
+    }
 }

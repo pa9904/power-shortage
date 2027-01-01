@@ -225,4 +225,10 @@ public sealed class RailControl : MonoBehaviour
             GUI.Box(new Rect(p.x - 30, Screen.height - p.y - 14, 60, 28), tag);
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(gateA, gateB, firstFence, secondFence);
+        room.Follow(cart);
+    }
 }

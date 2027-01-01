@@ -114,4 +114,11 @@ public sealed class ExchangeDeck : MonoBehaviour
         status.text = Locked ? "다리 고정 · 왼쪽에서 건너세요" :
             Stalled ? "이동 불가 · 한 수 되돌리기" : "노랑 3개   |   빈칸   |   파랑 3개";
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(barriers);
+        room.Deck(center);
+        room.Follow(tiles);
+    }
 }

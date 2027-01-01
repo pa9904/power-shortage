@@ -102,4 +102,9 @@ public sealed class ShippingHydraulics : MonoBehaviour
             rail.position = new Vector3(0, TrackHeight - .40f + (litres - 4) * .45f, rail.position.z);
         }
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Follow(spans);
+    }
 }

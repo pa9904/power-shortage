@@ -188,4 +188,12 @@ public sealed class RotorHall : MonoBehaviour
         GUI.Label(new Rect(left+12,214,270,24),a%2==1?"수평 · 셀 위치 유지":Ends[dest]+" 쪽 내리막");
         GUI.contentColor=before;
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(shutters);
+        room.Gate(liftGates);
+        room.Follow(drum, cart);
+        room.Follow(lifts);
+    }
 }

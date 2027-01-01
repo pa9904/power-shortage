@@ -103,4 +103,10 @@ public sealed class DualFeedHall : MonoBehaviour
     }
 
     internal string Status => $"셀  {(Moving ? Names[target]+" 이동 중" : loaded ? Names[dock] : "소지")}    |    {(dock == 1 ? "출구교" : "입구교")} 개방    |    {(lower ? "하부" : "경사")} 레일 통전";
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(entryLock, exitLock, relayOn, relayOff, lowerOn, slopeOn);
+        room.Follow(cart, lever);
+    }
 }

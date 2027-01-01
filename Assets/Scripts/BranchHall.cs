@@ -94,4 +94,10 @@ public sealed class BranchHall : MonoBehaviour
         Refresh();
         return (true, $"{Name(target)} 수조로 냉각수를 보냅니다.");
     }
+
+    internal void BindMotion(RoomMachinery room)
+    {
+        room.Gate(barriers);
+        room.Follow(floats);
+    }
 }
