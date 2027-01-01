@@ -111,14 +111,15 @@ public sealed class InductionHall : MonoBehaviour
 
     internal void DrawHud()
     {
-        float x = Screen.width - 300;
-        GUI.Box(new Rect(x, 44, 284, 132), "");
+        float x = FacilityHud.Width - 306;
+        FacilityHud.Plate(new Rect(x, 44, 290, 132));
         GUI.Label(new Rect(x+12, 50, 260, 25), motion switch
         {
             Motion.Send => "셀 이송 중",
             Motion.Recall => "셀 되감는 중",
             Motion.Return => "빈 운반대 복귀 중",
-            _ => delivered ? "셀 위치   중층 수신대" : "전력 셀 소지 중"
+            Motion.Lift => "승강교 이동 중",
+            _ => delivered ? "셀 위치   중층 수신대" : "승강교 · " + Floors[level]
         });
         for (int i = 0; i < 3; i++)
         {

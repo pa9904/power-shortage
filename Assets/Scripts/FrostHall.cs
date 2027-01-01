@@ -152,7 +152,7 @@ public sealed class FrostHall : MonoBehaviour
             Moving ? "이동 중 · " + Goal :
             Sailing && AtGoal ? "정박 완료 · E 셀 회수" :
             Ready ? "출구 개방" : "목적지 · " + Goal;
-        GUI.Box(new Rect(16, Screen.height - 48, 254, 32), status);
+        FacilityHud.Status(status);
     }
 
     internal void BindMotion(RoomMachinery room)

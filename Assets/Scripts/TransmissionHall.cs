@@ -204,10 +204,10 @@ public sealed class TransmissionHall : MonoBehaviour
         bool preview = !Moving && device && device.Command == Action.TransmissionRoll &&
             Blocked(device.Command, device.Tile) == null;
         Pose future = preview ? pose.Roll(Directions[device.Tile % 4]) : next;
-        float x = Screen.width - 306;
-        string status = Ready ? "셀 회수 완료" : !loaded ? "셀 소지 중" :
+        float x = FacilityHud.Width - 306;
+        string status = Ready ? "셀 회수 완료" : !loaded ? "장착 대기" :
             Moving ? "이동 중" : Contact(pose) ? "전원 연결" : "셀 장착";
-        GUI.Box(new Rect(x, 44, 290, 173), "");
+        FacilityHud.Plate(new Rect(x, 44, 290, 173));
         GUI.Label(new Rect(x+12, 49, 270, 24), (upper ? "상층 · 송전 단자" : "하층 · 승강대") + "     " + status);
         for (int z = 0; z < Depth; z++)
         for (int i = 0; i < Width; i++)

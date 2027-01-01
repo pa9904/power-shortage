@@ -14,11 +14,11 @@ public static class FrostMap
     {
         if (Event.current.type != EventType.Repaint) return;
         bool moving = position != destination;
-        int step = Mathf.Clamp(Screen.height / 23, 22, 30);
+        int step = Mathf.Clamp(FacilityHud.Height / 23, 22, 30);
         int board = 7 * step;
         int width = board + 72;
-        int x = Screen.width - 16 - width;
-        int y = 46;
+        int x = FacilityHud.Width - 16 - width;
+        int y = 68;
         int left = x + 36, top = y + 56;
         var previous = GUI.color;
         label ??= new GUIStyle(GUI.skin.label)
@@ -39,7 +39,7 @@ public static class FrostMap
             GUI.Label(new Rect(cx - 90, cy - 11, 180, 22), text, label);
         }
 
-        Fill(x, y, width, board + 144, new Color32(11, 25, 37, 242));
+        FacilityHud.Plate(new Rect(x,y,width,board+144));
         int mid = x + width / 2;
         int target = phase == 0 ? 21 : phase == 1 ? 27 : 45;
         Text(mid, y + 16, phase == 0 ? "목표   1번 부두" : phase == 1 ? "목표   2번 부두" : "목표   출구", Goal);

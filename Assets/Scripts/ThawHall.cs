@@ -117,7 +117,7 @@ public sealed class ThawHall : MonoBehaviour
         ThawMap.Draw(3*row+column,hot,preview,player.transform.eulerAngles.y);
         string status = Changing ? $"열 이동 중  {(char)('A'+hot)} → {(char)('A'+next)}" :
             installed >= 0 ? $"{installed+1}번 소켓에서 셀 회수" : "목표 · 셀을 들고 9번 출구로";
-        GUI.Box(new Rect(16,Screen.height-48,252,32),status);
+        FacilityHud.Status(status);
     }
 
     internal void BindMotion(RoomMachinery room)

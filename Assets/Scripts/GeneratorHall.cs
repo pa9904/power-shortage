@@ -244,8 +244,8 @@ public sealed class GeneratorHall : MonoBehaviour
 
     internal void DrawHud()
     {
-        float x=Screen.width-308;
-        GUI.Box(new Rect(x,45,292,190),"");
+        float x=FacilityHud.Width-306;
+        FacilityHud.Plate(new Rect(x,44,290,191));
         GUI.Label(new Rect(x+12,51,270,23),Powered?"본선 송전 정상":coupled?"주축 연결 · 상층 송전":cooling?"냉각 유지 · 주축 연결":"하층 냉각 펌프 가동");
         for(int i=0;i<3;i++)
         {
@@ -256,7 +256,7 @@ public sealed class GeneratorHall : MonoBehaviour
             GUI.Label(new Rect(x+108,y,92,23),span);
             GUI.Label(new Rect(x+208,y,82,23),i==2?"송전탑":Names[i*2+1]);
         }
-        GUI.Label(new Rect(x+12,151,270,23),motion==Motion.Rail?"이송 → "+Names[target]:dock==Hand?"셀 소지 중":"셀 위치 · "+Names[dock]);
+        GUI.Label(new Rect(x+12,151,270,23),motion==Motion.Rail?"이송 → "+Names[target]:dock==Hand?"승강교 · "+Floors[motion==Motion.Bridge?target:level]:"셀 위치 · "+Names[dock]);
         GUI.Label(new Rect(x+12,201,274,23),!cooling?"급전대 → 냉각 펌프":!coupled?"기동기 → 축 연결대":"주 발전기 → 송전탑");
         GUI.Label(new Rect(x+12,176,274,23),Powered?"지상행 승강기 탑승":dock!=Hand?"빈손 · 고리 통과 시 높이 유지":
             side==0?"고리 상승   하층 → 중층 → 상층 → 하층":"통과 시 "+Floors[level]+" → "+Floors[(level-side+3)%3]);

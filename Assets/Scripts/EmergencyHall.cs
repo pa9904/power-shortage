@@ -196,8 +196,7 @@ public sealed class EmergencyHall : MonoBehaviour
 
     internal void DrawHud()
     {
-        float x = Screen.width - 286;
-        void Row(int i, string text) => GUI.Box(new Rect(x,46+32*i,270,30),text);
+        void Row(int i, string text) => FacilityHud.Readout(text,i);
         Row(0, Ready ? "자체 발전 · 전원 복구" : $"비상 전력   {Load} / 3칸");
         if (Ready || !connected) return;
         Row(1, $"기동기 {(starter ? 2 : 0)}    보조 {(bypass ? 1 : 0)}    펌프 {(pump ? PumpCost : 0)}");

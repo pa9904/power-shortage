@@ -13,7 +13,7 @@ internal static class ManifoldMap
 
     internal static void Draw(int[] lanes, int[] preview, int here, int phase, bool powered, string status)
     {
-        GUI.Box(new Rect(16, Screen.height - 48, 400, 32), status);
+        FacilityHud.Status(status);
         if (Event.current.type != EventType.Repaint) return;
 
         var previous = GUI.color;
@@ -23,8 +23,8 @@ internal static class ManifoldMap
             fontSize = 14, wordWrap = false, normal = { textColor = Color.white }
         };
         label.font = GUI.skin.font;
-        int center = Screen.width - 161;
-        const int top = 46;
+        int center = FacilityHud.Width - 161;
+        const int top = 68;
         int X(int lane) => center + (lane - 2) * 54;
         int Y(int bridge) => top + 265 - bridge * 70;
 
@@ -39,7 +39,7 @@ internal static class ManifoldMap
             GUI.Label(new Rect(x - 140, y - 11, 280, 22), text, label);
         }
 
-        Box(center, top + 180, 290, 360, new Color32(11, 25, 37, 245));
+        FacilityHud.Plate(new Rect(center-145,top,290,360));
         const int first = ManifoldHall.Supply, second = ManifoldHall.Return;
         string supply = $"공급   A와 B를 {first + 1}번에 맞추기";
         string drain = $"환수   B와 C를 {second + 1}번에 맞추기";

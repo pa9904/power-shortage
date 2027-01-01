@@ -9,7 +9,6 @@ public sealed partial class TransformerHall
         if (Event.current.type != EventType.Repaint) return;
 
         Color ink = new Color32(11, 25, 37, 255);
-        Color panel = new Color32(11, 25, 37, 245);
         Color track = new Color32(38, 64, 83, 255);
         Color muted = new Color32(176, 197, 211, 255);
         Color blue = new Color32(114, 216, 255, 255);
@@ -22,8 +21,8 @@ public sealed partial class TransformerHall
             fontSize = 14, wordWrap = false, normal = { textColor = Color.white }
         };
         hudLabel.font = GUI.skin.font;
-        int centre = Screen.width - 161;
-        const int top = 46;
+        int centre = FacilityHud.Width - 161;
+        const int top = 68;
 
         void Box(int x, int y, int w, int h, Color color)
         {
@@ -38,12 +37,12 @@ public sealed partial class TransformerHall
 
         if (Ready || dock == Dock.Receiver)
         {
-            Box(0, 18, 290, 36, panel);
+            FacilityHud.Plate(new Rect(centre-145,top,290,36));
             Text(0, 18, Ready ? "셀 회수 완료 · 출구로 이동" : "반출대에서 셀 회수", green);
         }
         else if (AtCrane && !Aligned)
         {
-            Box(0, 124, 290, 248, panel);
+            FacilityHud.Plate(new Rect(centre-145,top,290,248));
             Text(0, 19, "상층 통로 · 가운데 줄에 철판 맞추기", green);
             Text(-84, 46, "반출대 쪽", muted);
             Text(84, 46, "승강기 쪽", muted);
@@ -72,12 +71,12 @@ public sealed partial class TransformerHall
         }
         else if (!raised)
         {
-            Box(0, 18, 290, 36, panel);
+            FacilityHud.Plate(new Rect(centre-145,top,290,36));
             Text(0, 18, loaded ? "전력 셀 연결 · 승강기 탑승" : "입구 승강기 · 전력 셀 필요", gold);
         }
         else
         {
-            Box(0, 61, 290, 122, panel);
+            FacilityHud.Plate(new Rect(centre-145,top,290,122));
             Text(0, 18, Moving ? "장치 작동 중" : "전력 셀 · " + (dock switch
             {
                 Dock.Primary => "1차 변압기",

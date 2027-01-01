@@ -28,11 +28,7 @@ internal static class CascadeMap
 
     internal static void Draw(int[] route, int[] preview, int mask, int phase, int here, int cellNode, string status)
     {
-        var tint = GUI.color;
-        GUI.color = Ink;
-        GUI.DrawTexture(new Rect(16, Screen.height - 48, 380, 32), Texture2D.whiteTexture);
-        GUI.color = tint;
-        GUI.Box(new Rect(16, Screen.height - 48, 380, 32), status);
+        FacilityHud.Status(status);
         if (Event.current.type != EventType.Repaint) return;
 
         var previous = GUI.color;
@@ -42,8 +38,8 @@ internal static class CascadeMap
             fontSize = 14, wordWrap = false, normal = { textColor = Color.white }
         };
         label.font = GUI.skin.font;
-        int center = Screen.width - 161;
-        const int top = 46;
+        int center = FacilityHud.Width - 161;
+        const int top = 68;
         int X(int node) => center - 102 + node % 4 * 68;
         int Y(int node) => top + 84 + (3 - node / 4) * 66;
         void Box(int x, int y, int w, int h, Color tint)
@@ -57,7 +53,7 @@ internal static class CascadeMap
             GUI.Label(new Rect(x - 140, y - 11, 280, 22), text, label);
         }
 
-        Box(center, top + 193, 290, 386, new Color32(11, 25, 37, 245));
+        FacilityHud.Plate(new Rect(center-145,top,290,386));
         string objective = phase switch
         {
             0 => "1번에서 4번까지 냉매 공급",
@@ -66,7 +62,7 @@ internal static class CascadeMap
         };
         Text(center, top + 17, objective, Goal);
         var cellColor = new Color32(255, 214, 93, 255);
-        Text(center, top + 40, cellNode < 0 ? "전력 셀 보유 중" : $"전력 셀  ·  {cellNode + 1}번", cellColor);
+        Text(center, top + 40, cellNode < 0 ? $"현재 위치  ·  {here + 1}번" : $"전력 셀  ·  {cellNode + 1}번", cellColor);
 
         void Link(int a, int b)
         {

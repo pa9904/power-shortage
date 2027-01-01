@@ -14,8 +14,8 @@ internal static class ThawMap
     internal static void Draw(int position, int hot, int preview, float yaw)
     {
         if (Event.current.type != EventType.Repaint) return;
-        int x = Screen.width - 306;
-        const int y = 46;
+        int x = FacilityHud.Width - 306;
+        const int y = 68;
         bool aiming = preview >= 0 && preview != hot;
         var previous = GUI.color;
         label ??= new GUIStyle(GUI.skin.label)
@@ -38,7 +38,7 @@ internal static class ThawMap
 
         int X(int node) => x + 41 + node % 3 * 104;
         int Y(int node) => y + 62 + (2 - node / 3) * 88;
-        Box(x + 145, y + 165, 290, 330, new Color32(11, 25, 37, 245));
+        FacilityHud.Plate(new Rect(x,y,290,330));
         string header = "가열 회로   " + (char)('A' + hot);
         if (aiming) header += "   →   " + (char)('A' + preview) + "   (전환 예상)";
         Text(x + 145, y + 19, header, Color.white);

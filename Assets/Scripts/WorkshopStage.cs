@@ -166,6 +166,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             machinery.Tick(IsPlaying ? Time.deltaTime : 0,
                 checkpoint == Checkpoint.Generator ? generator.MotorSound : FacilityAudio.Drive.Standard);
         if (!IsPlaying) return;
+        TickHud(Time.deltaTime);
         if (checkpoint == Checkpoint.Workshop) hub.TickMotion(Time.deltaTime);
         if (checkpoint == Checkpoint.Sorting) sortingYard.TickMotion(Time.deltaTime);
         visuals?.TickAtmosphere(Time.deltaTime,
@@ -213,7 +214,11 @@ public sealed partial class WorkshopStage : MonoBehaviour
             ResetPuzzle();
             return;
         }
-        if (wasDriving && !Driving) feedback = rail.ReturnHint;
+        if (wasDriving && !Driving)
+        {
+            feedback = rail.ReturnHint;
+            resultTime = 0;
+        }
         wasDriving = Driving;
         if (destination == null)
             return;
@@ -226,6 +231,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             destination = null;
             returnPowered = !delivered;
             UpdateInspection();
+            resultTime = 0;
             feedback = delivered ? "셀이 검사대에 도착했습니다. 인도교를 건너세요." :
                 shortcutOpen ? "반송대에서 셀을 회수하고 검사대 방향으로 보내세요." :
                 "반송대에 전원이 들어왔습니다. 셀을 두고 인도교 중간에서 오른쪽 관제동으로 가세요.";
@@ -241,6 +247,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
     {
         if (checkpoint == Checkpoint.Generator && generator.Departing && IsPlaying) return;
         machinery.Reset();
+        ResetHud();
         sounds.FreightWing = StageNumber == 2;
         visuals?.ResetAtmosphere(StageNumber);
         visuals?.ResetStationFeedback();
@@ -480,6 +487,16 @@ public sealed partial class WorkshopStage : MonoBehaviour
     }
 
     internal string TargetLabel(WorkshopDevice device) =>
+        checkpoint == Checkpoint.Workshop ? device.Command switch
+        {
+            WorkshopDevice.Action.HubFeed => hub.Powered ? "전력 셀 회수" :
+                hub.Secured ? "화물문 고정 완료" : "전력 셀 장착",
+            WorkshopDevice.Action.HubRoute when hub.Secured => "화물문 고정 완료",
+            WorkshopDevice.Action.HubRoute => hub.Diverted ? "상층 다리로 전환" : "화물문으로 전환",
+            WorkshopDevice.Action.HubReturn when hub.ReturnOpen => "복귀 통로 열림",
+            WorkshopDevice.Action.HubLock when hub.Secured => "화물문 고정 완료",
+            _ => device.Label
+        } :
         checkpoint == Checkpoint.Rotor ? rotor.Prompt(device) :
         checkpoint == Checkpoint.Induction ? induction.Prompt(device) :
         checkpoint == Checkpoint.Generator ? generator.Prompt(device) :
@@ -1048,6 +1065,8 @@ public sealed partial class WorkshopStage : MonoBehaviour
 
     private bool Report(bool accepted, string message)
     {
+        rejected = !accepted;
+        resultTime = 1.85f;
         feedback = message;
         return accepted;
     }
@@ -1289,92 +1308,6 @@ public sealed partial class WorkshopStage : MonoBehaviour
     internal bool Driving => checkpoint == Checkpoint.RailControl && rail.Driving;
 
     internal void DriveInput() => rail.ReadInput();
-
-    private void OnGUI()
-    {
-        GUI.skin.font = WorkshopSign.KoreanFont;
-        if (IsPlaying)
-        {
-            if (OpeningDoor || (checkpoint == Checkpoint.Generator && generator.Departing)) return;
-            string mode = practiceStart.HasValue ? "연습  ·  " : "";
-            if (Driving)
-            {
-                rail.DrawHud(mode + FormatTime(seconds));
-                return;
-            }
-
-            var clock = new GUIContent($"{mode}{StageNumber}스테이지 · {ZoneName}  {FormatTime(seconds)}");
-            float clockWidth = Mathf.Max(290, GUI.skin.box.CalcSize(clock).x + 16);
-            float controlsWidth = Mathf.Max(120, Screen.width - clockWidth - 46);
-            var controls = new GUIContent(Sailing ? "WASD 지도 방향으로 출발    E 정차 후 셀 회수    R 초기화    Esc 일시정지" : "WASD 이동    E 상호작용    R 퍼즐 초기화    Esc 일시정지");
-            float height = GUI.skin.label.CalcHeight(controls, controlsWidth);
-            var message = new GUIContent(feedback);
-            float panelWidth = Mathf.Min(controlsWidth, Mathf.Max(GUI.skin.label.CalcSize(controls).x, GUI.skin.label.CalcSize(message).x));
-            float panelHeight = 10 + Mathf.Max(28, height) + GUI.skin.label.CalcHeight(message, controlsWidth);
-            Fill(new Rect(10, 10, panelWidth + 12, panelHeight), new Color(.04f, .1f, .15f, .84f));
-            Fill(new Rect(10, 10, 2, panelHeight), practiceStart.HasValue ? Mint : Gold);
-            GUI.Label(new Rect(16, 10, controlsWidth, height), controls);
-            GUI.Label(new Rect(16, 16 + Mathf.Max(28, height), controlsWidth, 96), message);
-            GUI.Box(new Rect(Screen.width - clockWidth - 16, 10, clockWidth, 30), clock);
-            if (checkpoint == Checkpoint.Transmission)
-                transmission.DrawHud(player.TargetDevice());
-            else if (checkpoint == Checkpoint.DualFeed)
-                GUI.Box(new Rect(Screen.width / 2f - 220, Screen.height - 48, 440, 32), dualFeed.Status);
-            else if (checkpoint == Checkpoint.Rotor)
-                rotor.DrawHud(player.TargetDevice());
-            else if (checkpoint == Checkpoint.Induction)
-                induction.DrawHud();
-            else if (checkpoint == Checkpoint.Generator)
-                generator.DrawHud();
-            else if (checkpoint == Checkpoint.Optical)
-                GUI.Box(new Rect(Screen.width - 316, 44, 300, 54), optics.Status);
-            else if (checkpoint == Checkpoint.Cable)
-                GUI.Box(new Rect(Screen.width - 316, 44, 300, 54), cable.Status);
-            else if (checkpoint == Checkpoint.Transformer)
-                transformer.DrawHud();
-            else if (checkpoint == Checkpoint.Emergency)
-                emergency.DrawHud();
-            else if (checkpoint == Checkpoint.Cascade)
-                cascade.DrawHud(player);
-            else if (checkpoint == Checkpoint.Manifold)
-                manifold.DrawHud(player);
-            else if (checkpoint == Checkpoint.Thaw)
-                thaw.DrawHud(player);
-            else if (checkpoint == Checkpoint.Frost)
-                frost.DrawHud();
-            else if (checkpoint == Checkpoint.Steam)
-                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), steam.Status);
-            else if (checkpoint == Checkpoint.Blower)
-                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), blower.Status);
-            else if (checkpoint == Checkpoint.Purification)
-            {
-                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), purification.Status);
-                GUI.Box(new Rect(Screen.width - 306, 78, 290, 30), purification.Goal);
-            }
-            else if (checkpoint == Checkpoint.BranchHall)
-                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), branch.Status);
-            else if (checkpoint == Checkpoint.PressureHall || checkpoint == Checkpoint.TurbineHall)
-            {
-                bool onTurbine = checkpoint == Checkpoint.TurbineHall;
-                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), onTurbine ? turbine.Allocation : pressure.Allocation);
-                GUI.Box(new Rect(Screen.width - 306, 78, 290, 30), onTurbine ? turbine.Status : pressure.Status);
-            }
-            else if (StageNumber == 3)
-                GUI.Box(new Rect(Screen.width - 306, 44, 290, 30), checkpoint == Checkpoint.HeatExchange ? exchange.Status : Cooling.Status);
-            if (Cursor.lockState == CursorLockMode.Locked)
-            {
-                GUI.Label(new Rect(Screen.width / 2f - 4, Screen.height / 2f - 11, 24, 24), "+");
-                string target = Sailing ? null : player.TargetLabel();
-                if (target != null)
-                    GUI.Box(new Rect((Screen.width - 280) / 2f,
-                        checkpoint == Checkpoint.Transmission ? Screen.height - 58 : Screen.height / 2f + 19,
-                        280, 30), "E   " + target);
-            }
-            return;
-        }
-
-        DrawMenu();
-    }
 
     private static string FormatTime(double elapsed)
     {

@@ -205,12 +205,18 @@ public sealed class RailControl : MonoBehaviour
     internal void DrawHud(string time)
     {
         int n = Size(track);
-        float w = Screen.width;
+        float w = FacilityHud.Width;
         string next = stamps == track + 2 ? "출고" : $"{stamps + 1}번";
         string gates = track == 1 ? (flipped ? "   A 개방 / B 차단" : "   A 차단 / B 개방") : "";
-        GUI.Box(new Rect(8, 6, w - 16, 30), $"화차 관제실   {track + 1}호선    다음 정차  {next}    검사 {stamps}/{track + 2}{gates}     {time}");
-        GUI.Box(new Rect(8, 38, w - 16, 28), note);
-        GUI.Box(new Rect(8, Screen.height - 40, w - 16, 32), "WASD 발차    Z 한 수 취소    T 선로 초기화    E 관제 종료    R 구역 초기화    Esc 일시정지");
+        FacilityHud.Plate(new Rect(16,12,w-32,42));
+        FacilityHud.Text(new Rect(30,12,240,42),$"화차 관제실   {track+1}호선",17,FacilityHud.Accent,true);
+        FacilityHud.Text(new Rect(210,12,w-420,42),$"다음 정차   {next}     /     검사   {stamps}/{track+2}{gates}",
+            16,FacilityHud.TextColor,true,true);
+        FacilityHud.Text(new Rect(w-202,12,180,42),time,17,FacilityHud.TextColor,true,true);
+        var strip=new Rect(16,58,FacilityHud.Measure(note,15)+32,34);
+        FacilityHud.Plate(strip);
+        FacilityHud.Text(strip,note,15,FacilityHud.Hint,false,true);
+        FacilityHud.Controls(true,false,false);
         for (int i = 0; i < n * n; i++)
         {
             char c = Tile(track, i);
@@ -222,7 +228,9 @@ public sealed class RailControl : MonoBehaviour
                 'A' or 'B' => c + (c == (flipped ? 'B' : 'A') ? " 닫힘" : " 열림"),
                 _ => c <= '0' + stamps ? c + " 완료" : c + "번"
             };
-            GUI.Box(new Rect(p.x - 30, Screen.height - p.y - 14, 60, 28), tag);
+            var badge = new Rect(p.x/FacilityHud.Scale-35,FacilityHud.Height-p.y/FacilityHud.Scale-14,70,28);
+            FacilityHud.Block(badge,FacilityHud.Glass,4);
+            FacilityHud.Text(badge,tag,14, c == 'E' || c == '1'+stamps ? FacilityHud.Accent : FacilityHud.TextColor,true,true);
         }
     }
 

@@ -140,9 +140,9 @@ public sealed class RotorHall : MonoBehaviour
     internal void DrawHud(WorkshopDevice device)
     {
         int a=device && device.Command==Action.RotorTurn && !Moving ? (pose+device.Tile+4)%4 : -1;
-        float left=Screen.width-306;
-        GUI.Box(new Rect(left,44,290,a>=0?210:139),"");
-        string power=motion==Motion.Turn?"전환 중":loaded?Ends[side]+" 승강기 통전":"셀 소지 중";
+        float left=FacilityHud.Width-306;
+        FacilityHud.Plate(new Rect(left,44,290,a>=0?210:139));
+        string power=motion==Motion.Turn?"전환 중":loaded?Ends[side]+" 승강기 통전":"승강기 전원 차단";
         GUI.Label(new Rect(left+12,49,272,24),power);
         GUI.Label(new Rect(left+12,103,62,24),"터빈");
         GUI.Label(new Rect(left+232,103,58,24),"발전기");
