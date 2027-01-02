@@ -152,13 +152,18 @@ public sealed partial class WorkshopStage : MonoBehaviour
     {
         WorkshopPlayer.SetCursor(false);
         sounds = new FacilityAudio(gameObject);
-        visuals = FacilityVisuals.Install(cell, hand);
+        visuals = FacilityVisuals.Install(cell, hand, generator.Daylight);
         machinery = new RoomMachinery(sounds,transform,Camera.main.transform);
         hub.InstallMotion(sounds);
         sortingYard.InstallMotion(sounds);
     }
 
-    private void OnDestroy() => sounds?.Dispose();
+    private void OnDestroy()
+    {
+        EndSequence();
+        if (dawn) Destroy(dawn);
+        sounds?.Dispose();
+    }
 
     private void LateUpdate()
     {
@@ -166,7 +171,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             machinery.Tick(IsPlaying ? Time.deltaTime : 0,
                 checkpoint == Checkpoint.Generator ? generator.MotorSound : FacilityAudio.Drive.Standard);
         if (!IsPlaying) return;
-        TickHud(Time.deltaTime);
+        if (!InSequence) TickHud(Time.deltaTime);
         if (checkpoint == Checkpoint.Workshop) hub.TickMotion(Time.deltaTime);
         if (checkpoint == Checkpoint.Sorting) sortingYard.TickMotion(Time.deltaTime);
         visuals?.TickAtmosphere(Time.deltaTime,
@@ -180,6 +185,13 @@ public sealed partial class WorkshopStage : MonoBehaviour
             return;
         if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)
         {
+            if (InSequence)
+            {
+                float dt = Input.GetKeyDown(KeyCode.Space) ? 10 : Time.unscaledDeltaTime;
+                if (opening) TickOpening(dt);
+                else TickGenerator(dt);
+                return;
+            }
             if (OpeningDoor)
             {
                 TickDoor(Time.unscaledDeltaTime);
@@ -240,12 +252,19 @@ public sealed partial class WorkshopStage : MonoBehaviour
 
     private void TickGenerator(float dt)
     {
-        if (generator.Tick(dt, player, sounds)) Save(Checkpoint.Surface);
+        bool arrived = generator.Tick(dt, player, sounds);
+        if (arrived)
+        {
+            EndSequence();
+            Save(Checkpoint.Surface);
+        }
+        else if (InSequence) ShowAscent(generator.AscentSeconds);
     }
 
     internal void ResetPuzzle()
     {
         if (checkpoint == Checkpoint.Generator && generator.Departing && IsPlaying) return;
+        EndSequence();
         machinery.Reset();
         ResetHud();
         sounds.FreightWing = StageNumber == 2;
@@ -901,6 +920,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
             case WorkshopDevice.Action.Surface:
                 if (checkpoint != Checkpoint.Generator || generator.Moving) return false;
                 var (genOk, genMessage) = generator.Use(action, tile, player, cell, hand);
+                if (genOk && action == WorkshopDevice.Action.Surface) StartSequence(false);
                 return Report(genOk, genMessage);
             case WorkshopDevice.Action.CascadeExit:
                 if (checkpoint != Checkpoint.Cascade || !cascade.Ready || !HasCell)
@@ -1265,6 +1285,7 @@ public sealed partial class WorkshopStage : MonoBehaviour
         }
         if (checkpoint != Checkpoint.Surface) ResetPuzzle();
         SetScreen(IsStageEnd(checkpoint) ? ScreenMode.StageClear : ScreenMode.Playing);
+        if (!resume) StartSequence(true);
     }
 
     internal bool Riding => checkpoint == Checkpoint.Generator && generator.Moving ||

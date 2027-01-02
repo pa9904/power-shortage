@@ -42,13 +42,13 @@ public sealed partial class WorkshopStage
             DrawMenu();
             return;
         }
-        if (Event.current.type != EventType.Repaint || OpeningDoor ||
-            (checkpoint == Checkpoint.Generator && generator.Departing)) return;
+        if (Event.current.type != EventType.Repaint || OpeningDoor) return;
 
         var previous = GUI.matrix;
         try
         {
             H.Begin();
+            if (InSequence) { DrawSequence(); return; }
             if (Driving)
             {
                 rail.DrawHud((practiceStart.HasValue ? "연습   " : "") + FormatTime(seconds));

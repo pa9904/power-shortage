@@ -18,7 +18,7 @@ public sealed class WorkshopPlayer : MonoBehaviour
             stage.HandleEscape();
             return;
         }
-        if (!stage.IsPlaying || stage.OpeningDoor)
+        if (!stage.IsPlaying || stage.OpeningDoor || stage.InSequence)
             return;
         if (stage.Driving)
         {

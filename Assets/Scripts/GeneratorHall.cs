@@ -26,6 +26,10 @@ public sealed class GeneratorHall : MonoBehaviour
         _ => FacilityAudio.Drive.Standard
     };
     internal bool Departing => motion == Motion.Ascend;
+    internal const float AscentDuration = 8;
+    internal float AscentSeconds => progress * AscentDuration;
+    internal Transform Daylight => surface;
+    internal Vector3 ExitView => cabin.position + Vector3.up * 1.62f;
     bool Powered => dock == Main && cargo && cargo.transform.parent == ports[Main];
     internal float MainSupply => !Powered ? 0 : motion == Motion.Call ? progress : 1;
     bool Conducts(int station) => level == 0 ? station == 0 : level == 1 ? station == 3 : station == Main;
@@ -162,7 +166,7 @@ public sealed class GeneratorHall : MonoBehaviour
             case Action.Surface:
                 if(!Powered || !coupled || level!=2 || pos.z<2.9f || Mathf.Abs(pos.x+8.4f)>1.8f)
                     return (false,"본선 송전 후 객실 안으로 들어가세요.");
-                Begin(Motion.Ascend,5);
+                Begin(Motion.Ascend,AscentDuration);
                 hatch.gameObject.SetActive(true);
                 return (true,"시설 전력 복구 · 지상으로 이동 중");
         }
@@ -225,9 +229,9 @@ public sealed class GeneratorHall : MonoBehaviour
                 for(int i=0;i<lamps.Length;i++) lamps[i].gameObject.SetActive(Powered && progress*5>i);
                 break;
             case Motion.Ascend:
-                cabin.localPosition=new Vector3(-8.4f,2*H+14*Mathf.SmoothStep(0,1,progress*1.55f),4.4f);
+                cabin.localPosition=new Vector3(-8.4f,2*H+14*Mathf.SmoothStep(0,1,AscentSeconds/3.2f),4.4f);
                 player.RideTo(cabin.position.y);
-                hatch.localPosition=Vector3.up*(3.4f*Mathf.SmoothStep(0,1,(progress-.65f)*6));
+                hatch.localPosition=Vector3.up*(3.4f*Mathf.SmoothStep(0,1,(AscentSeconds-3.25f)/.9f));
                 break;
         }
         if(progress<1) return false;

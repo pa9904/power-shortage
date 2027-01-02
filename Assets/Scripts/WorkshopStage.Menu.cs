@@ -56,6 +56,7 @@ public sealed partial class WorkshopStage
 
     private void OnDisable()
     {
+        EndSequence();
         if (screen == ScreenMode.Paused) SetScreen(ScreenMode.Title);
         sounds?.StopDevices();
     }

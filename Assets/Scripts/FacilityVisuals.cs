@@ -26,14 +26,14 @@ public sealed partial class FacilityVisuals : MonoBehaviour
     }
     private Shader shader;
 
-    internal static FacilityVisuals Install(WorkshopCell cell, Transform hand)
+    internal static FacilityVisuals Install(WorkshopCell cell, Transform hand, Transform terrace)
     {
         var surface = Resources.Load<Shader>(Path + "Facility");
         if (!surface || !surface.isSupported) return null;
         var visuals = new GameObject("Facility finishes").AddComponent<FacilityVisuals>();
         visuals.shader = surface;
         visuals.cube = cell.GetComponent<MeshFilter>().sharedMesh;
-        visuals.Dress(cell, hand);
+        visuals.Dress(cell, hand, terrace);
         return visuals;
     }
 
@@ -113,7 +113,7 @@ public sealed partial class FacilityVisuals : MonoBehaviour
             || name.StartsWith("Exchange Plate ") || name is "Floating Walk" or "Buoy Base" or "Turbine Arm" or "East Cargo Pad";
     }
 
-    private void Dress(WorkshopCell cell, Transform hand)
+    private void Dress(WorkshopCell cell, Transform hand, Transform terrace)
     {
         var floor = Finish("Tread plate", 0, new Color(.79f, .93f, 1f), "metal_plate");
         var wall = Finish("Concrete wall", 1, new Color(.62f, .77f, .87f), "concrete_slab_wall_02");
@@ -259,6 +259,14 @@ public sealed partial class FacilityVisuals : MonoBehaviour
         DressConsoles(housing, sign);
         InstallStationWiring(cell.transform,hand);
         InstallHardware(housing);
+        // The arrival caption replaces the suspended board in the skyline shot.
+        foreach (Transform part in terrace)
+            if (part.name is "지상  ·  전력 복구 Panel" or "지상  ·  전력 복구 Sign" or "Sign bracket")
+                part.gameObject.SetActive(false);
+        for (int i=-2;i<=2;i++)
+            Detail("Lookout post",terrace,new Vector3(-8.4f+i*2,24.1f,24),new Vector3(.09f,1,.09f),darkSteel);
+        foreach (float height in new[]{23.8f,24.2f,24.6f})
+            Detail("Lookout rail",terrace,new Vector3(-8.4f,height,24),new Vector3(8,.065f,.1f),darkSteel);
         // Leave the surface lift shaft clear as the cabin rises above the facility.
         Detail("Emergency roof", transform, new Vector3(0,11,1426.5f), new Vector3(38,.2f,43), roof);
         Detail("Generator north", transform, new Vector3(0,16,2121), new Vector3(40,.2f,28), roof);

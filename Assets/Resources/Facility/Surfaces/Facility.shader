@@ -250,11 +250,15 @@ Shader "PowerShortage/Facility"
                 return paint * diffuse;
             }
 
+            float _WorkshopBlackout;
             fixed4 frag(Pixel i) : SV_Target
             {
                 float distanceFade = smoothstep(14, 65, length(_WorldSpaceCameraPos.xyz - i.world));
                 float3 haze = float3(.028,.046,.06) + .055*workLamp(i.world.z);
-                return float4(lerp(surface(i), haze, distanceFade), 1);
+                float3 color = lerp(surface(i), haze, distanceFade);
+                if (_WorkshopBlackout > 0 && distance(i.world,_WorldSpaceCameraPos) > 1.3)
+                    color *= .12 + .88*smoothstep(-3,3, (1-_WorkshopBlackout)*36-5-i.world.z);
+                return float4(color, 1);
             }
             ENDCG
         }
