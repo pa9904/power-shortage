@@ -10,6 +10,8 @@
 2. [Workshop 씬](Assets/Scenes/Workshop.unity)을 열고 Play를 누릅니다. `Tools → Power Shortage → Open Stage 1` 메뉴에서도 씬을 열 수 있습니다.
 3. 제목 화면에서 **새 게임**을 누릅니다. 저장한 지점부터 하려면 **이어하기**를 선택합니다.
 
+제목 화면의 전력 셀 아래에 스테이지 진행 상황이 표시됩니다. 노란 점은 현재 스테이지, 민트색 점은 완료한 스테이지입니다. 네 곳을 모두 마치면 모든 점이 민트색으로 바뀝니다.
+
 Windows 실행 파일은 `Tools → Power Shortage → Build Windows`에서 만들 수 있습니다. 기본 경로는 `Builds/Windows/PowerShortage.exe`입니다.
 
 | 조작 | 키 |
